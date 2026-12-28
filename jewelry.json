@@ -3,7 +3,7 @@
     "Key": "TopazCuff",
     "Name": "Topaz Cuff",
     "Level": 4,
-    "Minutes": 60,
+    "Minutes": 160,
     "Inputs": {
       "(O)334": 1,
       "(O)68": 1
@@ -16,7 +16,7 @@
     "Key": "AmethystPendant",
     "Name": "Amethyst Pendant",
     "Level": 5,
-    "Minutes": 60,
+    "Minutes": 180,
     "Inputs": {
       "(O)334": 1,
       "(O)66": 1
@@ -29,7 +29,7 @@
     "Key": "AquamarineBrooch",
     "Name": "Aquamarine Brooch",
     "Level": 6,
-    "Minutes": 60,
+    "Minutes": 240,
     "Inputs": {
       "(O)335": 1,
       "(O)62": 1
@@ -42,7 +42,7 @@
     "Key": "JadeBangle",
     "Name": "Jade Bangle",
     "Level": 7,
-    "Minutes": 60,
+    "Minutes": 260,
     "Inputs": {
       "(O)335": 1,
       "(O)70": 1
@@ -55,7 +55,7 @@
     "Key": "RubyPendant",
     "Name": "Ruby Pendant",
     "Level": 8,
-    "Minutes": 60,
+    "Minutes": 320,
     "Inputs": {
       "(O)336": 1,
       "(O)64": 1
@@ -68,7 +68,7 @@
     "Key": "EmeraldBrooch",
     "Name": "Emerald Brooch",
     "Level": 9,
-    "Minutes": 60,
+    "Minutes": 320,
     "Inputs": {
       "(O)336": 1,
       "(O)60": 1
@@ -81,7 +81,7 @@
     "Key": "DiamondDiadem",
     "Name": "Diamond Diadem",
     "Level": 10,
-    "Minutes": 60,
+    "Minutes": 840,
     "Inputs": {
       "(O)337": 1,
       "(O)72": 1

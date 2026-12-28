@@ -48,7 +48,7 @@ public sealed class ModEntry : Mod
             if(obj.heldObject.Value!=null && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player))
             {
                 Helper.Input.Suppress(e.Button);
-                Game1.showRedMessage($"Working - {obj.MinutesUntilReady} min remaining");
+                Game1.showRedMessage($"Working - {Stations.Duration(obj.MinutesUntilReady)} remaining");
             }
             return;
         }

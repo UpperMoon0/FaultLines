@@ -82,7 +82,7 @@ internal sealed class Station
         {
             var key=r.Level.ToString();
             var entry=new JsonObject { ["Name"]=r.Name, ["Icon"]=r.Icon,
-                ["Description"]=Name+" · "+r.Minutes+" min\n"+r.Description };
+                ["Description"]=Name+" · "+Stations.Duration(r.Minutes)+"\n"+r.Description };
             if(rewards[key] is JsonObject existing)
             {
                 if(existing["Extras"]==null) existing["Extras"]=new JsonArray();
@@ -95,6 +95,13 @@ internal sealed class Station
 
 internal static class Stations
 {
+    internal static string Duration(int minutes) => minutes switch
+    {
+        < 60 => $"{minutes} min",
+        _ when minutes%60==0 => $"{minutes/60} h",
+        _ => $"{minutes/60} h {minutes%60} min"
+    };
+
     public const string ManualCondition="NsTut.FaultLines_MANUAL_ONLY";
     private const string Selection="NsTut.FaultLines/Recipe";
     public static Station Jeweler {get; private set;}=null!;

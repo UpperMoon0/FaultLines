@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Input;
 using StardewValley;
 using StardewValley.Menus;
@@ -12,11 +13,12 @@ internal sealed class StationMenu : IClickableMenu
     private readonly Placed machine;
     private readonly Station station;
     private int selected;
+    private ICue? selectionCue;
     private const int PageSize=7;
     private int Start => selected/PageSize*PageSize;
     private StationRecipe Current => station.Recipes[selected];
     private static readonly Color Ink=new(85,39,23), Green=new(27,100,66), Brown=new(143,69,34);
-    private readonly List<(Rectangle Bounds,Action Click)> buttons=new();
+    private readonly List<(Rectangle Bounds,Action<bool> Click)> buttons=new();
 
     internal StationMenu(Placed machine,Station station)
         : base((Game1.uiViewport.Width-672)/2,(Game1.uiViewport.Height-456)/2,672,456,true)
@@ -27,27 +29,42 @@ internal sealed class StationMenu : IClickableMenu
         selected=pinned!=null && Stations.Unlocked(pinned)?Array.IndexOf(station.Recipes,pinned):0;
     }
 
-    private void Select(int i)
+    private void Select(int i, bool sound=true)
     {
-        if(i<0 || i>=station.Recipes.Length || !Stations.Unlocked(station.Recipes[i])) return;
+        if(i==selected || i<0 || i>=station.Recipes.Length || !Stations.Unlocked(station.Recipes[i])) return;
         selected=i;
-        Game1.playSound("shwip");
+        // Keep navigation responsive while a previous click is still audible.
+        if(sound && selectionCue?.IsPlaying!=true)
+            Game1.playSound("smallSelect",out selectionCue);
     }
 
-    private void Apply(bool once)
+    private void StopSelection()
     {
+        if(selectionCue?.IsPlaying==true) selectionCue.Stop(AudioStopOptions.Immediate);
+        selectionCue=null;
+    }
+
+    protected override void cleanupBeforeExit()
+    {
+        StopSelection();
+        base.cleanupBeforeExit();
+    }
+
+    private void Apply(bool once, bool sound=true)
+    {
+        StopSelection();
         if(!Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
         bool success=once?Stations.CraftOnce(machine,r):Stations.Pin(machine,Stations.Fixed(machine)==r?null:r);
-        if(!success){Game1.playSound("cancel");return;}
-        Game1.playSound(once?"hammer":"smallSelect");
+        if(!success){if(sound) Game1.playSound("cancel");return;}
+        if(sound) Game1.playSound(once?"hammer":"smallSelect");
         exitThisMenu(false);
     }
 
     public override void receiveLeftClick(int x,int y,bool playSound=true)
     {
         foreach(var button in buttons)
-            if(button.Bounds.Contains(x,y)){button.Click();return;}
+            if(button.Bounds.Contains(x,y)){button.Click(playSound);return;}
         base.receiveLeftClick(x,y,playSound);
     }
 
@@ -100,7 +117,7 @@ internal sealed class StationMenu : IClickableMenu
             var item=ItemRegistry.GetDataOrErrorItem(id);
             b.Draw(item.GetTexture(),R(x,y,size,size),item.GetSourceRect(),Color.White);
         }
-        void Button(int x,string label,bool enabled,Action action)
+        void Button(int x,string label,bool enabled,Action<bool> action)
         {
             var box=R(x,357,280,56);
             bool hot=enabled && box.Contains(mx,my);
@@ -126,7 +143,7 @@ internal sealed class StationMenu : IClickableMenu
             if(known)
             {
                 Icon(recipe.Icon,x+9,96,56);
-                buttons.Add((bounds,()=>Select(index)));
+                buttons.Add((bounds,sound=>Select(index,sound)));
                 if(recipe==active)Fill(x+10,152,54,4,Green);
             }
             else Text("?",x,124,74,Brown,true,true);
@@ -135,8 +152,8 @@ internal sealed class StationMenu : IClickableMenu
         var r=Current;
         Fill(47,177,576,2,Brown*.55f);
         Icon(r.Icon,48,198,80);
-        Text(r.Name,143,211,315,Ink,true);
-        Text(r.Minutes+" min",465,211,140,Brown,false,true);
+        Text(r.Name,143,211,282,Ink,true);
+        Text(Stations.Duration(r.Minutes)+" in-game",434,211,184,Brown,false,true);
         Text("Base price  "+r.Price.ToString("N0")+"g",143,249,300,Green);
         Text("Mining "+r.Level,465,249,140,Brown,false,true);
         int column=0;
@@ -154,8 +171,8 @@ internal sealed class StationMenu : IClickableMenu
             if(R(x,284,280,54).Contains(mx,my)) tip=$"{data.DisplayName}\nNeed {count}     Have {have}";
         }
         bool idle=Stations.CanUse(machine);
-        Button(48,enough?"Craft once":"Missing materials",idle&&enough,()=>Apply(true));
-        Button(344,active==r?"Clear recipe":"Set recipe",idle,()=>Apply(false));
+        Button(48,enough?"Craft once":"Missing materials",idle&&enough,sound=>Apply(true,sound));
+        Button(344,active==r?"Clear recipe":"Set recipe",idle,sound=>Apply(false,sound));
         base.draw(b);
         if(tip!=null)drawHoverText(b,tip,Game1.smallFont);
         drawMouse(b);

@@ -8,7 +8,7 @@ Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Ea
 
 ## Mining 4 - Jeweler's Bench
 
-Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each design uses one bar and one gem and takes 60 in-game minutes. Select a design to see the ingredients, inventory counts and base price. A question mark hides a locked design.
+Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each design uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. A question mark hides a locked design.
 
 - **Craft once** uses your backpack for one batch. It preserves any fixed recipe.
 - **Set recipe** saves the selected design on this bench for automatic loading. It does not spend materials. Supply the bench with a hopper or Simple Logistics. Hover over the bench to see its fixed design.
@@ -18,15 +18,17 @@ For example, set a bench to Topaz Cuff and connect a chest containing copper bar
 
 Sell jewelry through the shipping bin. Prices below use standard margins before profession bonuses.
 
-| Mining | Jewelry | Bar | Gem | Materials | Sale | Added value |
-|---:|---|---|---|---:|---:|---:|
-| 4 | Topaz Cuff | Copper | Topaz | 140g | 225g | 85g |
-| 5 | Amethyst Pendant | Copper | Amethyst | 160g | 260g | 100g |
-| 6 | Aquamarine Brooch | Iron | Aquamarine | 300g | 480g | 180g |
-| 7 | Jade Bangle | Iron | Jade | 320g | 520g | 200g |
-| 8 | Ruby Pendant | Gold | Ruby | 500g | 800g | 300g |
-| 9 | Emerald Brooch | Gold | Emerald | 500g | 800g | 300g |
-| 10 | Diamond Diadem | Iridium | Diamond | 1,750g | 2,800g | 1,050g |
+| Mining | Jewelry | Bar | Gem | Minutes | Materials | Sale | Added value |
+|---:|---|---|---|---:|---:|---:|---:|
+| 4 | Topaz Cuff | Copper | Topaz | 160 | 140g | 225g | 85g |
+| 5 | Amethyst Pendant | Copper | Amethyst | 180 | 160g | 260g | 100g |
+| 6 | Aquamarine Brooch | Iron | Aquamarine | 240 | 300g | 480g | 180g |
+| 7 | Jade Bangle | Iron | Jade | 260 | 320g | 520g | 200g |
+| 8 | Ruby Pendant | Gold | Ruby | 320 | 500g | 800g | 300g |
+| 9 | Emerald Brooch | Gold | Emerald | 320 | 500g | 800g | 300g |
+| 10 | Diamond Diadem | Iridium | Diamond | 840 | 1,750g | 2,800g | 1,050g |
+
+Machine timers advance during sleep. A bench loaded at 10 p.m. gets 640 processing minutes by morning. That finishes every design except the Diamond Diadem, which has 200 minutes left at 6 a.m. Load a Diadem by 6:40 p.m. for a morning pickup.
 
 ## Mining 7 — Ore Grinder
 

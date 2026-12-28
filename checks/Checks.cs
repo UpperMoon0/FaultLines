@@ -76,7 +76,7 @@ public sealed class Checks : Mod
                     Check(b.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","fixed input");
                     Check(!Move(chest,b) && chest.Items[0].Stack==3,"substitution");
                     chest.addItem(ItemRegistry.Create("(O)68",2));
-                    Check(Move(chest,b) && b.heldObject.Value?.ItemId==prefix+"TopazCuff","pipe");
+                    Check(Move(chest,b) && b.heldObject.Value?.ItemId==prefix+"TopazCuff" && b.MinutesUntilReady==160,"pipe");
                     Check(chest.Items[0].Stack==2 && chest.Items[1].Stack==3 && chest.Items[2].Stack==1,"pipe debit");
                     Check(!Act("Pin",b,-1),"busy pinned");
                     b.MinutesUntilReady=0;b.readyForHarvest.Value=true;
@@ -90,6 +90,7 @@ public sealed class Checks : Mod
                     f.Items[0]=ItemRegistry.Create("(O)334",3);
                     Check(!Act("CraftOnce",independent,0) && f.Items[0].Stack==3,"missing gem");
                     f.Items[0]=null;
+                    int[] durations={160,180,240,260,320,320,840};
                     for(int i=0;i<7;i++){
                         var obj=Bench();
                         Check(Act("Pin",obj,(i+1)%7),"pin other");
@@ -98,11 +99,19 @@ public sealed class Checks : Mod
                         var output=(string)r.GetType().GetProperty("OutputId")!.GetValue(r)!;
                         int cost=0;
                         foreach(var id in ins.Keys){var item=ItemRegistry.Create(id);cost+=item.sellToStorePrice();f.addItemToInventory(item);}
-                        Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==60,"craft "+i);
+                        Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==durations[i],"craft "+i);
                         Check(obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
                         Check(!f.Items.Any(v=>v!=null&&ins.ContainsKey(v.QualifiedItemId)),"paid "+i);
                         Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed");
                     }
+                    var diadem=Game1.currentLocation.objects[f.Tile+new Vector2(1,0)];
+                    Check(Utility.CalculateMinutesUntilMorning(1840)==840,"diadem bedtime cutoff");
+                    int night=Utility.CalculateMinutesUntilMorning(2200);
+                    Check(night==640,"night duration");
+                    diadem.minutesElapsed(night);
+                    Check(!diadem.readyForHarvest.Value && diadem.MinutesUntilReady==200,"morning remainder");
+                    diadem.minutesElapsed(200);
+                    Check(diadem.readyForHarvest.Value,"morning pickup");
                     void Run(string machine,string input,int quantity,int coal,string output,int min,int max,bool expect=true)
                     {
                         var obj=(StardewValley.Object)ItemRegistry.Create("(BC)"+machine);

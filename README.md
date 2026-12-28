@@ -8,7 +8,7 @@ Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Ea
 
 ## Mining 4 - Jeweler's Bench
 
-Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each design uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. A question mark hides a locked design.
+Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each design uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
 - **Craft once** uses your backpack for one batch. It preserves any fixed recipe.
 - **Set recipe** saves the selected design on this bench for automatic loading. It does not spend materials. Supply the bench with a hopper or Simple Logistics. Hover over the bench to see its fixed design.

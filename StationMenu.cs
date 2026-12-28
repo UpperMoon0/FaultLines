@@ -31,7 +31,7 @@ internal sealed class StationMenu : IClickableMenu
 
     private void Select(int i, bool sound=true)
     {
-        if(i==selected || i<0 || i>=station.Recipes.Length || !Stations.Unlocked(station.Recipes[i])) return;
+        if(i==selected || i<0 || i>=station.Recipes.Length) return;
         selected=i;
         // Keep navigation responsive while a previous click is still audible.
         if(sound && selectionCue?.IsPlaying!=true)
@@ -52,6 +52,7 @@ internal sealed class StationMenu : IClickableMenu
 
     private void Apply(bool once, bool sound=true)
     {
+        if(!Stations.Unlocked(Current)) return;
         StopSelection();
         if(!Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
@@ -112,10 +113,10 @@ internal sealed class StationMenu : IClickableMenu
             var pos=R(x+(center?(int)((w-size.X*z)/2):0),y-(int)(size.Y*z/2),0,0);
             b.DrawString(font,label,new Vector2(pos.X,pos.Y),color,0,Vector2.Zero,z,SpriteEffects.None,1);
         }
-        void Icon(string id,int x,int y,int size)
+        void Icon(string id,int x,int y,int size,bool hidden=false)
         {
             var item=ItemRegistry.GetDataOrErrorItem(id);
-            b.Draw(item.GetTexture(),R(x,y,size,size),item.GetSourceRect(),Color.White);
+            b.Draw(item.GetTexture(),R(x,y,size,size),item.GetSourceRect(),hidden?Color.Black:Color.White);
         }
         void Button(int x,string label,bool enabled,Action<bool> action)
         {
@@ -130,7 +131,7 @@ internal sealed class StationMenu : IClickableMenu
         Game1.drawDialogueBox(xPositionOnScreen,yPositionOnScreen-64,width,height+64,false,true);
         var active=Stations.Fixed(machine);
         Text(station.Name,48,56,320,Ink,true);
-        Text(active==null?"Manual":"Fixed  /  "+active.Name,366,57,247,Green,false,true);
+        Text(active==null?"Manual":"Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
         for(int i=Start;i<Math.Min(Start+PageSize,station.Recipes.Length);i++)
         {
             int index=i;
@@ -138,41 +139,49 @@ internal sealed class StationMenu : IClickableMenu
             int x=49+(i-Start)*83;
             var bounds=R(x,88,74,72);
             bool known=Stations.Unlocked(recipe);
-            Fill(x,88,74,72,i==selected?Green:Brown);
-            Fill(x+3,91,68,66,i==selected?new Color(255,237,168):new Color(220,151,78));
-            if(known)
-            {
-                Icon(recipe.Icon,x+9,96,56);
-                buttons.Add((bounds,sound=>Select(index,sound)));
-                if(recipe==active)Fill(x+10,152,54,4,Green);
-            }
-            else Text("?",x,124,74,Brown,true,true);
-            if(bounds.Contains(mx,my)) tip=known?recipe.Name:"Mining level "+recipe.Level;
+            bool focus=i==selected;
+            Fill(x,88,74,72,focus?Green:Brown);
+            Fill(x+3,91,68,66,focus?new Color(255,239,173):new Color(236,171,96));
+            Fill(x+3,91,68,4,focus?Color.White*.6f:Ink*.2f);
+            Fill(x+3,153,68,4,focus?Green*.25f:Color.White*.35f);
+            Icon(recipe.Icon,x+5,92,64,!known);
+            buttons.Add((bounds,sound=>Select(index,sound)));
+            if(recipe==active)Fill(x+10,152,54,4,Green);
+            if(bounds.Contains(mx,my)) tip=known?recipe.Name:"???\nUnlocks at Mining level "+recipe.Level;
         }
         var r=Current;
         Fill(47,177,576,2,Brown*.55f);
-        Icon(r.Icon,48,198,80);
-        Text(r.Name,143,211,282,Ink,true);
-        Text(Stations.Duration(r.Minutes)+" in-game",434,211,184,Brown,false,true);
-        Text("Base price  "+r.Price.ToString("N0")+"g",143,249,300,Green);
-        Text("Mining "+r.Level,465,249,140,Brown,false,true);
-        int column=0;
-        bool enough=true;
-        foreach(var (id,count) in r.Inputs)
+        if(!Stations.Unlocked(r))
         {
-            int x=48+column++*296;
-            var data=ItemRegistry.GetDataOrErrorItem(id);
-            int have=Game1.player.Items.Where(i=>i?.QualifiedItemId==id).Sum(i=>i.Stack);
-            enough &= have>=count;
-            Fill(x,284,280,54,Ink*.09f);
-            Icon(id,x+6,287,48);
-            Text(data.DisplayName,x+58,311,136,Ink);
-            Text($"{have} / {count}",x+202,311,69,have>=count?Green:Color.DarkRed,false,true);
-            if(R(x,284,280,54).Contains(mx,my)) tip=$"{data.DisplayName}\nNeed {count}     Have {have}";
+            Icon(r.Icon,272,193,128,true);
+            Text("???",48,342,576,Ink,true,true);
+            Text("Unlocks at Mining level "+r.Level,48,388,576,Brown,false,true);
         }
-        bool idle=Stations.CanUse(machine);
-        Button(48,enough?"Craft once":"Missing materials",idle&&enough,sound=>Apply(true,sound));
-        Button(344,active==r?"Clear recipe":"Set recipe",idle,sound=>Apply(false,sound));
+        else
+        {
+            Icon(r.Icon,48,198,80);
+            Text(r.Name,143,211,282,Ink,true);
+            Text(Stations.Duration(r.Minutes)+" in-game",434,211,184,Brown,false,true);
+            Text("Base price  "+r.Price.ToString("N0")+"g",143,249,190,Green);
+            Text("Unlocked at Mining level "+r.Level,338,249,280,Brown,false,true);
+            int column=0;
+            bool enough=true;
+            foreach(var (id,count) in r.Inputs)
+            {
+                int x=48+column++*296;
+                var data=ItemRegistry.GetDataOrErrorItem(id);
+                int have=Game1.player.Items.Where(i=>i?.QualifiedItemId==id).Sum(i=>i.Stack);
+                enough &= have>=count;
+                Fill(x,284,280,54,Ink*.09f);
+                Icon(id,x+6,287,48);
+                Text(data.DisplayName,x+58,311,136,Ink);
+                Text($"{have} / {count}",x+202,311,69,have>=count?Green:Color.DarkRed,false,true);
+                if(R(x,284,280,54).Contains(mx,my)) tip=$"{data.DisplayName}\nNeed {count}     Have {have}";
+            }
+            bool idle=Stations.CanUse(machine);
+            Button(48,enough?"Craft once":"Missing materials",idle&&enough,sound=>Apply(true,sound));
+            Button(344,active==r?"Clear recipe":"Set recipe",idle,sound=>Apply(false,sound));
+        }
         base.draw(b);
         if(tip!=null)drawHoverText(b,tip,Game1.smallFont);
         drawMouse(b);

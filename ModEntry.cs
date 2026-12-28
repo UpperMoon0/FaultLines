@@ -69,7 +69,7 @@ public sealed class ModEntry : Mod
             || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
         var pos=Game1.GlobalToLocal(Game1.viewport,tile*64)+new Vector2(32,-62);
         var data=ItemRegistry.GetDataOrErrorItem(recipe.Icon);
-        e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Color.White,0,new Vector2(8),2.5f,
+        e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Stations.Unlocked(recipe)?Color.White:Color.Black,0,new Vector2(8),2.5f,
             Microsoft.Xna.Framework.Graphics.SpriteEffects.None,1);
     }
 }

@@ -60,7 +60,7 @@ internal static class Production
             e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Grinder] = new BigCraftableData
             {
                 Name=Grinder, DisplayName="Ore Grinder", Texture=GrinderTexture, SpriteIndex=0,
-                Description="Grind 4 matching ore into 4 dust in 40 minutes. Smelt 4 dust and 1 coal for a bar.",
+                Description="Grind 4 matching ore with 1 Stone into 4 dust in 40 minutes. Smelt with 1 Coal for a bar.",
                 CanBePlacedIndoors=true, CanBePlacedOutdoors=true
             });
         }
@@ -93,7 +93,9 @@ internal static class Production
         var grinder = new MachineData
         {
             OutputRules=new(), ShowNextIndexWhileWorking=true,
-            InvalidCountMessage="Load 4 of the same ore.", InvalidItemMessage="Requires metal ore."
+            AdditionalConsumedItems=new() { new() { ItemId="(O)390", RequiredCount=1 } },
+            InvalidCountMessage="Requires 4 matching ore and 1 Stone.",
+            InvalidItemMessage="Load metal ore with 1 Stone in your backpack."
         };
         machines["(BC)"+Grinder] = grinder;
         foreach (var metal in Metals)

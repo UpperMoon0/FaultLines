@@ -112,34 +112,49 @@ public sealed class Checks : Mod
                     Check(!diadem.readyForHarvest.Value && diadem.MinutesUntilReady==200,"morning remainder");
                     diadem.minutesElapsed(200);
                     Check(diadem.readyForHarvest.Value,"morning pickup");
-                    void Run(string machine,string input,int quantity,int coal,string output,int min,int max,bool expect=true)
+                    void Run(string machine,string input,int quantity,int extra,string output,int min,int max,bool expect=true)
                     {
                         var obj=(StardewValley.Object)ItemRegistry.Create("(BC)"+machine);
                         obj.Location=Game1.currentLocation;
                         obj.TileLocation=new Vector2(10,10);
                         var item=ItemRegistry.Create("(O)"+input,quantity);
                         f.Items[0]=item;
-                        f.Items[1]=coal>0?ItemRegistry.Create("(O)382",coal):null;
+                        f.Items[1]=extra>0?ItemRegistry.Create(machine==prefix+"OreGrinder"?"(O)390":"(O)382",extra):null;
                         var data=obj.GetMachineData();
                         Check(data!=null,machine+" data");
                         bool ok=obj.PlaceInMachine(data!,item,false,f,false,false);
                         var result=obj.heldObject.Value;
                         string info=machine+" "+input+" "+ok+" "+result?.QualifiedItemId+" "+result?.Stack+" remaining "+item.Stack;
                         Check(ok==expect,info);
-                        if(!expect){Check(result==null&&item.Stack==quantity,info);return;}
-                        Check(result?.QualifiedItemId=="(O)"+output && result.Stack>=min && result.Stack<=max && f.Items[0]==null && (coal==0||f.Items[1]==null),info);
+                        if(!expect){Check(result==null && item.Stack==quantity && (f.Items[1]?.Stack??0)==extra,info);return;}
+                        Check(result?.QualifiedItemId=="(O)"+output && result.Stack>=min && result.Stack<=max && f.Items[0]==null && (extra==0||f.Items[1]==null),info);
                         if(machine==prefix+"OreGrinder")Check(obj.MinutesUntilReady==40,info);
                     }
                     foreach(var (name,ore,bar) in new[]{("Copper","378","334"),("Iron","380","335"),("Gold","384","336"),("Iridium","386","337"),("Radioactive","909","910")})
                     {
                         string dust=prefix+name+"Dust";
-                        Run(prefix+"OreGrinder",ore,3,0,dust,4,4,false);
-                        Run(prefix+"OreGrinder",ore,4,0,dust,4,4);
+                        Run(prefix+"OreGrinder",ore,3,1,dust,4,4,false);
+                        Run(prefix+"OreGrinder",ore,4,0,dust,4,4,false);
+                        Run(prefix+"OreGrinder",ore,4,1,dust,4,4);
+                        Check(ItemRegistry.Create("(O)"+ore).sellToStorePrice()>ItemRegistry.Create("(O)390").sellToStorePrice(),"grinding margin "+name);
+                        var mill=(StardewValley.Object)ItemRegistry.Create("(BC)"+prefix+"OreGrinder");
+                        mill.Location=Game1.currentLocation;
+                        mill.TileLocation=f.Tile+new Vector2(1,0);
+                        Game1.currentLocation.objects[mill.TileLocation]=mill;
+                        var supply=new StardewValley.Objects.Chest(true);
+                        supply.addItem(ItemRegistry.Create("(O)"+ore,8));
+                        f.Items[1]=ItemRegistry.Create("(O)390",1);
+                        Check(!Move(supply,mill) && supply.Items[0].Stack==8 && f.Items[1]?.Stack==1,"pipe missing stone "+name);
+                        supply.addItem(ItemRegistry.Create("(O)390",2));
+                        Check(Move(supply,mill) && supply.Items[0].Stack==4 && supply.Items[1].Stack==1 &&
+                            f.Items[1]?.Stack==1 && mill.heldObject.Value?.ItemId==dust && mill.heldObject.Value.Stack==4,"pipe stone "+name);
+                        f.Items[1]=null;
                         Run("13",dust,3,1,bar,1,1,false);
                         Run("13",dust,4,0,bar,1,1,false);
                         Run("13",dust,4,1,bar,1,1);
                         Run("13",ore,5,1,bar,1,1);
                         Run("HeavyFurnace",dust,20,3,bar,5,6);
+                        Run("HeavyFurnace",ore,25,3,bar,5,6);
                     }
                     var rings=def.Assembly.GetType("FaultLines.RingDesigns")!;
                     var internalStatic=BindingFlags.Static|BindingFlags.NonPublic;

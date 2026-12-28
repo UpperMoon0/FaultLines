@@ -51,7 +51,9 @@ Machine timers advance during sleep. A bench loaded at 10 p.m. gets 640 processi
 
 ## Mining 7 — Ore Grinder
 
-Craft an Ore Grinder with 50 Stone, 3 Iron Bars and 2 Copper Bars. Load 4 matching Copper, Iron, Gold, Iridium or Radioactive Ore. Each batch consumes 1 Stone as grinding grit from the same inventory. Keep Stone in your backpack for hand loading or in the supply chest for automation. After 40 in-game minutes, collect 4 dust of the same metal. Grinding uses no coal.
+Craft an Ore Grinder with 50 Stone, 3 Iron Bars and 2 Copper Bars. This one-time investment is worth 580g at standard shipping prices.
+
+Load 4 matching Copper, Iron, Gold, Iridium or Radioactive Ore. Each batch consumes 1 Stone as grinding grit from the same inventory. Keep Stone in your backpack for hand loading or in the supply chest for automation. Each batch produces 4 dust of the same metal. Grinding uses no coal.
 
 | Machine | Input | Output |
 |---|---|---|
@@ -60,13 +62,13 @@ Craft an Ore Grinder with 50 Stone, 3 Iron Bars and 2 Copper Bars. Load 4 matchi
 
 Smelting takes the usual time for that metal. For the same output and coal, a regular batch saves 1 ore at the cost of 1 Stone. A Heavy Furnace batch saves 5 ore at the cost of 5 Stone. The table values gathered materials at standard shipping prices, including 2g per Stone. Buying Stone can erase the savings.
 
-| Metal | Ore value | Saved per furnace batch | Saved per heavy batch |
-|---|---:|---:|---:|
-| Copper | 5g | 3g | 15g |
-| Iron | 10g | 8g | 40g |
-| Gold | 25g | 23g | 115g |
-| Iridium | 100g | 98g | 490g |
-| Radioactive | 300g | 298g | 1,490g |
+| Metal | In-game minutes | Ore value | Saved per furnace batch | Saved per heavy batch |
+|---|---:|---:|---:|---:|
+| Copper | 10 | 5g | 3g | 15g |
+| Iron | 20 | 10g | 8g | 40g |
+| Gold | 30 | 25g | 23g | 115g |
+| Iridium | 60 | 100g | 98g | 490g |
+| Radioactive | 120 | 300g | 298g | 1,490g |
 
 ## Installation
 

@@ -14,14 +14,14 @@ internal static class Production
     private const string GrinderTexture = "Mods/NsTut.FaultLines/Grinder";
     internal static readonly string[] Assets = { "Data/Objects", "Data/BigCraftables", "Data/CraftingRecipes", "Data/Machines" };
 
-    private record Metal(string Name, int Ore, int Bar, int Sprite)
+    private record Metal(string Name, int Ore, int Bar, int Sprite, int GrindMinutes)
     {
         public string Dust => Prefix + Name + "Dust";
     }
     private static readonly Metal[] Metals =
     {
-        new("Copper",378,334,7), new("Iron",380,335,8), new("Gold",384,336,9),
-        new("Iridium",386,337,10), new("Radioactive",909,910,11)
+        new("Copper",378,334,7,10), new("Iron",380,335,8,20), new("Gold",384,336,9,30),
+        new("Iridium",386,337,10,60), new("Radioactive",909,910,11,120)
     };
 
     internal static void Edit(object? sender, AssetRequestedEventArgs e)
@@ -49,7 +49,7 @@ internal static class Production
                     objects[m.Dust] = new ObjectData
                     {
                         Name=m.Dust, DisplayName=m.Name+" Dust", Type="Basic", Category=-15,
-                        Description="Smelt 4 dust with 1 coal, or 20 with 3 coal in a Heavy Furnace.",
+                        Description=$"Grinding time: {Stations.Duration(m.GrindMinutes)}. Smelt 4 dust with 1 coal, or 20 with 3 coal in a Heavy Furnace.",
                         Price=1, Texture=ItemsTexture, SpriteIndex=m.Sprite,
                         ExcludeFromRandomSale=true, ExcludeFromShippingCollection=true
                     };
@@ -60,7 +60,7 @@ internal static class Production
             e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Grinder] = new BigCraftableData
             {
                 Name=Grinder, DisplayName="Ore Grinder", Texture=GrinderTexture, SpriteIndex=0,
-                Description="Grind 4 matching ore with 1 Stone into 4 dust in 40 minutes. Smelt with 1 Coal for a bar.",
+                Description="Grind 4 matching ore with 1 Stone into 4 dust. Rarer metals take longer.",
                 CanBePlacedIndoors=true, CanBePlacedOutdoors=true
             });
         }
@@ -103,7 +103,7 @@ internal static class Production
             string ore = "(O)"+metal.Ore, dust = "(O)"+metal.Dust;
             grinder.OutputRules.Add(new MachineOutputRule
             {
-                Id=metal.Dust, MinutesUntilReady=40,
+                Id=metal.Dust, MinutesUntilReady=metal.GrindMinutes,
                 Triggers=new() { new() { Trigger=MachineOutputTrigger.ItemPlacedInMachine, RequiredItemId=ore, RequiredCount=4 } },
                 OutputItem=new() { new() { ItemId=dust, MinStack=4, MaxStack=4 } }
             });

@@ -112,7 +112,7 @@ public sealed class Checks : Mod
                     Check(!diadem.readyForHarvest.Value && diadem.MinutesUntilReady==200,"morning remainder");
                     diadem.minutesElapsed(200);
                     Check(diadem.readyForHarvest.Value,"morning pickup");
-                    void Run(string machine,string input,int quantity,int extra,string output,int min,int max,bool expect=true)
+                    void Run(string machine,string input,int quantity,int extra,string output,int min,int max,bool expect=true,int minutes=0)
                     {
                         var obj=(StardewValley.Object)ItemRegistry.Create("(BC)"+machine);
                         obj.Location=Game1.currentLocation;
@@ -128,14 +128,18 @@ public sealed class Checks : Mod
                         Check(ok==expect,info);
                         if(!expect){Check(result==null && item.Stack==quantity && (f.Items[1]?.Stack??0)==extra,info);return;}
                         Check(result?.QualifiedItemId=="(O)"+output && result.Stack>=min && result.Stack<=max && f.Items[0]==null && (extra==0||f.Items[1]==null),info);
-                        if(machine==prefix+"OreGrinder")Check(obj.MinutesUntilReady==40,info);
+                        if(machine==prefix+"OreGrinder")Check(obj.MinutesUntilReady==minutes,info);
                     }
-                    foreach(var (name,ore,bar) in new[]{("Copper","378","334"),("Iron","380","335"),("Gold","384","336"),("Iridium","386","337"),("Radioactive","909","910")})
+                    var buildCost=new CraftingRecipe(prefix+"OreGrinder",false).recipeList;
+                    Check(buildCost.Count==3 && buildCost["390"]==50 && buildCost["335"]==3 && buildCost["334"]==2,"grinder cost");
+                    foreach(var (name,ore,bar,minutes) in new[]{
+                        ("Copper","378","334",10),("Iron","380","335",20),("Gold","384","336",30),
+                        ("Iridium","386","337",60),("Radioactive","909","910",120)})
                     {
                         string dust=prefix+name+"Dust";
                         Run(prefix+"OreGrinder",ore,3,1,dust,4,4,false);
                         Run(prefix+"OreGrinder",ore,4,0,dust,4,4,false);
-                        Run(prefix+"OreGrinder",ore,4,1,dust,4,4);
+                        Run(prefix+"OreGrinder",ore,4,1,dust,4,4,minutes:minutes);
                         Check(ItemRegistry.Create("(O)"+ore).sellToStorePrice()>ItemRegistry.Create("(O)390").sellToStorePrice(),"grinding margin "+name);
                         var mill=(StardewValley.Object)ItemRegistry.Create("(BC)"+prefix+"OreGrinder");
                         mill.Location=Game1.currentLocation;
@@ -148,6 +152,11 @@ public sealed class Checks : Mod
                         supply.addItem(ItemRegistry.Create("(O)390",2));
                         Check(Move(supply,mill) && supply.Items[0].Stack==4 && supply.Items[1].Stack==1 &&
                             f.Items[1]?.Stack==1 && mill.heldObject.Value?.ItemId==dust && mill.heldObject.Value.Stack==4,"pipe stone "+name);
+                        Check(mill.MinutesUntilReady==minutes,"pipe timer "+name);
+                        if(minutes>10) mill.minutesElapsed(minutes-10);
+                        Check(!mill.readyForHarvest.Value && mill.MinutesUntilReady==10,"early dust "+name);
+                        mill.minutesElapsed(10);
+                        Check(mill.readyForHarvest.Value,"finished dust "+name);
                         f.Items[1]=null;
                         Run("13",dust,3,1,bar,1,1,false);
                         Run("13",dust,4,0,bar,1,1,false);

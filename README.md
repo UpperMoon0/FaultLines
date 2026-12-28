@@ -72,9 +72,26 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 ## Mining 11 — Upper Faults
 
-Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. Use the ladder or elevator inside to return to floor 120. The opening stays unlocked. Leaving and returning preserves the day's excavation.
+Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. The entrance stays unlocked.
 
-Each of three deposits has a striped iridium core and eight surrounding rocks. Follow the fork to the two outer chambers. Mine a path to a core, then interact while holding an Iron Bar with 5 Slime in your backpack to add 30 stability. At Mining 12 a Topaz can replace the bar for 40 stability. A crossed stripe marks a braced core. Each can be braced once. Mining it later still costs stability.
+Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Clear a path to any side and swing at any of its four tiles. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
+
+| Deposit | Surrounding nodes, plus two ordinary rocks | Core bundle |
+|---|---|---|
+| Metallic | 3 iron, 2 gold, 1 iridium | 4 Iron Ore, 3 Gold Ore, 2 Iridium Ore |
+| Crystalline | Emerald, ruby, diamond, jade, amethyst, topaz | 1 Emerald, 1 Ruby, 1 Diamond |
+| Volcanic | 2 coal, 2 cinder shard, 2 gold | 5 Coal, 2 Fire Quartz, 3 Cinder Shards |
+| Ancient | 2 iridium, 1 gold, geode, frozen geode, magma geode | 3 Omni Geodes, 3 Iridium Ore |
+
+### Choosing a route
+
+Breaking one core opens both down ladders. Approach each to see which deposit is guaranteed in the next chamber. The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
+
+There is no fixed final depth. Each branch generates on first visit using one of five native layouts. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
+
+### Reinforcement and risk
+
+Before breaking the core, interact with any exposed part while holding an Iron Bar with 5 Slime in your backpack to add 30 stability. At Mining 12 a Topaz can replace the bar for 40 stability. Metal braces mark a reinforced core. Each core can be braced once. Mining it later still costs stability. Blasting a core yields only 4 Stone and no core XP.
 
 | Approach | Outer rock | Core | Gem node |
 |---|---:|---:|---|
@@ -83,7 +100,7 @@ Each of three deposits has a striped iridium core and eight surrounding rocks. F
 
 Stability starts at 100. Clearing everything by hand costs 174. Three iron supports bring available stability to 190. Each support consumes materials immediately, without a machine, fuel or processing time. At base shipping prices iron plus slime costs 145g and Topaz plus slime costs 105g.
 
-Watch for red crosses and move off the marked tiles before rocks fall. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals the passage until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
+Watch for red crosses and move off the marked tiles before rocks fall. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals that chamber until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
 
 ## Installation
 
@@ -103,4 +120,4 @@ Each design in `jewelry.json` has a stable key, sprite index, unlock level, proc
 
 The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
 
-For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. It tests entrance thresholds, walkable routes, native pickaxe hits, bracing payments, return travel, blasting, rockfall damage, collapse, lockout and regeneration.
+For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. It tests entrance thresholds, walkable routes on five layouts, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Mods;
 
 namespace FaultLines;
 
@@ -19,22 +20,26 @@ internal sealed partial class UpperFaults
     private void Tick(object? sender, UpdateTickedEventArgs e)
     {
         if (!Context.IsWorldReady) return;
-        if (Context.IsMainPlayer && e.IsMultipleOf(6) && Game1.getLocationFromName(Id) is { } cave
-            && !cave.modData.ContainsKey(Closed) && Stability(cave) == 0)
-        {
-            cave.modData[Closed] = "1";
-            foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node)).ToArray())
-                cave.objects.Remove(pair.Key);
-        }
         var current = Game1.currentLocation;
-        if (current.Name != Id || Game1.fadeToBlack || Game1.locationRequest != null) return;
+        if (Context.IsMainPlayer && e.IsMultipleOf(6))
+        {
+            foreach (var farmer in Game1.getOnlineFarmers())
+            {
+                var cave = farmer.currentLocation;
+                if (!InFaults(cave) || cave.modData.ContainsKey(Closed) || Stability(cave) != 0) continue;
+                cave.modData[Closed] = "1";
+                foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node)).ToArray())
+                    cave.objects.Remove(pair.Key);
+            }
+        }
+        if (!InFaults(current) || Game1.fadeToBlack || Game1.locationRequest != null) return;
         var state = hazard.Value;
         if (current.modData.ContainsKey(Closed))
         {
             if (state.Leaving || !Context.IsPlayerFree) return;
             state.Leaving = true;
             Game1.playSound("explosion");
-            Game1.showGlobalMessage("Cave-in! The Upper Faults are sealed until tomorrow.");
+            Game1.showGlobalMessage("Cave-in! This chamber is sealed until tomorrow.");
             Leave();
             return;
         }
@@ -63,7 +68,7 @@ internal sealed partial class UpperFaults
 
     private void DrawWorld(object? sender, RenderedWorldEventArgs e)
     {
-        if (!Context.IsWorldReady) return;
+        if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot) return;
         var b = e.SpriteBatch;
         var location = Game1.currentLocation;
         if (Entrance(location))
@@ -79,19 +84,21 @@ internal sealed partial class UpperFaults
             if (Near(Fissure)) Label(b, Fissure, open ? "Upper Faults" : "Use pickaxe");
             return;
         }
-        if (location.Name != Id) return;
-        if (Near(Ladder)) Label(b, Ladder, "Return to floor 120");
-        foreach (var center in Centers)
+        if (!InFaults(location)) return;
+        var layout = LayoutOf(location);
+        if (Near(layout.Ladder)) Label(b, layout.Ladder, Depth(location) == 1 ? "Return to floor 120" : "Back / Exit");
+        foreach (var center in layout.Centers)
         {
-            if (!IsNode(location, center, out _)) continue;
+            if (!CoreAt(location, center, out _) || !Quarters.Any(q => Near(center + q))) continue;
             bool braced = location.modData.ContainsKey(At("Change/Brace", center));
-            for (int i = 0; i < 10; i++)
-            {
-                Pixel(b, center, 3+i, 12-i, 2, 2, new Color(66, 31, 32));
-                Pixel(b, center, 3+i, 12-i, 1, 1, braced ? Color.Aquamarine : Color.Gold);
-                if (braced) Pixel(b, center, 3+i, 3+i, 1, 1, Color.Aquamarine);
-            }
-            if (Near(center)) Label(b, center, braced ? "Braced" : "Interact to brace");
+            string info = braced ? "Braced" : "Interact to brace";
+            Label(b, center, $"{TypeAt(location, center)} - {location.objects[center].MinutesUntilReady}/{CoreStrength} - {info}");
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            var tile = layout.Exits[i];
+            if (Vector2.DistanceSquared(tile, Game1.player.Tile) <= 16 && !layout.Centers.Any(c => c.Y == tile.Y && CoreAt(location, c, out _) && Quarters.Any(q => Near(c + q))))
+                Label(b, tile, location.modData.ContainsKey(Unlocked) ? $"Descend: {Destination(location, i)}" : "Break a core");
         }
         var state = hazard.Value;
         if (state.Remaining <= 0) return;
@@ -102,10 +109,44 @@ internal sealed partial class UpperFaults
             for (int i = 4; i < 12; i++)
             {
                 Pixel(b, tile, i, i, 1, 1, Color.Red);
-                Pixel(b, tile, i, 15-i, 1, 1, Color.Red);
+                Pixel(b, tile, i, 15 - i, 1, 1, Color.Red);
             }
         }
         Label(b, state.Target, "Falling rocks!");
+    }
+
+    private Texture2D? sheet;
+    private Texture2D? ladderSheet;
+
+    private void DrawDeposits(object? sender, RenderingStepEventArgs e)
+    {
+        if (e.Step != RenderSteps.World_Sorted || !Context.IsWorldReady || !InFaults(Game1.currentLocation)) return;
+        var cave = Game1.currentLocation;
+        var layout = LayoutOf(cave);
+        sheet ??= helper.ModContent.Load<Texture2D>("assets/deposit-cores.png");
+        ladderSheet ??= helper.GameContent.Load<Texture2D>("Maps/Mines/mine");
+        foreach (var center in layout.Centers)
+        {
+            if (!CoreAt(cave, center, out _)) continue;
+            var pos = Game1.GlobalToLocal(Game1.viewport, center * 64);
+            var source = new Rectangle(32 * (int)TypeAt(cave, center), 0, 32, 32);
+            e.SpriteBatch.Draw(sheet, pos, source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
+            if (cave.modData.ContainsKey(At("Change/Brace", center)))
+            {
+                foreach (int x in new[] { 8, 108 })
+                {
+                    e.SpriteBatch.Draw(Game1.staminaRect, new Rectangle((int)pos.X + x, (int)pos.Y + 40, 12, 48),
+                        null, new Color(53, 48, 59), 0, Vector2.Zero, SpriteEffects.None, .0002f);
+                    e.SpriteBatch.Draw(Game1.staminaRect, new Rectangle((int)pos.X + x + 4, (int)pos.Y + 44, 4, 36),
+                        null, Color.Aquamarine, 0, Vector2.Zero, SpriteEffects.None, .0003f);
+                }
+            }
+        }
+        foreach (var tile in layout.Exits)
+            e.SpriteBatch.Draw(ladderSheet, Game1.GlobalToLocal(Game1.viewport, tile * 64),
+                Game1.getSourceRectForStandardTileSheet(ladderSheet, 173, 16, 16),
+                cave.modData.ContainsKey(Unlocked) ? Color.White : Color.DimGray,
+                0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
     }
 
     private static void Label(SpriteBatch b, Vector2 tile, string text)
@@ -116,12 +157,12 @@ internal sealed partial class UpperFaults
 
     private void DrawHud(object? sender, RenderedHudEventArgs e)
     {
-        if (!Context.IsWorldReady || Game1.currentLocation.Name != Id || Game1.activeClickableMenu != null) return;
+        if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot || !InFaults(Game1.currentLocation) || Game1.activeClickableMenu != null) return;
         int value = Stability(Game1.currentLocation);
-        string text = $"Stability {value}   |   Rock -5   Core -18   Blast -12 / -30";
+        string text = $"Faults {Depth(Game1.currentLocation)}   |   Stability {value}   |   Rock -5   Core -18";
         var pos = new Vector2(24, 96);
         var b = e.SpriteBatch;
-        b.Draw(Game1.staminaRect, new Rectangle(12, 88, (int)Game1.smallFont.MeasureString(text).X+24, 42), Color.Black * .75f);
+        b.Draw(Game1.staminaRect, new Rectangle(12, 88, (int)Game1.smallFont.MeasureString(text).X + 24, 42), Color.Black * .75f);
         Utility.drawTextWithShadow(b, text, Game1.smallFont, pos, value <= 30 ? Color.Salmon : Color.White);
     }
 }

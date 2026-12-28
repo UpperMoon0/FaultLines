@@ -7,7 +7,6 @@ using StardewValley;
 using StardewValley.GameData.Locations;
 using StardewValley.Locations;
 using StardewValley.Monsters;
-using StardewValley.Tools;
 using Rock = StardewValley.Object;
 
 namespace FaultLines;
@@ -20,8 +19,6 @@ internal sealed partial class UpperFaults
     private const string Opened = Key + "Opened";
     private const string Closed = Key + "Closed";
     private static readonly Vector2 Fissure = new(13, 5);
-    private static readonly Vector2 Ladder = new(12, 8);
-    private static readonly Vector2[] Centers = { new(9, 19), new(32, 11), new(31, 29) };
     private readonly IModHelper helper;
     private static IValleySkills skills = null!;
     private readonly PerScreen<Hazard> hazard = new(() => new());
@@ -44,10 +41,11 @@ internal sealed partial class UpperFaults
                 });
         };
         helper.GameContent.InvalidateCache("Data/Locations");
-        helper.Events.GameLoop.DayStarted += (_, _) => Prepare();
+        helper.Events.GameLoop.DayStarted += (_, _) => { CleanupBranches(); Prepare(); };
         helper.Events.GameLoop.SaveLoaded += (_, _) => Prepare();
         helper.Events.GameLoop.DayEnding += (_, _) =>
         {
+            CleanupBranches();
             if (Context.IsMainPlayer && Game1.getLocationFromName(Id) is { } cave)
                 ClearExpedition(cave);
         };
@@ -55,24 +53,22 @@ internal sealed partial class UpperFaults
         {
             if (!e.IsLocalPlayer) return;
             hazard.Value = new Hazard();
-            if (e.NewLocation.Name == Id)
+            if (InFaults(e.NewLocation))
             {
                 if (!Eligible || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
-                Game1.showGlobalMessage("Upper Faults  •  Return by ladder. Blasts shatter gems!");
+                Game1.showGlobalMessage($"Faults {Depth(e.NewLocation)} - Break a core to open two passages. Blasts shatter gems!");
             }
         };
         helper.Events.Input.ButtonPressed += Act;
         helper.Events.Display.RenderedWorld += DrawWorld;
         helper.Events.Display.RenderedHud += DrawHud;
         helper.Events.GameLoop.UpdateTicked += Tick;
-        harmony.Patch(AccessTools.Method(typeof(Pickaxe), nameof(Pickaxe.DoFunction)),
-            postfix: new HarmonyMethod(typeof(UpperFaults), nameof(StrikeWall)));
-        harmony.Patch(AccessTools.Method(typeof(GameLocation), nameof(GameLocation.destroyObject),
-            new[] { typeof(Vector2), typeof(Farmer) }),
-            prefix: new HarmonyMethod(typeof(UpperFaults), nameof(Blast)));
-        harmony.Patch(AccessTools.Method(typeof(GameLocation), nameof(GameLocation.OnStoneDestroyed)),
-            prefix: new HarmonyMethod(typeof(UpperFaults), nameof(Mine)));
+        helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;
+        helper.Events.Display.RenderingStep += DrawDeposits;
+        RegisterDeposits(harmony);
+        harmony.Patch(AccessTools.Method(typeof(Rock), nameof(Rock.canBePlacedHere)),
+            prefix: new HarmonyMethod(typeof(UpperFaults), nameof(AllowPlacement)));
     }
 
     private static bool Eligible => skills.GetLevel("Mining") >= 11;
@@ -112,15 +108,26 @@ internal sealed partial class UpperFaults
             helper.Input.Suppress(e.Button);
             Enter();
         }
-        else if (location.Name == Id && (tile == Ladder || tile == new Vector2(7, 8)))
+        else if (InFaults(location))
         {
-            helper.Input.Suppress(e.Button);
-            Leave();
-        }
-        else if (location.Name == Id && Centers.Contains(tile) && IsNode(location, tile, out _))
-        {
-            helper.Input.Suppress(e.Button);
-            Game1.showGlobalMessage(Brace(location, tile, Game1.player));
+            var layout = LayoutOf(location);
+            int side = Array.IndexOf(layout.Exits, tile);
+            if (tile == layout.Ladder || (layout.Map == 15 && tile == new Vector2(7, 8))
+                || (layout.Map == 5 && tile == new Vector2(10, 5)))
+            {
+                helper.Input.Suppress(e.Button);
+                ReturnMenu(location);
+            }
+            else if (side >= 0)
+            {
+                helper.Input.Suppress(e.Button);
+                Travel(location, side);
+            }
+            else if (CoreAt(location, tile, out _))
+            {
+                helper.Input.Suppress(e.Button);
+                Game1.showGlobalMessage(Brace(location, tile, Game1.player));
+            }
         }
     }
 
@@ -130,6 +137,8 @@ internal sealed partial class UpperFaults
             cave.objects.Remove(pair.Key);
         foreach (var monster in cave.characters.OfType<Monster>().Where(m => m.modData.ContainsKey(Node)).ToArray())
             cave.characters.Remove(monster);
+        foreach (string light in cave.sharedLights.Keys.Where(k => k.StartsWith(Key, StringComparison.Ordinal)).ToArray())
+            cave.removeLightSource(light);
         foreach (string key in cave.modData.Keys.Where(k => k.StartsWith(Key, StringComparison.Ordinal)).ToArray())
             cave.modData.Remove(key);
     }
@@ -140,51 +149,13 @@ internal sealed partial class UpperFaults
         string day = Game1.Date.TotalDays.ToString();
         if (cave.modData.TryGetValue(Key + "Day", out string old) && old == day) return;
         ClearExpedition(cave);
-        var random = Utility.CreateDaySaveRandom(17423);
-        foreach (var center in Centers)
-        {
-            // Native stone IDs preserve tool strength, XP, professions and Mastery.
-            string[] shell = { "290", "764", "764", "765", "668", "670",
-                random.Next(2) == 0 ? "4" : "12", random.Next(3) == 0 ? "2" : "6" };
-            int index = 0;
-            for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
-            {
-                var tile = center + new Vector2(x, y);
-                if (tile != center)
-                {
-                    int j = random.Next(index, shell.Length);
-                    (shell[j], shell[index]) = (shell[index], shell[j]);
-                }
-                string id = tile == center ? "765" : shell[index++];
-                if (cave.objects.ContainsKey(tile)) continue;
-                var rock = new Rock(id, 1)
-                {
-                    MinutesUntilReady = id switch { "765" => 16, "764" => 8, _ => 5 }
-                };
-                rock.modData[Node] = tile == center ? "core" : id is "4" or "12" or "2" or "6" ? "gem" : "ore";
-                cave.objects.Add(tile, rock);
-            }
-        }
-        foreach (var tile in new Vector2[] { new(6, 15), new(14, 22), new(29, 13), new(34, 10), new(27, 27), new(34, 31) })
-        {
-            var slime = new GreenSlime(tile * 64, 180);
-            slime.modData[Node] = "1";
-            cave.characters.Add(slime);
-        }
-        foreach (var tile in new Vector2[] { new(32, 8), new(32, 31) })
-        {
-            var bat = new Bat(tile * 64, 999);
-            bat.modData[Node] = "1";
-            cave.characters.Add(bat);
-        }
-        cave.modData[Key + "Day"] = day;
+        Populate(cave, 0, Mineral.Metallic);
     }
 
     private static bool IsNode(GameLocation cave, Vector2 tile, out string kind)
     {
         kind = "";
-        return cave.Name == Id && cave.objects.TryGetValue(tile, out var rock)
+        return InFaults(cave) && cave.objects.TryGetValue(tile, out var rock)
             && rock.modData.TryGetValue(Node, out kind);
     }
 
@@ -202,9 +173,9 @@ internal sealed partial class UpperFaults
 
     private static string Brace(GameLocation cave, Vector2 tile, Farmer who)
     {
-        if (!Near(tile) || !Centers.Contains(tile) || !IsNode(cave, tile, out _) || !Eligible || Stability(cave) == 0)
+        if (!Near(tile) || !CoreAt(cave, tile, out var origin) || !Eligible || Stability(cave) == 0)
             return "This core can't be braced.";
-        string key = At("Change/Brace", tile);
+        string key = At("Change/Brace", origin);
         if (cave.modData.ContainsKey(key)) return "Already braced.";
         bool crystal = skills.GetLevel("Mining") >= 12;
         string? id = who.ActiveObject?.QualifiedItemId;
@@ -216,25 +187,5 @@ internal sealed partial class UpperFaults
         cave.modData[key] = id == "(O)68" ? "40" : "30";
         cave.playSound("hammer");
         return $"Core braced. Stability: {Stability(cave)}";
-    }
-
-    // Explosions call destroyObject before OnStoneDestroyed. Keep normal ore drops.
-    private static bool Blast(GameLocation __instance, Vector2 tileLocation)
-    {
-        if (!IsNode(__instance, tileLocation, out string kind)) return true;
-        __instance.modData[At("Change/Hit", tileLocation)] = kind == "core" ? "-30" : "-12";
-        if (kind != "gem") return true;
-        __instance.objects.Remove(tileLocation);
-        return false;
-    }
-
-    private static void Mine(GameLocation __instance, int x, int y)
-    {
-        if (__instance.Name != Id) return;
-        Vector2 tile = new(x, y);
-        if (!IsNode(__instance, tile, out string kind)) return;
-        string key = At("Change/Hit", tile);
-        if (!__instance.modData.ContainsKey(key))
-            __instance.modData[key] = kind == "core" ? "-18" : "-5";
     }
 }

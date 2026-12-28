@@ -70,7 +70,7 @@ internal sealed class StationMenu : IClickableMenu
         this.station=station;
         results=catalog=station.Recipes.Concat(RingDesigns.Learned()).ToArray();
         var pinned=Stations.Fixed(machine);
-        selected=pinned!=null && Stations.Unlocked(pinned)?Array.IndexOf(station.Recipes,pinned):Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
+        selected=pinned!=null?Array.IndexOf(station.Recipes,pinned):Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
         firstRow=Math.Max(0,selected/Columns-Rows+1);
     }
 
@@ -101,12 +101,15 @@ internal sealed class StationMenu : IClickableMenu
 
     private void Apply(bool once, bool sound=true)
     {
-        if(results.Length==0 || !Stations.Unlocked(Current)) return;
+        if(results.Length==0) return;
+        // A farmhand can stop an existing pin without learning or crafting its design.
+        bool clear=!once && Stations.Fixed(machine)==Current;
+        if(!clear && !Stations.Unlocked(Current)) return;
         StopSelection();
         if(!BenchAccess.CanEdit(machine) || !Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
         if(r.RingId!=null && !once) return;
-        bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,Stations.Fixed(machine)==r?null:r);
+        bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,clear?null:r);
         if(!success){if(sound) Game1.playSound("cancel");return;}
         if(sound) Game1.playSound(once?"hammer":"smallSelect");
         exitThisMenu(false);
@@ -257,9 +260,12 @@ internal sealed class StationMenu : IClickableMenu
         var r=Current;
         if(!Stations.Unlocked(r))
         {
-            Icon(r.Icon,272,333,128,true);
-            Text("???",48,482,576,Ink,true,true);
-            Text("Unlocks at Mining level "+r.Level,48,528,576,Brown,false,true);
+            bool pinned=r==active;
+            int size=pinned?80:128;
+            Icon(r.Icon,(width-size)/2,333,size,true);
+            Text("???",48,pinned?430:482,576,Ink,true,true);
+            Text("Unlocks at Mining level "+r.Level,48,pinned?469:528,576,Brown,false,true);
+            if(pinned) Button(196,"Clear recipe",Stations.CanUse(machine),sound=>Apply(false,sound));
         }
         else
         {

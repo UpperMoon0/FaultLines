@@ -74,6 +74,21 @@ public sealed class Checks : Mod
                     chest.addItem(ItemRegistry.Create("(O)66",3));
                     f.miningLevel.Value=4;
                     Check(!Act("Pin",b,1),"locked");
+                    foreach(bool controller in new[]{false,true})
+                    {
+                        f.miningLevel.Value=10;
+                        Check(Act("Pin",b,6),"pin diadem");
+                        f.miningLevel.Value=1;
+                        Interact(b);
+                        var editor=Game1.activeClickableMenu!;
+                        editor.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Enter);
+                        Check(Reserved(b) && b.heldObject.Value==null,"locked craft refused");
+                        if(controller) editor.receiveGamePadButton(Microsoft.Xna.Framework.Input.Buttons.Y);
+                        else editor.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Space);
+                        Check(!Reserved(b) && def.GetMethod("Fixed")!.Invoke(null,new object[]{b})==null,"clear locked pin");
+                        Check(!Act("Pin",b,6),"locked re-pin refused");
+                    }
+                    f.miningLevel.Value=4;
                     Check(!Move(chest,b),"manual auto loaded");
                     Interact(b);
                     Check(Reserved(b) && Game1.activeClickableMenu?.GetType().Name=="StationMenu","bench menu");

@@ -4,12 +4,13 @@
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <EnableHarmony>false</EnableHarmony>
+    <EnableHarmony>true</EnableHarmony>
     <EnableModDeploy>false</EnableModDeploy>
     <EnableModZip>true</EnableModZip>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="checks/**/*.cs" />
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
-    <None Update="manifest.json;skills.json;assets/*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="manifest.json;skills.json;jewelry.json;assets/*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,13 @@
+{
+  "Name": "Fault Lines sandbox checks",
+  "Author": "NsTut",
+  "Version": "0.0.1",
+  "UniqueID": "NsTut.FaultLinesChecks",
+  "Description": "Isolated throwaway-farm checks only.",
+  "EntryDll": "FaultLinesChecks.dll",
+  "Dependencies": [
+    { "UniqueID": "NsTut.ValleySkills" },
+    { "UniqueID": "NsTut.FaultLines" },
+    { "UniqueID": "NsTut.Automation" }
+  ]
+}

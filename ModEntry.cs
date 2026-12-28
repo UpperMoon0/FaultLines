@@ -1,4 +1,9 @@
-using System.Text.Json;
+using System.Text.Json.Nodes;
+using HarmonyLib;
+using StardewValley;
+using StardewModdingAPI.Events;
+using Microsoft.Xna.Framework;
+using Placed = StardewValley.Object;
 using StardewModdingAPI;
 
 namespace FaultLines;
@@ -16,13 +21,55 @@ public sealed class ModEntry : Mod
         {
             var api = helper.ModRegistry.GetApi<IValleySkills>("NsTut.ValleySkills")
                 ?? throw new InvalidOperationException("Valley Skills API unavailable.");
-            using var skills = JsonDocument.Parse(File.ReadAllText(Path.Combine(helper.DirectoryPath, "skills.json")));
-            foreach (var skill in skills.RootElement.EnumerateArray())
-                api.RegisterSkill(skill.GetRawText(), ModManifest.Name);
-
+            Stations.Load(helper.DirectoryPath);
+            var skills = JsonNode.Parse(File.ReadAllText(Path.Combine(helper.DirectoryPath, "skills.json")))!.AsArray();
+            foreach (var skill in skills)
+            {
+                if(skill!["Id"]!.GetValue<string>()=="Mining") Stations.Jeweler.AddUnlocks(skill.AsObject());
+                api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
+            }
+            new Harmony(ModManifest.UniqueID).Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),
+                postfix:new HarmonyMethod(typeof(Stations), nameof(Stations.MachineDataForInstance)));
+            helper.Events.Input.ButtonPressed += OnAction;
+            helper.Events.Display.RenderedWorld += OnHover;
             helper.Events.Content.AssetRequested += Production.Edit;
             foreach (var asset in Production.Assets) helper.GameContent.InvalidateCache(asset);
             helper.Events.GameLoop.SaveLoaded += (_, _) => Production.LearnRecipes(StardewValley.Game1.player);
         };
+    }
+
+    private void OnAction(object? sender, ButtonPressedEventArgs e)
+    {
+        if (!Context.IsPlayerFree || !e.Button.IsActionButton() || Helper.Input.IsSuppressed(e.Button)
+            || !Game1.currentLocation.objects.TryGetValue(e.Cursor.GrabTile,out var obj)
+            || Stations.For(obj) is not { } station || obj.readyForHarvest.Value) return;
+        if (!Stations.CanUse(obj))
+        {
+            if(obj.heldObject.Value!=null && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player))
+            {
+                Helper.Input.Suppress(e.Button);
+                Game1.showRedMessage($"Working - {obj.MinutesUntilReady} min remaining");
+            }
+            return;
+        }
+        Helper.Input.Suppress(e.Button);
+        if (Game1.player.GetUnmodifiedSkillLevel(Farmer.miningSkill)<station.Level)
+        {
+            Game1.showRedMessage($"Requires Mining level {station.Level}.");
+            return;
+        }
+        Game1.activeClickableMenu=new StationMenu(obj,station);
+    }
+
+    private void OnHover(object? sender, RenderedWorldEventArgs e)
+    {
+        if (!Context.IsPlayerFree) return;
+        var tile=Helper.Input.GetCursorPosition().Tile;
+        if(!Game1.currentLocation.objects.TryGetValue(tile,out var obj) || Stations.For(obj)==null
+            || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
+        var pos=Game1.GlobalToLocal(Game1.viewport,tile*64)+new Vector2(32,-62);
+        var data=ItemRegistry.GetDataOrErrorItem(recipe.Icon);
+        e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Color.White,0,new Vector2(8),2.5f,
+            Microsoft.Xna.Framework.Graphics.SpriteEffects.None,1);
     }
 }

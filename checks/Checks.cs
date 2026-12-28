@@ -1,0 +1,155 @@
+using Microsoft.Xna.Framework;
+
+
+using StardewModdingAPI;
+using StardewValley;
+using StardewValley.Menus;
+using System.Reflection;
+namespace FaultLinesChecks;
+
+public sealed class Checks : Mod
+{
+
+    private bool booted,opened;
+    public override void Entry(IModHelper helper)
+    {
+        if (!File.Exists(Path.Combine(helper.DirectoryPath,"run-in-sandbox"))) return;
+        helper.Events.GameLoop.UpdateTicked += (_,e)=>{
+            if(booted) Game1.saveOnNewDay=false;
+            if(!booted && e.Ticks>130 && Game1.activeClickableMenu is TitleMenu)
+            {
+                booted=true;
+                Game1.game1.loadForNewGame(false);
+                Game1.saveOnNewDay=false;
+                Game1.player.eventsSeen.Add("60367");
+                Game1.player.currentLocation=Utility.getHomeOfFarmer(Game1.player);
+                Game1.player.Position=new Vector2(9,9)*64;
+                Game1.player.isInBed.Value=true;
+                Game1.player.Name="Tester";
+                Game1.player.farmName.Value="Skills sandbox";
+                Game1.player.mailReceived.Add("button_tut_1");
+                Game1.player.mailReceived.Add("button_tut_2");
+                Game1.NewDay(0);
+                Game1.exitActiveMenu();
+                Game1.setGameMode(3);
+            }
+            if(booted && !opened && Context.IsWorldReady && e.Ticks>260 && Game1.activeClickableMenu==null && !Game1.fadeToBlack)
+            {
+                opened=true;
+                var f=Game1.player;
+                try {
+                    const string prefix="NsTut.FaultLines_";
+                    void Check(bool val,string msg){if(!val)throw new Exception(msg);}
+                    var all=CraftingRecipe.craftingRecipes;
+                    Check(!all.Keys.Any(n=>n.StartsWith("Transmute")),"transmutation");
+                    var keys=all.Keys.Where(k=>k.StartsWith(prefix)).ToArray();
+                    Check(keys.Length==2,"recipes "+keys.Length);
+                    var learn=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("FaultLines.Production")).First(t=>t!=null)!.GetMethod("LearnRecipes",BindingFlags.Static|BindingFlags.NonPublic)!;
+                    foreach(int rank in new[]{3,4,6,7}){
+                        f.miningLevel.Value=rank;
+                        learn.Invoke(null,new object[]{f});
+                        Check(keys.Count(k=>f.craftingRecipes.ContainsKey(k))==(rank<4?0:rank<7?1:2),"retroactive "+rank);
+                    }
+                    var def=learn.DeclaringType!.Assembly.GetType("FaultLines.Stations")!;
+                    var station=def.GetProperty("Jeweler")!.GetValue(null)!;
+                    var recipes=(Array)station.GetType().GetProperty("Recipes")!.GetValue(station)!;
+                    var production=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("NsTut.Automation.Production")).First(t=>t!=null)!;
+                    var transfer=production.GetMethod("TryMove")!;
+                    bool Move(StardewValley.Object from,StardewValley.Object to)=>(bool)transfer.Invoke(null,new object?[]{from,to,null,null})!;
+                    StardewValley.Object Bench(){
+                        var obj=(StardewValley.Object)new CraftingRecipe(prefix+"JewelersBench",false).createItem();
+                        var tile=f.Tile+new Vector2(1,0);
+                        Game1.currentLocation.objects.Remove(tile);
+                        Game1.currentLocation.objects.Add(tile,obj);
+                        obj.TileLocation=tile;obj.Location=Game1.currentLocation;
+                        return obj;
+                    }
+                    bool Act(string method,StardewValley.Object obj,int i)=>(bool)def.GetMethod(method)!.Invoke(null,new object?[]{obj,i<0?null:recipes.GetValue(i)})!;
+                    var b=Bench();
+                    var chest=new StardewValley.Objects.Chest(true);
+                    chest.addItem(ItemRegistry.Create("(O)334",3));
+                    chest.addItem(ItemRegistry.Create("(O)66",3));
+                    f.miningLevel.Value=4;
+                    Check(!Act("Pin",b,1),"locked");
+                    Check(!Move(chest,b),"manual auto loaded");
+                    Check(Act("Pin",b,0),"pin");
+                    Check(b.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","fixed input");
+                    Check(!Move(chest,b) && chest.Items[0].Stack==3,"substitution");
+                    chest.addItem(ItemRegistry.Create("(O)68",2));
+                    Check(Move(chest,b) && b.heldObject.Value?.ItemId==prefix+"TopazCuff","pipe");
+                    Check(chest.Items[0].Stack==2 && chest.Items[1].Stack==3 && chest.Items[2].Stack==1,"pipe debit");
+                    Check(!Act("Pin",b,-1),"busy pinned");
+                    b.MinutesUntilReady=0;b.readyForHarvest.Value=true;
+                    var storage=new StardewValley.Objects.Chest(true);
+                    Check(Move(b,storage)&&storage.Items[0].ItemId==prefix+"TopazCuff","harvest");
+                    Check(Act("Pin",b,-1)&&!Move(chest,b),"clear");
+                    f.miningLevel.Value=10;
+                    var independent=Bench();
+                    Check(Act("Pin",independent,1) && Act("Pin",independent,-1),"second bench");
+                    Check(Act("Pin",independent,1),"pin pendant");
+                    f.Items[0]=ItemRegistry.Create("(O)334",3);
+                    Check(!Act("CraftOnce",independent,0) && f.Items[0].Stack==3,"missing gem");
+                    f.Items[0]=null;
+                    for(int i=0;i<7;i++){
+                        var obj=Bench();
+                        Check(Act("Pin",obj,(i+1)%7),"pin other");
+                        var r=recipes.GetValue(i)!;
+                        var ins=(Dictionary<string,int>)r.GetType().GetProperty("Inputs")!.GetValue(r)!;
+                        var output=(string)r.GetType().GetProperty("OutputId")!.GetValue(r)!;
+                        int cost=0;
+                        foreach(var id in ins.Keys){var item=ItemRegistry.Create(id);cost+=item.sellToStorePrice();f.addItemToInventory(item);}
+                        Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==60,"craft "+i);
+                        Check(obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
+                        Check(!f.Items.Any(v=>v!=null&&ins.ContainsKey(v.QualifiedItemId)),"paid "+i);
+                        Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed");
+                    }
+                    void Run(string machine,string input,int quantity,int coal,string output,int min,int max,bool expect=true)
+                    {
+                        var obj=(StardewValley.Object)ItemRegistry.Create("(BC)"+machine);
+                        obj.Location=Game1.currentLocation;
+                        obj.TileLocation=new Vector2(10,10);
+                        var item=ItemRegistry.Create("(O)"+input,quantity);
+                        f.Items[0]=item;
+                        f.Items[1]=coal>0?ItemRegistry.Create("(O)382",coal):null;
+                        var data=obj.GetMachineData();
+                        Check(data!=null,machine+" data");
+                        bool ok=obj.PlaceInMachine(data!,item,false,f,false,false);
+                        var result=obj.heldObject.Value;
+                        string info=machine+" "+input+" "+ok+" "+result?.QualifiedItemId+" "+result?.Stack+" remaining "+item.Stack;
+                        Check(ok==expect,info);
+                        if(!expect){Check(result==null&&item.Stack==quantity,info);return;}
+                        Check(result?.QualifiedItemId=="(O)"+output && result.Stack>=min && result.Stack<=max && f.Items[0]==null && (coal==0||f.Items[1]==null),info);
+                        if(machine==prefix+"OreGrinder")Check(obj.MinutesUntilReady==40,info);
+                    }
+                    foreach(var (name,ore,bar) in new[]{("Copper","378","334"),("Iron","380","335"),("Gold","384","336"),("Iridium","386","337"),("Radioactive","909","910")})
+                    {
+                        string dust=prefix+name+"Dust";
+                        Run(prefix+"OreGrinder",ore,3,0,dust,4,4,false);
+                        Run(prefix+"OreGrinder",ore,4,0,dust,4,4);
+                        Run("13",dust,3,1,bar,1,1,false);
+                        Run("13",dust,4,0,bar,1,1,false);
+                        Run("13",dust,4,1,bar,1,1);
+                        Run("13",ore,5,1,bar,1,1);
+                        Run("HeavyFurnace",dust,20,3,bar,5,6);
+                    }
+                    var api=helper.ModRegistry.GetApi<ITest>("NsTut.ValleySkills")!;
+                    var ids=api.GetSkillIds();
+                    if(ids.Length!=5)throw new Exception("Unexpected skills");
+                    foreach(var (name,index) in ids.Select((name,i)=>(name,i))) {
+                        f.experiencePoints[index]=100000;
+                        if(api.GetLevel(name)!=(name=="Mining"?20:10)) throw new Exception(name);
+                    }
+                    int[] thresholds={0,100,380,770,1300,2150,3300,4800,6900,10000,15000,20000,25500,31500,38000,45000,52500,60500,69000,78000,87500}; for(int level=1;level<=20;level++){
+                        f.experiencePoints[3]=thresholds[level];
+                        if(api.GetLevel("Mining")!=level) throw new Exception("Level "+level);
+                        f.experiencePoints[3]--;
+                        if(api.GetLevel("Mining")!=level-1) throw new Exception("Before "+level);
+                    }
+                    File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS "+string.Join(",",ids));
+                }catch(Exception ex){File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),ex.ToString());}
+                Game1.game1.Exit();
+            }
+        };
+    }
+}
+public interface ITest {string[] GetSkillIds();int GetLevel(string id);}

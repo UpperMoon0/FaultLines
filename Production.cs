@@ -14,18 +14,6 @@ internal static class Production
     private const string GrinderTexture = "Mods/NsTut.FaultLines/Grinder";
     internal static readonly string[] Assets = { "Data/Objects", "Data/BigCraftables", "Data/CraftingRecipes", "Data/Machines" };
 
-    private record Design(string Key, string Name, int Bar, int Gem, int Price, int Sprite, string Description);
-    private static readonly Design[] Designs =
-    {
-        new("TopazCuff", "Topaz Cuff", 334, 68, 225, 0, "Hammered copper catches the honey glow of a topaz."),
-        new("AmethystPendant", "Amethyst Pendant", 334, 66, 260, 1, "A violet drop on a fine copper chain."),
-        new("AquamarineBrooch", "Aquamarine Brooch", 335, 62, 480, 2, "Polished iron petals frame a sea-blue stone."),
-        new("JadeBangle", "Jade Bangle", 335, 70, 520, 3, "A smooth jade cabochon set in dark iron."),
-        new("RubyPendant", "Ruby Pendant", 336, 64, 800, 4, "A gold chain holds a deep red ruby."),
-        new("EmeraldBrooch", "Emerald Brooch", 336, 60, 800, 5, "A green heart inside a golden star."),
-        new("DiamondDiadem", "Diamond Diadem", 337, 72, 2800, 6, "Tiny iridium spires surround a brilliant diamond.")
-    };
-
     private record Metal(string Name, int Ore, int Bar, int Sprite)
     {
         public string Dust => Prefix + Name + "Dust";
@@ -39,7 +27,9 @@ internal static class Production
     internal static void Edit(object? sender, AssetRequestedEventArgs e)
     {
         var name = e.NameWithoutLocale;
-        if (name.IsEquivalentTo(ItemsTexture))
+        if (name.IsEquivalentTo(Stations.Jeweler.Texture))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/bench.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(ItemsTexture))
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/items.png", AssetLoadPriority.Exclusive);
         else if (name.IsEquivalentTo(GrinderTexture))
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/grinder.png", AssetLoadPriority.Exclusive);
@@ -47,8 +37,8 @@ internal static class Production
             e.Edit(a =>
             {
                 var objects = a.AsDictionary<string,ObjectData>().Data;
-                foreach (var d in Designs)
-                    objects[Prefix+d.Key] = new ObjectData
+                foreach (var d in Stations.Jeweler.Recipes)
+                    objects[d.OutputId] = new ObjectData
                     {
                         Name=Prefix+d.Key, DisplayName=d.Name, Type="Basic", Category=-28,
                         Description=d.Description+" Crafted for sale.", Price=d.Price,
@@ -65,20 +55,23 @@ internal static class Production
                     };
             });
         else if (name.IsEquivalentTo("Data/BigCraftables"))
+        {
+            e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Stations.Jeweler.Id] = Stations.Jeweler.Data);
             e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Grinder] = new BigCraftableData
             {
                 Name=Grinder, DisplayName="Ore Grinder", Texture=GrinderTexture, SpriteIndex=0,
                 Description="Grind 4 matching ore into 4 dust in 40 minutes. Smelt 4 dust and 1 coal for a bar.",
                 CanBePlacedIndoors=true, CanBePlacedOutdoors=true
             });
+        }
         else if (name.IsEquivalentTo("Data/CraftingRecipes"))
             e.Edit(a =>
             {
                 var recipes = a.AsDictionary<string,string>().Data;
                 recipes.Remove("Transmute (Fe)");
                 recipes.Remove("Transmute (Au)");
-                foreach (var d in Designs)
-                    recipes[Prefix+d.Key] = $"{d.Bar} 1 {d.Gem} 1/Home/{Prefix+d.Key}/false/s Mining 4/{d.Name}";
+                var bench=Stations.Jeweler;
+                recipes[bench.Id] = $"388 30 334 2 335 1/Home/{bench.Id}/true/s Mining {bench.Level}/{bench.Name}";
                 recipes[Grinder] = $"390 50 335 3 334 2/Home/{Grinder}/true/s Mining 7/Ore Grinder";
             }, AssetEditPriority.Late);
         else if (name.IsEquivalentTo("Data/Machines"))
@@ -89,13 +82,14 @@ internal static class Production
     internal static void LearnRecipes(Farmer farmer)
     {
         int level = farmer.GetUnmodifiedSkillLevel(Farmer.miningSkill);
-        if (level >= 4)
-            foreach (var d in Designs) farmer.craftingRecipes.TryAdd(Prefix+d.Key,0);
+        var bench=Stations.Jeweler;
+        if (level >= bench.Level) farmer.craftingRecipes.TryAdd(bench.Id,0);
         if (level >= 7) farmer.craftingRecipes.TryAdd(Grinder,0);
     }
 
     private static void Machines(IDictionary<string,MachineData> machines)
     {
+        machines["(BC)"+Stations.Jeweler.Id] = Stations.Jeweler.Manual;
         var grinder = new MachineData
         {
             OutputRules=new(), ShowNextIndexWhileWorking=true,

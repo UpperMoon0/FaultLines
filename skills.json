@@ -15,6 +15,18 @@
       "18": 8500,
       "19": 9000,
       "20": 9500
+    },
+    "Rewards": {
+      "11": {
+        "Name": "Upper Faults",
+        "Icon": "(T)IridiumPickaxe",
+        "Description": "Break the glowing fissure on floor 120. Brace a striped core with an Iron Bar and 5 Slime."
+      },
+      "12": {
+        "Name": "Crystal bracing",
+        "Icon": "(O)68",
+        "Description": "Use a Topaz and 5 Slime instead of iron to brace a core for 40 stability."
+      }
     }
   }
 ]

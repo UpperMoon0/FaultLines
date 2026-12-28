@@ -4,7 +4,7 @@ Fault Lines is a Stardew Valley SMAPI mod for [Valley Skills](https://github.com
 
 Fault Lines removes Transmute (Fe) and Transmute (Au) from crafting and Mining unlocks while installed. Smelting and existing metal bars are unchanged. The mod leaves saved recipe counts intact.
 
-Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Levels 11–20 have no additional rewards or gameplay effects yet.
+Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Levels 11 and 12 unlock the Upper Faults and crystal bracing. Levels 13–20 have no additional rewards yet.
 
 ## Jeweler's Bench
 
@@ -70,6 +70,21 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 | Iridium | 60 | 100g | 98g | 490g |
 | Radioactive | 120 | 300g | 298g | 1,490g |
 
+## Mining 11 — Upper Faults
+
+Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. Use the ladder or elevator inside to return to floor 120. The opening stays unlocked. Leaving and returning preserves the day's excavation.
+
+Each of three deposits has a striped iridium core and eight surrounding rocks. Follow the fork to the two outer chambers. Mine a path to a core, then interact while holding an Iron Bar with 5 Slime in your backpack to add 30 stability. At Mining 12 a Topaz can replace the bar for 40 stability. A crossed stripe marks a braced core. Each can be braced once. Mining it later still costs stability.
+
+| Approach | Outer rock | Core | Gem node |
+|---|---:|---:|---|
+| Pickaxe | −5 | −18 | Normal drops |
+| Blast | −12 | −30 | Shatters without drops |
+
+Stability starts at 100. Clearing everything by hand costs 174. Three iron supports bring available stability to 190. Each support consumes materials immediately, without a machine, fuel or processing time. At base shipping prices iron plus slime costs 145g and Topaz plus slime costs 105g.
+
+Watch for red crosses and move off the marked tiles before rocks fall. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals the passage until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
+
 ## Installation
 
 1. Install SMAPI and Valley Skills.
@@ -87,3 +102,5 @@ Run `dotnet build -c Release -p:GamePath="path to Stardew Valley with SMAPI"`. T
 Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and two qualified input IDs. The first entry is the primary input and the second is the additional cost. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
 
 The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
+
+For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. It tests entrance thresholds, walkable routes, native pickaxe hits, bracing payments, return travel, blasting, rockfall damage, collapse, lockout and regeneration.

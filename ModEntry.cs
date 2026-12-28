@@ -11,6 +11,7 @@ namespace FaultLines;
 public interface IValleySkills
 {
     void RegisterSkill(string json, string provider);
+    int GetLevel(string id);
 }
 
 public sealed class ModEntry : Mod
@@ -29,6 +30,7 @@ public sealed class ModEntry : Mod
                 api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
             }
             var harmony=new Harmony(ModManifest.UniqueID);
+            new UpperFaults(helper,api).Register(harmony);
             BenchAccess.Register(helper,ModManifest.UniqueID);
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performObjectDropInAction)),
                 prefix:new HarmonyMethod(typeof(Stations),nameof(Stations.AllowDropIn)));

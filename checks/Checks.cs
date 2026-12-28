@@ -10,6 +10,7 @@ namespace FaultLinesChecks;
 public sealed class Checks : Mod
 {
 
+    private readonly UpperFaultsChecks upper = new();
     private bool booted,opened;
     public override void Entry(IModHelper helper)
     {
@@ -32,6 +33,11 @@ public sealed class Checks : Mod
                 Game1.NewDay(0);
                 Game1.exitActiveMenu();
                 Game1.setGameMode(3);
+            }
+            if (booted && File.Exists(Path.Combine(helper.DirectoryPath, "run-upper-faults")))
+            {
+                upper.Tick(helper, e.Ticks);
+                return;
             }
             if(booted && !opened && Context.IsWorldReady && e.Ticks>260 && Game1.activeClickableMenu==null && !Game1.fadeToBlack)
             {

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 
 namespace FaultLines;
 
@@ -21,21 +20,9 @@ public sealed class ModEntry : Mod
             foreach (var skill in skills.RootElement.EnumerateArray())
                 api.RegisterSkill(skill.GetRawText(), ModManifest.Name);
 
-            helper.Events.Content.AssetRequested += RemoveTransmutation;
-            helper.GameContent.InvalidateCache("Data/CraftingRecipes");
+            helper.Events.Content.AssetRequested += Production.Edit;
+            foreach (var asset in Production.Assets) helper.GameContent.InvalidateCache(asset);
+            helper.Events.GameLoop.SaveLoaded += (_, _) => Production.LearnRecipes(StardewValley.Game1.player);
         };
-    }
-
-    private static void RemoveTransmutation(object? sender, AssetRequestedEventArgs e)
-    {
-        if (!e.NameWithoutLocale.IsEquivalentTo("Data/CraftingRecipes"))
-            return;
-
-        e.Edit(asset =>
-        {
-            var recipes = asset.AsDictionary<string, string>().Data;
-            recipes.Remove("Transmute (Fe)");
-            recipes.Remove("Transmute (Au)");
-        }, AssetEditPriority.Late);
     }
 }

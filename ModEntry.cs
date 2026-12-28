@@ -76,6 +76,7 @@ public sealed class ModEntry : Mod
             else BenchAccess.Interact(obj);
             return;
         }
+        if(Stations.CanApplyFairyDust(obj,Game1.player.ActiveObject)) return;
         if (!Stations.CanUse(obj))
         {
             if(obj.heldObject.Value!=null && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player))

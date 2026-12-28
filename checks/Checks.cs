@@ -182,6 +182,18 @@ public sealed class Checks : Mod
                     Check(!diadem.readyForHarvest.Value && diadem.MinutesUntilReady==200,"morning remainder");
                     diadem.minutesElapsed(200);
                     Check(diadem.readyForHarvest.Value,"morning pickup");
+                    var accelerated=Bench();
+                    var fairy=ItemRegistry.Create("(O)872");
+                    bool AcceptsDust()=>(bool)def.GetMethod("CanApplyFairyDust",BindingFlags.NonPublic|BindingFlags.Static)!
+                        .Invoke(null,new object[]{accelerated,fairy})!;
+                    Check(!AcceptsDust(),"idle fairy dust");
+                    f.Items[0]=ItemRegistry.Create("(O)334");
+                    f.Items[1]=ItemRegistry.Create("(O)68");
+                    Check(Act("CraftOnce",accelerated,0) && AcceptsDust(),"active fairy dust");
+                    Check(accelerated.performObjectDropInAction(fairy,true,f) && accelerated.MinutesUntilReady==160,"dust probe");
+                    Check(accelerated.performObjectDropInAction(fairy,false,f) && accelerated.MinutesUntilReady==10,"dust application");
+                    accelerated.minutesElapsed(10);
+                    Check(accelerated.readyForHarvest.Value && !AcceptsDust(),"finished fairy dust");
                     void Run(string machine,string input,int quantity,int extra,string output,int min,int max,bool expect=true,int minutes=0)
                     {
                         var obj=(StardewValley.Object)ItemRegistry.Create("(BC)"+machine);

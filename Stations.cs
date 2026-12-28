@@ -117,13 +117,17 @@ internal static class Stations
     public static StationRecipe? Fixed(Placed obj) =>
         obj.modData.TryGetValue(Selection,out string key)?For(obj)?.Recipes.FirstOrDefault(r=>r.Key==key):null;
 
+    internal static bool CanApplyFairyDust(Placed bench,Item? item) =>
+        item?.QualifiedItemId=="(O)872" && bench.heldObject.Value!=null && bench.MinutesUntilReady>0 &&
+        !BenchAccess.Reserved(bench) && bench.TryApplyFairyDust(probe:true);
+
     // Held action repeats bypass SMAPI ButtonPressed. The fixed recipe belongs to
     // automation only. Backpack crafts go through the editor and CraftOnce.
     internal static bool AllowDropIn(Placed __instance,Item __0)
     {
         if(!__instance.bigCraftable.Value || __instance.ItemId!=Jeweler.Id) return true;
         if(BenchAccess.Reserved(__instance) || RingDesigns.Pending(__instance)) return false;
-        return Placed.autoLoadFrom!=null || __0?.QualifiedItemId=="(O)872"; // Fairy Dust
+        return Placed.autoLoadFrom!=null || CanApplyFairyDust(__instance,__0);
     }
 
     // The global machine asset is shared by all benches. Never mutate it on selection.

@@ -6,17 +6,26 @@ Fault Lines removes Transmute (Fe) and Transmute (Au) from crafting and Mining u
 
 Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Levels 11–20 have no additional rewards or gameplay effects yet.
 
-## Mining 4 - Jeweler's Bench
+## Jeweler's Bench
 
-Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the seven original designs uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the seven original designs uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
-Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
+Choose All, Decorative or Equipment. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
 
 ### Craftable rings
 
-The Glowstone Ring, Sturdy Ring, Warrior Ring, Thorns Ring, Ring of Yoba, Iridium Band and Wedding Ring move from the regular crafting menu to the bench. Each appears when your farmer learns its original recipe. You need access to a bench even if you learn a recipe before Mining level 4.
+The Glowstone Ring, Sturdy Ring, Warrior Ring, Thorns Ring, Ring of Yoba, Iridium Band and Wedding Ring move from the regular crafting menu to the bench. Each appears when your farmer learns its original recipe.
 
-Rings use the original materials and craft instantly into an empty backpack slot. They count toward crafting progress and can be sold through the shipping bin at their normal sale values. Crafting a ring leaves the bench's automatic recipe unchanged.
+Rings use their original materials. Start one at a time and right-click to collect it when ready. A full backpack leaves the ring on the bench. Rings count toward crafting progress and can be shipped at their normal sale values. A pinned decorative recipe resumes after pickup.
+
+Processing time scales with ingredient value and resale price in ten-minute steps. These are in-game minutes with standard ingredients.
+
+| Equipment | Minutes |
+|---|---:|
+| Sturdy Ring, Glowstone Ring, Thorns Ring | 30 |
+| Warrior Ring, Ring of Yoba | 50 |
+| Wedding Ring | 80 |
+| Iridium Band | 100 |
 
 ### Original jewelry
 

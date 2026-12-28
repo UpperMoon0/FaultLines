@@ -35,6 +35,18 @@ public sealed class ModEntry : Mod
                 postfix:new HarmonyMethod(typeof(RingDesigns), nameof(RingDesigns.AllowShipping)));
             harmony.Patch(AccessTools.Method(typeof(StardewValley.Menus.CraftingPage),"GetRecipesToDisplay"),
                 postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.HideBenchRecipes)));
+            harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.minutesElapsed)),
+                postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.Advance)));
+            harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performToolAction)),
+                prefix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.CanRemove)));
+            harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.draw),new[]{typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch),typeof(int),typeof(int),typeof(float)}),
+                postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.DrawReady)));
+            helper.Events.GameLoop.DayStarted += (_,_) => Production.LearnRecipes(Game1.player);
+            helper.Events.GameLoop.OneSecondUpdateTicked += (_,_) =>
+            {
+                if(Context.IsWorldReady && !Game1.player.craftingRecipes.ContainsKey(Stations.Jeweler.Id))
+                    Production.LearnRecipes(Game1.player);
+            };
             helper.Events.Input.ButtonPressed += OnAction;
             helper.Events.Display.RenderedWorld += OnHover;
             helper.Events.Content.AssetRequested += Production.Edit;
@@ -48,6 +60,15 @@ public sealed class ModEntry : Mod
         if (!Context.IsPlayerFree || !e.Button.IsActionButton() || Helper.Input.IsSuppressed(e.Button)
             || !Game1.currentLocation.objects.TryGetValue(e.Cursor.GrabTile,out var obj)
             || Stations.For(obj) is not { } station || obj.readyForHarvest.Value) return;
+        if(RingDesigns.Pending(obj))
+        {
+            if(!RingDesigns.InReach(obj)) return;
+            Helper.Input.Suppress(e.Button);
+            if(obj.MinutesUntilReady>0) Game1.showRedMessage($"Working - {Stations.Duration(obj.MinutesUntilReady)} remaining");
+            else if(RingDesigns.Collect(obj)) Game1.playSound("coin");
+            else Game1.showRedMessage("Inventory full");
+            return;
+        }
         if (!Stations.CanUse(obj))
         {
             if(obj.heldObject.Value!=null && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player))
@@ -58,11 +79,6 @@ public sealed class ModEntry : Mod
             return;
         }
         Helper.Input.Suppress(e.Button);
-        if (Game1.player.GetUnmodifiedSkillLevel(Farmer.miningSkill)<station.Level)
-        {
-            Game1.showRedMessage($"Requires Mining level {station.Level}.");
-            return;
-        }
         Game1.activeClickableMenu=new StationMenu(obj,station);
     }
 
@@ -71,7 +87,7 @@ public sealed class ModEntry : Mod
         if (!Context.IsPlayerFree) return;
         var tile=Helper.Input.GetCursorPosition().Tile;
         if(!Game1.currentLocation.objects.TryGetValue(tile,out var obj) || Stations.For(obj)==null
-            || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
+            || RingDesigns.Pending(obj) || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
         var pos=Game1.GlobalToLocal(Game1.viewport,tile*64)+new Vector2(32,-62);
         var data=ItemRegistry.GetDataOrErrorItem(recipe.Icon);
         e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Stations.Unlocked(recipe)?Color.White:Color.Black,0,new Vector2(8),2.5f,

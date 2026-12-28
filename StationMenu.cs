@@ -19,21 +19,25 @@ internal sealed class StationMenu : IClickableMenu
     private StationRecipe[] results;
     private readonly TextBox search=new(null,null,Game1.smallFont,Game1.textColor) { textLimit=32, Width=384 };
     private string query="";
+    private enum Group { All, Decorative, Equipment }
+    private Group group;
     private int firstRow;
     private bool dragging;
     private int Start => firstRow*Columns;
     private int MaxRow => Math.Max(0,(results.Length+Columns-1)/Columns-Rows);
     private StationRecipe Current => results[selected];
 
-    private void Filter()
+    private void Filter(bool force=false)
     {
-        if(query==search.Text) return;
+        if(!force && query==search.Text) return;
         query=search.Text;
         string term=query.Trim();
-        results=term.Length==0 ? catalog : catalog.Where(r=>Stations.Unlocked(r) &&
+        var pool=catalog.Where(r=>group==Group.All || (r.RingId!=null)==(group==Group.Equipment));
+        results=pool.Where(r=>term.Length==0 || Stations.Unlocked(r) &&
             (r.Name.Contains(term,StringComparison.CurrentCultureIgnoreCase) ||
              r.Inputs.Keys.Any(id=>ItemRegistry.GetDataOrErrorItem(id).DisplayName.Contains(term,StringComparison.CurrentCultureIgnoreCase)))).ToArray();
-        firstRow=selected=0;
+        selected=Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
+        firstRow=Math.Max(0,selected/Columns-Rows+1);
         buttons.Clear();
     }
 
@@ -66,7 +70,7 @@ internal sealed class StationMenu : IClickableMenu
         this.station=station;
         results=catalog=station.Recipes.Concat(RingDesigns.Learned()).ToArray();
         var pinned=Stations.Fixed(machine);
-        selected=pinned!=null && Stations.Unlocked(pinned)?Array.IndexOf(station.Recipes,pinned):0;
+        selected=pinned!=null && Stations.Unlocked(pinned)?Array.IndexOf(station.Recipes,pinned):Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
         firstRow=Math.Max(0,selected/Columns-Rows+1);
     }
 
@@ -101,7 +105,7 @@ internal sealed class StationMenu : IClickableMenu
         if(!Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
         if(r.RingId!=null && !once) return;
-        bool success=r.RingId!=null?RingDesigns.Craft(r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,Stations.Fixed(machine)==r?null:r);
+        bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,Stations.Fixed(machine)==r?null:r);
         if(!success){if(sound) Game1.playSound("cancel");return;}
         if(sound) Game1.playSound(once?"hammer":"smallSelect");
         exitThisMenu(false);
@@ -110,9 +114,9 @@ internal sealed class StationMenu : IClickableMenu
     public override void receiveLeftClick(int x,int y,bool playSound=true)
     {
         int localX=x-xPositionOnScreen, localY=y-yPositionOnScreen;
-        search.Selected=localY>=85 && localY<131 && localX>=48 && localX<438;
+        search.Selected=localY>=85 && localY<131 && localX>=48 && localX<282;
         if(search.Selected) return;
-        if(localY>=85 && localY<131 && localX>=438 && localX<480){ search.Text=""; Filter(); return; }
+        if(localY>=85 && localY<131 && localX>=282 && localX<322){ search.Text=""; Filter(); return; }
         if(MaxRow>0 && localX>=594 && localX<=628 && localY>=148 && localY<=296)
         {
             dragging=true;
@@ -198,11 +202,21 @@ internal sealed class StationMenu : IClickableMenu
         var active=Stations.Fixed(machine);
         Text(station.Name,48,56,320,Ink,true);
         Text(active==null?"Manual":"Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
-        Fill(48,85,432,46,search.Selected?Green:Brown);
-        Fill(51,88,426,40,new Color(255,234,181));
-        Text(query.Length==0 && !search.Selected?"Search recipes or ingredients":query+(search.Selected?"|":""),62,108,370,Ink);
-        if(query.Length>0) Text("x",438,106,38,Brown,true,true);
-        Text($"{results.Length} "+(results.Length==1?"recipe":"recipes"),486,108,138,Brown,false,true);
+        Fill(48,85,274,46,search.Selected?Green:Brown);
+        Fill(51,88,268,40,new Color(255,234,181));
+        Text(query.Length==0 && !search.Selected?"Search recipes":query+(search.Selected?"|":""),62,108,217,Ink);
+        if(query.Length>0) Text("x",282,106,38,Brown,true,true);
+        void Tab(Group category,int x,int w)
+        {
+            bool chosen=group==category;
+            Fill(x,85,w,46,chosen?Green:Brown);
+            Fill(x+3,88,w-6,40,chosen?new Color(255,239,173):new Color(236,171,96));
+            Text(category.ToString(),x+7,108,w-14,chosen?Green:Ink,false,true);
+            buttons.Add((R(x,85,w,46),_=>{group=category;Filter(true);}));
+        }
+        Tab(Group.All,332,50);
+        Tab(Group.Decorative,386,117);
+        Tab(Group.Equipment,507,117);
         if(MaxRow>0)
         {
             Fill(601,148,18,148,Brown);
@@ -234,7 +248,7 @@ internal sealed class StationMenu : IClickableMenu
         if(results.Length==0)
         {
             Text("No matching recipes",48,227,576,Brown,true,true);
-            Button(196,"Clear search",true,_=>{search.Text=""; Filter();});
+            Button(196,"Show all recipes",true,_=>{group=Group.All; search.Text=""; Filter(true);});
             base.draw(b);
             drawMouse(b);
             return;
@@ -250,7 +264,7 @@ internal sealed class StationMenu : IClickableMenu
         {
             Icon(r.Icon,48,338,80);
             Text(r.Name,143,351,282,Ink,true);
-            Text(r.RingId!=null?"Instant":Stations.Duration(r.Minutes)+" in-game",434,351,184,Brown,false,true);
+            Text(Stations.Duration(r.Minutes)+" in-game",434,351,184,Brown,false,true);
             Text("Base price  "+r.Price.ToString("N0")+"g",143,389,190,Green);
             Text(r.RingId!=null?"Learned recipe":"Unlocked at Mining level "+r.Level,338,389,280,Brown,false,true);
             int column=0;
@@ -271,8 +285,7 @@ internal sealed class StationMenu : IClickableMenu
             }
             bool idle=Stations.CanUse(machine);
             bool ring=r.RingId!=null;
-            bool room=!ring || !enough || Game1.player.couldInventoryAcceptThisItem(ItemRegistry.Create(r.Icon));
-            Button(ring?196:48,!room?"Inventory full":enough?"Craft once":"Missing materials",idle&&enough&&room,sound=>Apply(true,sound));
+            Button(ring?196:48,enough?"Craft once":"Missing materials",idle&&enough,sound=>Apply(true,sound));
             if(!ring) Button(344,active==r?"Clear recipe":"Set recipe",idle,sound=>Apply(false,sound));
         }
         base.draw(b);

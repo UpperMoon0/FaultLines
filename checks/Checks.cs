@@ -147,6 +147,13 @@ public sealed class Checks : Mod
                     var ringKeys=new[]{"Glowstone Ring","Sturdy Ring","Warrior Ring","Thorns Ring","Ring of Yoba","Iridium Band","Wedding Ring"};
                     foreach(var key in ringKeys) f.craftingRecipes.Remove(key);
                     Check(Learned().Length==0,"unlearned rings");
+                    f.miningLevel.Value=0;
+                    f.craftingRecipes.Remove(prefix+"JewelersBench");
+                    learn.Invoke(null,new object[]{f});
+                    Check(!f.craftingRecipes.ContainsKey(prefix+"JewelersBench"),"no designs");
+                    f.craftingRecipes["Sturdy Ring"]=0;
+                    learn.Invoke(null,new object[]{f});
+                    Check(f.craftingRecipes.ContainsKey(prefix+"JewelersBench") && Learned().Length==1,"combat only");
                     foreach(var key in ringKeys) f.craftingRecipes[key]=2;
                     var crafting=new GameMenu(GameMenu.craftingTab).GetCurrentPage();
                     var shown=(List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.Invoke(crafting,null)!;
@@ -155,12 +162,33 @@ public sealed class Checks : Mod
                     foreach(var design in Learned()){
                         var key=(string)design.GetType().GetProperty("Key")!.GetValue(design)!;
                         var original=new CraftingRecipe(key,false);
-                        bool Make()=>(bool)rings.GetMethod("Craft",internalStatic)!.Invoke(null,new[]{design})!;
+                        var workbench=Bench();
+                        f.miningLevel.Value=4;
+                        Check(Act("Pin",workbench,0),"prior setting");
+                        f.miningLevel.Value=0;
+                        bool Collect()=>(bool)rings.GetMethod("Collect",internalStatic)!.Invoke(null,new object[]{workbench})!;
+                        bool Make()=>(bool)rings.GetMethod("Craft",internalStatic)!.Invoke(null,new[]{workbench,design})!;
                         for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
                         Check(!Make() && f.craftingRecipes[key]==2,"missing materials "+key);
                         int next=0;
                         foreach(var pair in original.recipeList) f.Items[next++]=ItemRegistry.Create(pair.Key,pair.Value);
                         Check(Make() && f.craftingRecipes[key]==3,"craft count "+key);
+                        int delay=workbench.MinutesUntilReady;
+                        int expected=key switch {
+                            "Warrior Ring" or "Ring of Yoba"=>50, "Iridium Band"=>100, "Wedding Ring"=>80, _=>30
+                        };
+                        Check(delay==expected && !Make() && !Collect(),"timed "+key+" "+delay);
+                        Check(!f.Items.Any(it=>it!=null),"exact debit "+key);
+                        for(int t=10;t<delay;t+=10) Game1.currentLocation.performTenMinuteUpdate(Game1.timeOfDay);
+                        Check(workbench.MinutesUntilReady==10 && !Collect(),"early pickup "+key);
+                        if(key=="Wedding Ring") typeof(GameLocation).GetMethod("passTimeForObjects",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!
+                            .Invoke(Game1.currentLocation,new object[]{Utility.CalculateMinutesUntilMorning(2200)});
+                        else Game1.currentLocation.performTenMinuteUpdate(Game1.timeOfDay);
+                        Check(workbench.MinutesUntilReady==0 && !Move(chest,workbench),"reserved "+key);
+                        for(int i=0;i<f.Items.Count;i++) f.Items[i]=ItemRegistry.Create("(O)388");
+                        Check(!Collect(),"full bag "+key);
+                        for(int i=0;i<f.Items.Count;i++) f.Items[i]=null;
+                        Check(Collect() && !Collect() && workbench.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","pickup "+key);
                         var made=f.Items.Single(it=>it!=null);
                         Check(made.QualifiedItemId==original.createItem().QualifiedItemId && made.canBeShipped() && made.sellToStorePrice()>0,"shipping "+key);
                     }

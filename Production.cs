@@ -83,7 +83,7 @@ internal static class Production
     {
         int level = farmer.GetUnmodifiedSkillLevel(Farmer.miningSkill);
         var bench=Stations.Jeweler;
-        if (level >= bench.Level) farmer.craftingRecipes.TryAdd(bench.Id,0);
+        if (!farmer.craftingRecipes.ContainsKey(bench.Id) && (level >= bench.Level || RingDesigns.HasDesign(farmer))) farmer.craftingRecipes.TryAdd(bench.Id,0);
         if (level >= 7) farmer.craftingRecipes.TryAdd(Grinder,0);
     }
 

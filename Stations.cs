@@ -121,15 +121,13 @@ internal static class Stations
     public static void MachineDataForInstance(Placed __instance, ref MachineData? __result)
     {
         if(__instance.bigCraftable.Value && __instance.ItemId==Jeweler.Id)
-            __result=Fixed(__instance)?.Machine ?? Jeweler.Manual;
+            __result=RingDesigns.Pending(__instance)?Jeweler.Manual:Fixed(__instance)?.Machine ?? Jeweler.Manual;
     }
 
-    public static bool Idle(Placed obj) => obj.heldObject.Value==null && !obj.readyForHarvest.Value && obj.MinutesUntilReady<=0;
+    public static bool Idle(Placed obj) => !RingDesigns.Pending(obj) && obj.heldObject.Value==null && !obj.readyForHarvest.Value && obj.MinutesUntilReady<=0;
     public static bool Unlocked(StationRecipe recipe) =>
         recipe.RingId!=null ? RingDesigns.Known(recipe.Key) : Game1.player.GetUnmodifiedSkillLevel(Farmer.miningSkill)>=recipe.Level;
-    public static bool CanUse(Placed obj) => Idle(obj) && For(obj)!=null &&
-        Game1.currentLocation.objects.TryGetValue(obj.TileLocation,out var placed) && ReferenceEquals(obj,placed)
-        && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player);
+    public static bool CanUse(Placed obj) => Idle(obj) && For(obj)!=null && RingDesigns.InReach(obj);
 
     public static bool Pin(Placed obj,StationRecipe? recipe)
     {

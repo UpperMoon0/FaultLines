@@ -79,6 +79,12 @@ public sealed class Checks : Mod
                         f.miningLevel.Value=10;
                         Check(Act("Pin",b,6),"pin diadem");
                         f.miningLevel.Value=1;
+                        f.Items[0]=ItemRegistry.Create("(O)337");
+                        f.Items[1]=ItemRegistry.Create("(O)72");
+                        Check(!b.performObjectDropInAction(f.Items[0],true,f) &&
+                              !b.performObjectDropInAction(f.Items[0],false,f) && b.heldObject.Value==null &&
+                              f.Items[0]?.Stack==1 && f.Items[1]?.Stack==1,"held action bypassed locked pin");
+                        f.Items[0]=f.Items[1]=null;
                         Interact(b);
                         var editor=Game1.activeClickableMenu!;
                         editor.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Enter);

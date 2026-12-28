@@ -30,6 +30,8 @@ public sealed class ModEntry : Mod
             }
             var harmony=new Harmony(ModManifest.UniqueID);
             BenchAccess.Register(helper,ModManifest.UniqueID);
+            harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performObjectDropInAction)),
+                prefix:new HarmonyMethod(typeof(Stations),nameof(Stations.AllowDropIn)));
             harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.AttemptAutoLoad),new[]{typeof(Farmer)}),
                 prefix:new HarmonyMethod(typeof(BenchAccess),nameof(BenchAccess.AutoLoad)));
             harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),

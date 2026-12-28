@@ -198,13 +198,16 @@ internal sealed class BenchAccess
         foreach(var lease in leases.Values)
         {
             var bench=lease.Bench;
+            if(!PlacedAtTile(bench) || Game1.GetPlayer(lease.Player,onlyOnline:true)?.currentLocation!=bench.Location)
+            {
+                Release(lease);
+                continue;
+            }
             // A modData removal can become visible before interpolated item
             // fields from the same delta. Keep pipes and clock ticks excluded
             // until both item slots reflect the completed transaction.
-            if(!Owns(lease) && (!ReferenceEquals(bench.heldObject.Value,bench.heldObject.TargetValue) ||
-                                !ReferenceEquals(bench.lastInputItem.Value,bench.lastInputItem.TargetValue))) continue;
-            if(!Owns(lease) || !PlacedAtTile(bench) ||
-               Game1.GetPlayer(lease.Player,onlyOnline:true)?.currentLocation!=bench.Location) Release(lease);
+            if(!Owns(lease) && ReferenceEquals(bench.heldObject.Value,bench.heldObject.TargetValue) &&
+               ReferenceEquals(bench.lastInputItem.Value,bench.lastInputItem.TargetValue)) Release(lease);
         }
         foreach(var (bench,left) in hopperRetries)
         {

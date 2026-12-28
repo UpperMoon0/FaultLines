@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using System.Runtime.CompilerServices;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
@@ -17,10 +18,11 @@ internal sealed class BenchAccess
     private static readonly PerScreen<BenchAccess> Screens=new(()=>new());
     private static IModHelper helper=null!;
     private static string modId=null!;
-    private record Ticket(string Id,string Location,int X,int Y,string? Ring);
+    private record Ticket(string Id,string Location,int X,int Y,string? Ring,string? Product);
     private record Lease(Ticket Ticket,long Player,Placed Bench);
     private readonly Dictionary<Placed,Lease> leases=new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Placed,int> hopperRetries=new(ReferenceEqualityComparer.Instance);
+    private static readonly ConditionalWeakTable<Placed,object> watched=new();
     private Lease? waiting;
     private StationMenu? menu;
     private Lease? editing;
@@ -42,7 +44,8 @@ internal sealed class BenchAccess
     }
 
     private static Ticket Describe(Placed bench)=>new(Guid.NewGuid().ToString("N"),bench.Location.NameOrUniqueName,
-        (int)bench.TileLocation.X,(int)bench.TileLocation.Y,RingDesigns.Pending(bench)?bench.lastInputItem.Value.QualifiedItemId:null);
+        (int)bench.TileLocation.X,(int)bench.TileLocation.Y,RingDesigns.Pending(bench)?bench.lastInputItem.Value.QualifiedItemId:null,
+        bench.readyForHarvest.Value?bench.heldObject.Value?.QualifiedItemId:null);
     private static void Send(Ticket ticket,string type,long peer)=>
         helper.Multiplayer.SendMessage(ticket,type,new[]{modId},new[]{peer});
 
@@ -70,6 +73,9 @@ internal sealed class BenchAccess
     private static bool Matches(Lease lease)
     {
         var bench=lease.Bench;
+        if(lease.Ticket.Product is { } product)
+            return bench.MinutesUntilReady<=0 && bench.heldObject.Value?.QualifiedItemId==product &&
+                (bench.readyForHarvest.Value || Owns(lease));
         return lease.Ticket.Ring is { } id
             ? RingDesigns.Pending(bench) && bench.MinutesUntilReady<=0 && bench.lastInputItem.Value.QualifiedItemId==id
             : Stations.Idle(bench);
@@ -78,6 +84,9 @@ internal sealed class BenchAccess
     private bool Reserve(Lease lease)
     {
         if(!Matches(lease) || !leases.TryAdd(lease.Bench,lease)) return false;
+        // Pipes only extract ready machines. Keep the item on the bench until
+        // the requesting screen confirms it fits in the farmer's backpack.
+        if(lease.Ticket.Product!=null) lease.Bench.readyForHarvest.Value=false;
         lease.Bench.modData[Token]=lease.Ticket.Id;
         return true;
     }
@@ -122,7 +131,24 @@ internal sealed class BenchAccess
         try
         {
             if(!Context.IsPlayerFree || !RingDesigns.InReach(lease.Bench) || !Matches(lease)) return;
-            if(lease.Ticket.Ring!=null)
+            if(lease.Ticket.Product!=null)
+            {
+                var bench=lease.Bench;
+                var product=bench.heldObject.Value;
+                var copy=product.getOne();
+                copy.Stack=product.Stack;
+                if(!Game1.player.couldInventoryAcceptThisItem(copy) || !Game1.player.addItemToInventoryBool(copy))
+                {
+                    Game1.showRedMessage("Inventory full");
+                    return;
+                }
+                bench.heldObject.Value=null;
+                bench.readyForHarvest.Value=false;
+                bench.showNextIndex.Value=false;
+                bench.ResetParentSheetIndex();
+                Game1.playSound("coin");
+            }
+            else if(lease.Ticket.Ring!=null)
             {
                 if(RingDesigns.Collect(lease.Bench)) Game1.playSound("coin");
                 else Game1.showRedMessage("Inventory full");
@@ -170,8 +196,16 @@ internal sealed class BenchAccess
         }
         if(!Game1.IsMasterGame) return;
         foreach(var lease in leases.Values)
-            if(!Owns(lease) || !PlacedAtTile(lease.Bench) ||
-               Game1.GetPlayer(lease.Player,onlyOnline:true)?.currentLocation!=lease.Bench.Location) Release(lease);
+        {
+            var bench=lease.Bench;
+            // A modData removal can become visible before interpolated item
+            // fields from the same delta. Keep pipes and clock ticks excluded
+            // until both item slots reflect the completed transaction.
+            if(!Owns(lease) && (!ReferenceEquals(bench.heldObject.Value,bench.heldObject.TargetValue) ||
+                                !ReferenceEquals(bench.lastInputItem.Value,bench.lastInputItem.TargetValue))) continue;
+            if(!Owns(lease) || !PlacedAtTile(bench) ||
+               Game1.GetPlayer(lease.Player,onlyOnline:true)?.currentLocation!=bench.Location) Release(lease);
+        }
         foreach(var (bench,left) in hopperRetries)
         {
             if(left<=0 || !PlacedAtTile(bench) || bench.MinutesUntilReady>0) { hopperRetries.Remove(bench); continue; }
@@ -183,7 +217,41 @@ internal sealed class BenchAccess
     private void Release(Lease lease)
     {
         if(Owns(lease)) lease.Bench.modData.Remove(Token);
-        if(Game1.IsMasterGame && leases.Remove(lease.Bench)) ReloadHopper(lease.Bench);
+        if(!Game1.IsMasterGame || !leases.Remove(lease.Bench)) return;
+        if(lease.Ticket.Product!=null && lease.Bench.heldObject.TargetValue!=null)
+            lease.Bench.readyForHarvest.Value=true;
+        else ReloadHopper(lease.Bench);
+    }
+
+    // A zero-minute machine with an output normally becomes ready again on
+    // every clock tick. Don't re-expose a reserved output to pipes.
+    internal static bool CanAdvance(Placed __instance)=>__instance.ItemId!=Stations.Jeweler.Id ||
+        __instance.heldObject.Value==null || __instance.MinutesUntilReady>0 || !Reserved(__instance);
+
+    // Held buttons and controller repeats can enter native collection without
+    // another SMAPI ButtonPressed event. Route those through the same grant.
+    internal static bool MachineAction(Placed __instance,Farmer __0,bool __1,ref bool __result)
+    {
+        if(__1 || !__instance.readyForHarvest.Value || Stations.For(__instance)==null) return true;
+        if(__0.IsLocalPlayer && Context.IsPlayerFree && RingDesigns.InReach(__instance)) Interact(__instance);
+        __result=true;
+        return false;
+    }
+
+    // Simple Logistics clears the output directly, bypassing the vanilla
+    // hopper callback. Observe that transition once per machine and defer
+    // reload until the transfer and any native restart have finished.
+    internal static void WatchHarvest(Placed bench)
+    {
+        if(!Game1.IsMasterGame) return;
+        watched.GetValue(bench,static machine=>{
+            machine.readyForHarvest.fieldChangeVisibleEvent+=(_,wasReady,ready)=>{
+                if(wasReady && !ready && Game1.IsMasterGame && machine.heldObject.Value==null &&
+                   !Reserved(machine) && Stations.Fixed(machine)!=null)
+                    Screens.Value.hopperRetries[machine]=180;
+            };
+            return new object();
+        });
     }
 
     private void ReleasePlayer(long player,string? ticket=null)

@@ -91,7 +91,46 @@ public sealed class Checks : Mod
                     Check(!Act("Pin",b,-1),"busy pinned");
                     b.MinutesUntilReady=0;b.readyForHarvest.Value=true;
                     var storage=new StardewValley.Objects.Chest(true);
+                    // Simulate a granted farmhand pickup before the client has replied.
+                    var hidden=BindingFlags.Static|BindingFlags.NonPublic;
+                    var screens=access.GetField("Screens",hidden)!.GetValue(null)!;
+                    var screen=screens.GetType().GetProperty("Value")!.GetValue(screens)!;
+                    var instance=BindingFlags.Instance|BindingFlags.NonPublic;
+                    var ticket=access.GetMethod("Describe",hidden)!.Invoke(null,new object[]{b})!;
+                    var lease=Activator.CreateInstance(access.GetNestedType("Lease",BindingFlags.NonPublic)!,ticket,f.UniqueMultiplayerID,b)!;
+                    bool Reserve()=> (bool)access.GetMethod("Reserve",instance)!.Invoke(screen,new[]{lease})!;
+                    Check(Reserve() && !Reserve(),"exclusive decorative pickup");
+                    b.minutesElapsed(10);
+                    Check(!b.readyForHarvest.Value && !Move(b,storage),"no pipe extraction during decorative pickup");
+                    access.GetMethod("Release",instance)!.Invoke(screen,new[]{lease});
+                    Check(b.readyForHarvest.Value && b.heldObject.Value!=null,"cancel restores output");
+                    var feedTile=b.TileLocation-new Vector2(0,1);
+                    var feed=new StardewValley.Objects.Chest(true){TileLocation=feedTile,Location=Game1.currentLocation};
+                    feed.specialChestType.Value=StardewValley.Objects.Chest.SpecialChestTypes.AutoLoader;
+                    feed.addItem(ItemRegistry.Create("(O)334",2));
+                    feed.addItem(ItemRegistry.Create("(O)68",2));
+                    Game1.currentLocation.objects[feedTile]=feed;
                     Check(Move(b,storage)&&storage.Items[0].ItemId==prefix+"TopazCuff","harvest");
+                    void UpdateBench()
+                    {
+                        access.GetMethod("Update",instance)!.Invoke(screen,null);
+                        feed.GetMutex().Update(Game1.getOnlineFarmers());
+                    }
+                    UpdateBench();
+                    Check(b.MinutesUntilReady==160 && feed.Items[0].Stack==1 && feed.Items[1].Stack==1,"pipe restarts hopper");
+                    b.minutesElapsed(160);
+                    Check(Move(b,storage) && storage.Items[0].Stack==2,"second pipe harvest");
+                    UpdateBench();
+                    Check(b.MinutesUntilReady==160 && !feed.Items.Any(item=>item!=null),"second hopper restart");
+                    Game1.currentLocation.objects.Remove(feedTile);
+                    b.minutesElapsed(160);
+                    for(int i=0;i<f.Items.Count;i++) f.Items[i]=ItemRegistry.Create("(O)388");
+                    Interact(b);
+                    Check(b.readyForHarvest.Value && !Reserved(b),"full bag restores decorative output");
+                    for(int i=0;i<f.Items.Count;i++) f.Items[i]=null;
+                    Check(b.checkForAction(f,false) && !b.readyForHarvest.Value && b.heldObject.Value==null &&
+                        f.Items.Single(item=>item!=null).ItemId==prefix+"TopazCuff" && !Reserve(),"native pickup uses grant once");
+                    for(int i=0;i<f.Items.Count;i++) f.Items[i]=null;
                     Check(Act("Pin",b,-1)&&!Move(chest,b),"clear");
                     f.miningLevel.Value=10;
                     var independent=Bench();

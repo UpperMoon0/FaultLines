@@ -39,7 +39,10 @@ public sealed class ModEntry : Mod
             harmony.Patch(AccessTools.Method(typeof(StardewValley.Menus.CraftingPage),"GetRecipesToDisplay"),
                 postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.HideBenchRecipes)));
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.minutesElapsed)),
+                prefix:new HarmonyMethod(typeof(BenchAccess),nameof(BenchAccess.CanAdvance)),
                 postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.Advance)));
+            harmony.Patch(AccessTools.Method(typeof(Placed),"CheckForActionOnMachine"),
+                prefix:new HarmonyMethod(typeof(BenchAccess),nameof(BenchAccess.MachineAction)));
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performToolAction)),
                 prefix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.CanRemove)));
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.draw),new[]{typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch),typeof(int),typeof(int),typeof(float)}),
@@ -62,8 +65,8 @@ public sealed class ModEntry : Mod
     {
         if (!Context.IsPlayerFree || !e.Button.IsActionButton() || Helper.Input.IsSuppressed(e.Button)
             || !Game1.currentLocation.objects.TryGetValue(e.Cursor.GrabTile,out var obj)
-            || Stations.For(obj) is not { } station || obj.readyForHarvest.Value) return;
-        if(RingDesigns.Pending(obj))
+            || Stations.For(obj)==null) return;
+        if(RingDesigns.Pending(obj) || obj.readyForHarvest.Value)
         {
             if(!RingDesigns.InReach(obj)) return;
             Helper.Input.Suppress(e.Button);

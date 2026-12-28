@@ -121,8 +121,11 @@ internal static class Stations
     public static void MachineDataForInstance(Placed __instance, ref MachineData? __result)
     {
         if(__instance.bigCraftable.Value && __instance.ItemId==Jeweler.Id)
+        {
+            BenchAccess.WatchHarvest(__instance);
             __result=RingDesigns.Pending(__instance) || BenchAccess.Reserved(__instance)
                 ? Jeweler.Manual:Fixed(__instance)?.Machine ?? Jeweler.Manual;
+        }
     }
 
     public static bool Idle(Placed obj) => !RingDesigns.Pending(obj) && obj.heldObject.Value==null && !obj.readyForHarvest.Value && obj.MinutesUntilReady<=0;

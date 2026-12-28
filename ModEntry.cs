@@ -29,6 +29,9 @@ public sealed class ModEntry : Mod
                 api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
             }
             var harmony=new Harmony(ModManifest.UniqueID);
+            BenchAccess.Register(helper,ModManifest.UniqueID);
+            harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.AttemptAutoLoad),new[]{typeof(Farmer)}),
+                prefix:new HarmonyMethod(typeof(BenchAccess),nameof(BenchAccess.AutoLoad)));
             harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),
                 postfix:new HarmonyMethod(typeof(Stations), nameof(Stations.MachineDataForInstance)));
             harmony.Patch(AccessTools.Method(typeof(Item), nameof(Item.canBeShipped)),
@@ -65,8 +68,7 @@ public sealed class ModEntry : Mod
             if(!RingDesigns.InReach(obj)) return;
             Helper.Input.Suppress(e.Button);
             if(obj.MinutesUntilReady>0) Game1.showRedMessage($"Working - {Stations.Duration(obj.MinutesUntilReady)} remaining");
-            else if(RingDesigns.Collect(obj)) Game1.playSound("coin");
-            else Game1.showRedMessage("Inventory full");
+            else BenchAccess.Interact(obj);
             return;
         }
         if (!Stations.CanUse(obj))
@@ -79,7 +81,7 @@ public sealed class ModEntry : Mod
             return;
         }
         Helper.Input.Suppress(e.Button);
-        Game1.activeClickableMenu=new StationMenu(obj,station);
+        BenchAccess.Interact(obj);
     }
 
     private void OnHover(object? sender, RenderedWorldEventArgs e)

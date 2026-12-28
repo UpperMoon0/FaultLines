@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Placed=StardewValley.Object;
 using StardewValley.Objects;
+using StardewValley.Menus;
 
 namespace FaultLines;
 
@@ -17,14 +18,34 @@ internal static class RingDesigns
     };
 
     internal static bool HasDesign(Farmer farmer) =>
-        Designs.Keys.Any(key => farmer.craftingRecipes.ContainsKey(key) && CraftingRecipe.craftingRecipes.ContainsKey(key));
+        Designs.Keys.Any(key => farmer.craftingRecipes.ContainsKey(key) && Supported(key,out _,out _));
+
+    // Inspect the first output explicitly. createItem rolls a random output even
+    // for a single choice, so don't call it while listing or filtering recipes.
+    private static bool Supported(string key,out CraftingRecipe recipe,out Dictionary<string,int> inputs)
+    {
+        recipe=null!;
+        inputs=new();
+        if(!Designs.TryGetValue(key,out var id) || !CraftingRecipe.craftingRecipes.ContainsKey(key)) return false;
+        recipe=new CraftingRecipe(key,false);
+        if(recipe.bigCraftable || recipe.itemToProduce.Count!=1 || recipe.numberProducedPerCraft!=1 ||
+           recipe.recipeList.Count is <1 or >3) return false;
+        var output=recipe.GetItemData(useFirst:true);
+        if(output.QualifiedItemId!=id || !Game1.objectData.ContainsKey(output.ItemId) ||
+           (output.ItemId!="801" && !ItemContextTagManager.GetBaseContextTags(output.ItemId).Contains("item_type_ring"))) return false;
+        foreach(var (ingredient,count) in recipe.recipeList)
+        {
+            if(ingredient.StartsWith("-") || count<=0 || ItemRegistry.GetData(ingredient) is not { } item ||
+               !inputs.TryAdd(item.QualifiedItemId,count)) return false;
+        }
+        return true;
+    }
 
     // Use standard material and resale values so professions and profit margins don't change time.
-    private static int Duration(Dictionary<string,int> inputs, Ring ring)
+    private static int Duration(Dictionary<string,int> inputs, int sale)
     {
         long cost=inputs.Sum(pair=>Game1.objectData.TryGetValue(ItemRegistry.GetDataOrErrorItem(pair.Key).ItemId,out var data)
             ? (long)data.Price*pair.Value : 0L);
-        int sale=ring.salePrice()/2;
         return 10*(int)Math.Clamp(2+(cost+2L*sale+750)/1500,3,12);
     }
 
@@ -32,12 +53,10 @@ internal static class RingDesigns
     {
         foreach (var (key,id) in Designs)
         {
-            if (!Known(key)) continue;
-            var native = new CraftingRecipe(key,false);
-            if (native.createItem() is not Ring ring || ring.QualifiedItemId != id ||
-                native.recipeList.Count is <1 or >3 || native.recipeList.Keys.Any(k=>k.StartsWith("-"))) continue;
-            var inputs = native.recipeList.ToDictionary(p=>ItemRegistry.QualifyItemId(p.Key)!,p=>p.Value);
-            yield return new StationRecipe(key,ring.DisplayName,0,Duration(inputs,ring),inputs,ring.sellToStorePrice(),0,ring.getDescription())
+            if (!Known(key) || !Supported(key,out var native,out var inputs)) continue;
+            var data=native.GetItemData(useFirst:true);
+            int sale=Game1.objectData[data.ItemId].Price/2;
+            yield return new StationRecipe(key,data.DisplayName,0,Duration(inputs,sale),inputs,sale,0,data.Description)
                 { RingId=id };
         }
     }
@@ -46,7 +65,10 @@ internal static class RingDesigns
         Game1.player.craftingRecipes.ContainsKey(key) && CraftingRecipe.craftingRecipes.ContainsKey(key);
 
     // Keep Data/CraftingRecipes intact for native level-ups, shop purchases and perfection.
-    internal static void HideBenchRecipes(List<string> __result) => __result.RemoveAll(Designs.ContainsKey);
+    internal static void HideBenchRecipes(CraftingPage __instance,List<string> __result)
+    {
+        if(!__instance.cooking) __result.RemoveAll(key=>Designs.ContainsKey(key) && Supported(key,out _,out _));
+    }
 
     internal static void AllowShipping(Item __instance,ref bool __result)
     {
@@ -60,7 +82,8 @@ internal static class RingDesigns
     // Item field and reserve the bench until pickup, without exposing a fake pipe output.
     internal static bool Pending(Placed bench) => bench.lastInputItem.Value is Ring && Stations.For(bench)!=null;
 
-    internal static bool CanRemove(Placed __instance) => !Pending(__instance);
+    internal static bool CanRemove(Placed __instance) => Stations.For(__instance)==null ||
+        (!Pending(__instance) && !BenchAccess.Reserved(__instance));
 
     internal static void Advance(Placed __instance,int __0)
     {
@@ -89,8 +112,9 @@ internal static class RingDesigns
     {
         if(!Pending(bench) || bench.MinutesUntilReady>0 || !InReach(bench)) return false;
         var ring=bench.lastInputItem.Value;
-        if(!Game1.player.couldInventoryAcceptThisItem(ring) || !Game1.player.addItemToInventoryBool(ring)) return false;
+        if(!Game1.player.couldInventoryAcceptThisItem(ring) || !Game1.player.addItemToInventoryBool(ring.getOne())) return false;
         bench.lastInputItem.Value=null;
+        if(Game1.IsMasterGame && !BenchAccess.Reserved(bench)) _=bench.AttemptAutoLoad(Game1.player);
         return true;
     }
 
@@ -101,10 +125,11 @@ internal static class RingDesigns
     internal static bool Craft(Placed bench,StationRecipe design)
     {
         if (!Stations.CanUse(bench) || !Known(design.Key) || Designs[design.Key]!=design.RingId) return false;
-        var recipe = new CraftingRecipe(design.Key,false);
+        if(!Supported(design.Key,out var recipe,out var inputs) || inputs.Count!=design.Inputs.Count ||
+           inputs.Any(p=>!design.Inputs.TryGetValue(p.Key,out var n) || n!=p.Value)) return false;
         var player = Game1.player;
-        if (recipe.createItem() is not Ring ring || ring.QualifiedItemId!=design.RingId ||
-            !recipe.doesFarmerHaveIngredientsInInventory()) return false;
+        if (!recipe.doesFarmerHaveIngredientsInInventory() ||
+            recipe.createItem() is not Ring ring || ring.QualifiedItemId!=design.RingId) return false;
         recipe.consumeIngredients(null);
         bench.lastInputItem.Value=ring;
         bench.lastOutputRuleId.Value=null;

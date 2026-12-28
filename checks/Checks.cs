@@ -66,16 +66,26 @@ public sealed class Checks : Mod
                     }
                     bool Act(string method,StardewValley.Object obj,int i)=>(bool)def.GetMethod(method)!.Invoke(null,new object?[]{obj,i<0?null:recipes.GetValue(i)})!;
                     var b=Bench();
+                    var access=def.Assembly.GetType("FaultLines.BenchAccess")!;
+                    void Interact(StardewValley.Object obj)=>access.GetMethod("Interact",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{obj});
+                    bool Reserved(StardewValley.Object obj)=>(bool)access.GetMethod("Reserved",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{obj})!;
                     var chest=new StardewValley.Objects.Chest(true);
                     chest.addItem(ItemRegistry.Create("(O)334",3));
                     chest.addItem(ItemRegistry.Create("(O)66",3));
                     f.miningLevel.Value=4;
                     Check(!Act("Pin",b,1),"locked");
                     Check(!Move(chest,b),"manual auto loaded");
-                    Check(Act("Pin",b,0),"pin");
+                    Interact(b);
+                    Check(Reserved(b) && Game1.activeClickableMenu?.GetType().Name=="StationMenu","bench menu");
+                    Game1.activeClickableMenu!.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Space);
+                    Check(!Reserved(b) && Game1.activeClickableMenu==null && def.GetMethod("Fixed")!.Invoke(null,new object[]{b})!=null,"menu pin");
                     Check(b.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","fixed input");
                     Check(!Move(chest,b) && chest.Items[0].Stack==3,"substitution");
                     chest.addItem(ItemRegistry.Create("(O)68",2));
+                    Interact(b);
+                    Check(Reserved(b) && !Move(chest,b),"pipe waits for menu");
+                    Game1.activeClickableMenu!.exitThisMenu();
+                    Check(!Reserved(b),"close releases bench");
                     Check(Move(chest,b) && b.heldObject.Value?.ItemId==prefix+"TopazCuff" && b.MinutesUntilReady==160,"pipe");
                     Check(chest.Items[0].Stack==2 && chest.Items[1].Stack==3 && chest.Items[2].Stack==1,"pipe debit");
                     Check(!Act("Pin",b,-1),"busy pinned");
@@ -183,6 +193,19 @@ public sealed class Checks : Mod
                     var shown=(List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.Invoke(crafting,null)!;
                     Check(!shown.Intersect(ringKeys).Any() && shown.Contains(prefix+"JewelersBench"),"bench exclusivity");
                     Check(Learned().Length==7,"all rings");
+                    var saved=all["Sturdy Ring"];
+                    try
+                    {
+                        foreach(var replacement in new[]{"388 1 390 1 334 1 335 1/Home/525/false/default",
+                            "-2 1/Home/525/false/default","388 1/Home/521/false/default",
+                            "388 1/Home/525 1 521 1/false/default","388 1/Home/525 2/false/default"})
+                        {
+                            all["Sturdy Ring"]=replacement;
+                            var fallback=(List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.Invoke(crafting,null)!;
+                            Check(fallback.Contains("Sturdy Ring") && Learned().Length==6,"vanilla fallback "+replacement);
+                        }
+                    }
+                    finally { all["Sturdy Ring"]=saved; }
                     foreach(var design in Learned()){
                         var key=(string)design.GetType().GetProperty("Key")!.GetValue(design)!;
                         var original=new CraftingRecipe(key,false);
@@ -194,6 +217,13 @@ public sealed class Checks : Mod
                         bool Make()=>(bool)rings.GetMethod("Craft",internalStatic)!.Invoke(null,new[]{workbench,design})!;
                         for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
                         Check(!Make() && f.craftingRecipes[key]==2,"missing materials "+key);
+                        if(key=="Sturdy Ring")
+                        {
+                            all[key]="388 1/Home/525/false/default";
+                            f.Items[0]=ItemRegistry.Create("(O)388");
+                            try { Check(!Make() && f.Items[0]?.Stack==1 && workbench.lastInputItem.Value==null,"stale costs"); }
+                            finally { all[key]=saved; f.Items[0]=null; }
+                        }
                         int next=0;
                         foreach(var pair in original.recipeList) f.Items[next++]=ItemRegistry.Create(pair.Key,pair.Value);
                         Check(Make() && f.craftingRecipes[key]==3,"craft count "+key);
@@ -212,7 +242,17 @@ public sealed class Checks : Mod
                         for(int i=0;i<f.Items.Count;i++) f.Items[i]=ItemRegistry.Create("(O)388");
                         Check(!Collect(),"full bag "+key);
                         for(int i=0;i<f.Items.Count;i++) f.Items[i]=null;
-                        Check(Collect() && !Collect() && workbench.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","pickup "+key);
+                        var hopperTile=workbench.TileLocation-new Vector2(0,1);
+                        var hopper=new StardewValley.Objects.Chest(true){TileLocation=hopperTile,Location=Game1.currentLocation};
+                        hopper.specialChestType.Value=StardewValley.Objects.Chest.SpecialChestTypes.AutoLoader;
+                        hopper.addItem(ItemRegistry.Create("(O)334"));
+                        hopper.addItem(ItemRegistry.Create("(O)68"));
+                        Game1.currentLocation.objects[hopperTile]=hopper;
+                        Interact(workbench);
+                        Check(!Reserved(workbench) && workbench.lastInputItem.Value==null && !Collect() && workbench.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","pickup "+key);
+                        hopper.GetMutex().Update(Game1.getOnlineFarmers());
+                        Check(workbench.heldObject.Value?.ItemId==prefix+"TopazCuff" && !hopper.Items.Any(i=>i!=null),"hopper resumes "+key);
+                        Game1.currentLocation.objects.Remove(hopperTile);
                         var made=f.Items.Single(it=>it!=null);
                         Check(made.QualifiedItemId==original.createItem().QualifiedItemId && made.canBeShipped() && made.sellToStorePrice()>0,"shipping "+key);
                     }

@@ -93,6 +93,7 @@ internal sealed class StationMenu : IClickableMenu
 
     protected override void cleanupBeforeExit()
     {
+        BenchAccess.Finish(this);
         StopSelection();
         search.Selected=false;
         base.cleanupBeforeExit();
@@ -102,7 +103,7 @@ internal sealed class StationMenu : IClickableMenu
     {
         if(results.Length==0 || !Stations.Unlocked(Current)) return;
         StopSelection();
-        if(!Stations.CanUse(machine)){exitThisMenu();return;}
+        if(!BenchAccess.CanEdit(machine) || !Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
         if(r.RingId!=null && !once) return;
         bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,Stations.Fixed(machine)==r?null:r);

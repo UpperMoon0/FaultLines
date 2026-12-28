@@ -4,7 +4,9 @@
   "Version": "0.0.1",
   "Description": "Extends Mining to level 20 through Valley Skills.",
   "UniqueID": "NsTut.FaultLines",
-  "ContentPackFor": {
-    "UniqueID": "NsTut.ValleySkills"
-  }
+  "EntryDll": "FaultLines.dll",
+  "MinimumApiVersion": "4.1.0",
+  "Dependencies": [
+    { "UniqueID": "NsTut.ValleySkills" }
+  ]
 }

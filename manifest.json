@@ -1,0 +1,10 @@
+{
+  "Name": "Fault Lines",
+  "Author": "NsTut",
+  "Version": "0.0.1",
+  "Description": "Extends Mining to level 20 through Valley Skills.",
+  "UniqueID": "NsTut.FaultLines",
+  "ContentPackFor": {
+    "UniqueID": "NsTut.ValleySkills"
+  }
+}

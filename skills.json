@@ -1,0 +1,8 @@
+[
+  {
+    "Id": "Mining",
+    "Name": "Mining",
+    "Icon": "(T)Pickaxe",
+    "MaxLevel": 20
+  }
+]

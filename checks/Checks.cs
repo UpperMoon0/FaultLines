@@ -100,7 +100,7 @@ public sealed class Checks : Mod
                         int cost=0;
                         foreach(var id in ins.Keys){var item=ItemRegistry.Create(id);cost+=item.sellToStorePrice();f.addItemToInventory(item);}
                         Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==durations[i],"craft "+i);
-                        Check(obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
+                        Check(obj.heldObject.Value.canBeShipped() && obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
                         Check(!f.Items.Any(v=>v!=null&&ins.ContainsKey(v.QualifiedItemId)),"paid "+i);
                         Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed");
                     }
@@ -141,6 +141,30 @@ public sealed class Checks : Mod
                         Run("13",ore,5,1,bar,1,1);
                         Run("HeavyFurnace",dust,20,3,bar,5,6);
                     }
+                    var rings=def.Assembly.GetType("FaultLines.RingDesigns")!;
+                    var internalStatic=BindingFlags.Static|BindingFlags.NonPublic;
+                    object[] Learned()=>((System.Collections.IEnumerable)rings.GetMethod("Learned",internalStatic)!.Invoke(null,null)!).Cast<object>().ToArray();
+                    var ringKeys=new[]{"Glowstone Ring","Sturdy Ring","Warrior Ring","Thorns Ring","Ring of Yoba","Iridium Band","Wedding Ring"};
+                    foreach(var key in ringKeys) f.craftingRecipes.Remove(key);
+                    Check(Learned().Length==0,"unlearned rings");
+                    foreach(var key in ringKeys) f.craftingRecipes[key]=2;
+                    var crafting=new GameMenu(GameMenu.craftingTab).GetCurrentPage();
+                    var shown=(List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic)!.Invoke(crafting,null)!;
+                    Check(!shown.Intersect(ringKeys).Any() && shown.Contains(prefix+"JewelersBench"),"bench exclusivity");
+                    Check(Learned().Length==7,"all rings");
+                    foreach(var design in Learned()){
+                        var key=(string)design.GetType().GetProperty("Key")!.GetValue(design)!;
+                        var original=new CraftingRecipe(key,false);
+                        bool Make()=>(bool)rings.GetMethod("Craft",internalStatic)!.Invoke(null,new[]{design})!;
+                        for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
+                        Check(!Make() && f.craftingRecipes[key]==2,"missing materials "+key);
+                        int next=0;
+                        foreach(var pair in original.recipeList) f.Items[next++]=ItemRegistry.Create(pair.Key,pair.Value);
+                        Check(Make() && f.craftingRecipes[key]==3,"craft count "+key);
+                        var made=f.Items.Single(it=>it!=null);
+                        Check(made.QualifiedItemId==original.createItem().QualifiedItemId && made.canBeShipped() && made.sellToStorePrice()>0,"shipping "+key);
+                    }
+                    Check(!ItemRegistry.Create("(O)517").canBeShipped(),"unrelated ring");
                     var api=helper.ModRegistry.GetApi<ITest>("NsTut.ValleySkills")!;
                     var ids=api.GetSkillIds();
                     if(ids.Length!=5)throw new Exception("Unexpected skills");

@@ -11,7 +11,8 @@ internal sealed record StationRecipe(string Key, string Name, int Level, int Min
     Dictionary<string,int> Inputs, int Price, int Sprite, string Description)
 {
     public string OutputId => "NsTut.FaultLines_"+Key;
-    public string Icon => "(O)"+OutputId;
+    public string? RingId {get;init;}
+    public string Icon => RingId ??  "(O)"+OutputId;
     public MachineData Machine { get; private set; } = null!;
 
     internal MachineData Build(bool manual = false)
@@ -125,7 +126,7 @@ internal static class Stations
 
     public static bool Idle(Placed obj) => obj.heldObject.Value==null && !obj.readyForHarvest.Value && obj.MinutesUntilReady<=0;
     public static bool Unlocked(StationRecipe recipe) =>
-        Game1.player.GetUnmodifiedSkillLevel(Farmer.miningSkill)>=recipe.Level;
+        recipe.RingId!=null ? RingDesigns.Known(recipe.Key) : Game1.player.GetUnmodifiedSkillLevel(Farmer.miningSkill)>=recipe.Level;
     public static bool CanUse(Placed obj) => Idle(obj) && For(obj)!=null &&
         Game1.currentLocation.objects.TryGetValue(obj.TileLocation,out var placed) && ReferenceEquals(obj,placed)
         && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player);

@@ -8,7 +8,17 @@ Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Ea
 
 ## Mining 4 - Jeweler's Bench
 
-Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each design uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the seven original designs uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+
+Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
+
+### Craftable rings
+
+The Glowstone Ring, Sturdy Ring, Warrior Ring, Thorns Ring, Ring of Yoba, Iridium Band and Wedding Ring move from the regular crafting menu to the bench. Each appears when your farmer learns its original recipe. You need access to a bench even if you learn a recipe before Mining level 4.
+
+Rings use the original materials and craft instantly into an empty backpack slot. They count toward crafting progress and can be sold through the shipping bin at their normal sale values. Crafting a ring leaves the bench's automatic recipe unchanged.
+
+### Original jewelry
 
 - **Craft once** uses your backpack for one batch. It preserves any fixed recipe.
 - **Set recipe** saves the selected design on this bench for automatic loading. It does not spend materials. Supply the bench with a hopper or Simple Logistics. Hover over the bench to see its fixed design.
@@ -57,4 +67,4 @@ Run `dotnet build -c Release -p:GamePath="path to Stardew Valley with SMAPI"`. T
 
 Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and two qualified input IDs. The first entry is the primary input and the second is the additional cost. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
 
-The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
+The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.

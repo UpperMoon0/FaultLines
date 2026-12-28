@@ -28,8 +28,13 @@ public sealed class ModEntry : Mod
                 if(skill!["Id"]!.GetValue<string>()=="Mining") Stations.Jeweler.AddUnlocks(skill.AsObject());
                 api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
             }
-            new Harmony(ModManifest.UniqueID).Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),
+            var harmony=new Harmony(ModManifest.UniqueID);
+            harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),
                 postfix:new HarmonyMethod(typeof(Stations), nameof(Stations.MachineDataForInstance)));
+            harmony.Patch(AccessTools.Method(typeof(Item), nameof(Item.canBeShipped)),
+                postfix:new HarmonyMethod(typeof(RingDesigns), nameof(RingDesigns.AllowShipping)));
+            harmony.Patch(AccessTools.Method(typeof(StardewValley.Menus.CraftingPage),"GetRecipesToDisplay"),
+                postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.HideBenchRecipes)));
             helper.Events.Input.ButtonPressed += OnAction;
             helper.Events.Display.RenderedWorld += OnHover;
             helper.Events.Content.AssetRequested += Production.Edit;

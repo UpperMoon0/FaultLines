@@ -25,10 +25,10 @@ internal sealed partial class UpperFaults
     };
     private static readonly Dictionary<string, string> Letters = new()
     {
-        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a gold crack on the north wall. Give it a tap with your pickaxe, then take a closer look.^Pack some wood. Ten pieces will hold a beam. I've tucked my sketches into your Mining notes under Skills.^   -Clint",
+        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a gold crack on the north wall. Give it a tap with your pickaxe, then take a closer look.^Pack some wood. Ten pieces will hold a beam. Look for Upper Faults in your Mining notes under Skills.^   -Clint",
         ["Collapse"] = "@,^Word got around about those cave-ins. Try putting a prop on an amber beam. It takes the weight off the core. Here's enough timber for two tries.^   -Clint^%item object 388 20 %%",
         ["SurveyTip"] = "@,^That hollow sound means there's a gap in the rock. Hold your pickaxe and interact instead of swinging. You'll hear where the pockets are.^   -Clint",
-        ["WireTip"] = "@,^Got two props on the same seam? Try a Copper Bar on one of them. The wire follows the shorter route around the seam. Check my sketch in your Mining notes.^   -Clint",
+        ["WireTip"] = "@,^Got two props on the same seam? Try a Copper Bar on one of them. The wire follows the shorter route around the seam. Look for Copper links in your Mining notes.^   -Clint",
         ["BearingTip"] = "@,^Those amber marks are carrying the roof. Break one and the stones on either side can crack. Try leaving it in place until last.^   -Gil",
         ["Danger"] = "@,^I heard you took a knock underground. When the ground flashes red, move two steps clear of the cross. Don't wait for another swing.^   -Marlon"
     };

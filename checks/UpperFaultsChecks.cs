@@ -206,8 +206,14 @@ internal sealed class UpperFaultsChecks
                     var miningNotes = (Array)catalog["Mining"]!;
                     Check(miningNotes.Length == 26, "complete mining journal");
                     var scenePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var icons = new HashSet<(string, int)>();
                     foreach (var note in miningNotes)
                     {
+                        var sheet = (string)note.GetType().GetProperty("IconTexture")!.GetValue(note)!;
+                        int cell = (int)note.GetType().GetProperty("IconCell")!.GetValue(note)!;
+                        Check(icons.Add((sheet, cell)), "unique journal icon");
+                        var atlas = Game1.content.Load<Microsoft.Xna.Framework.Graphics.Texture2D>(sheet);
+                        Check(cell >= 0 && cell < atlas.Width / 16 && atlas.Height == 16, "valid icon cell");
                         var steps = (Array)note.GetType().GetProperty("Frames")!.GetValue(note)!;
                         Check(steps.Length == 3, "three scene sequence");
                         foreach (var shot in steps)

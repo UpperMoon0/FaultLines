@@ -42,37 +42,54 @@ internal sealed partial class UpperFaults
         }
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
-            "On floor 120, hit the glowing crack right of the ladder on the north wall. Interact to enter. Mine any core to unlock both ladders down.", false,
+            "On floor 120, use your pickaxe on the glowing crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
             "The glowing rock in the middle is the core.",
-            "Clear one side, then mine the core until it breaks.",
-            "Each ladder guarantees a different deposit.");
+            "Break any one core to unlock both ladders.",
+            "Each ladder names a deposit in the next cave.");
         Add("stability", 11, "Stability", "(O)390", 1,
-            "Each chamber starts at 100 stability. Breaking an outer rock usually costs 5 stability and a core costs 18. At zero the chamber closes for the day.", true,
-            "An amber rock takes 15 stability instead of 5.",
-            "Breaking the beam cracks both neighboring rocks.",
+            "The cave collapses at zero stability. You start with 100. Breaking a rock usually removes 5 points. Breaking a core removes 18.", true,
+            "The gold stripe warns you this rock costs 15.",
+            "Break it and both nearby rocks crack.",
             "Move outside the red crosses before the rocks fall.");
         foreach (var kit in Kits)
         {
-            string text = kit.Kind switch
+            int RegularLoss(bool amber) => Reduced(BaseCore, StrengthOf(kit, amber, false, true));
+            void Guide(string purpose, string prepare, string place, string result) =>
+                Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Material, (int)kit.Kind, purpose, false, prepare, place, result);
+
+            switch (kit.Kind)
             {
-                Support.Wood => "Use 10 Wood on an outer rock. For three breaks, the prop saves 6 stability on the core and 4 on either neighboring rock.",
-                Support.Iron => "Hold an Iron Bar with 5 Slime. Protect two neighbors each way. Use an axe or empty hand to remove it. The materials and socket are lost.",
-                Support.Anchor => "Set a Topaz on a rim rock. It shatters to reduce the next impact of 12 or more on this deposit to 1.",
-                Support.Gold => "Place a Gold Bar to gain one extra item per covered hand extraction. Breaking the core or a rock within two steps takes 4 extra stability.",
-                _ => "Place an Iridium Bar for protection across the whole deposit. It locks the rock beneath it until dismantled."
-            };
-            int cost = kit.Kind switch
-            {
-                Support.Gold => BaseCore + 4,
-                Support.Anchor => 1,
-                _ => Reduced(BaseCore, StrengthOf(kit, true, false, true))
-            };
-            Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Material, (int)kit.Kind, text, false,
-                kit.Kind is Support.Wood or Support.Iron or Support.Pillar
-                    ? "Use an amber rock to save 2 more stability."
-                    : "Hold the material beside an outer rock.",
-                $"Interact to place the {kit.Name.ToLowerInvariant()} on the stone.",
-                $"This core takes {cost} stability instead of {BaseCore}.");
+                case Support.Wood:
+                    Guide($"Breaking a core costs {BaseCore} stability. A prop on a plain rock cuts that to {RegularLoss(false)}. On a striped rock it drops to {RegularLoss(true)}. The prop lasts three breaks.",
+                        $"Use {kit.Count} Wood on the striped rock on the left.",
+                        "It protects the core and both rocks by the prop.",
+                        $"At 50 stability, breaking this core leaves {50 - RegularLoss(true)}.");
+                    break;
+                case Support.Iron:
+                    Guide("An iron brace lasts until you remove it. It protects the core and the two nearest rocks on each side of the brace.",
+                        "Hold an Iron Bar and carry 5 Slime.",
+                        "Place the brace on the striped rock on the right.",
+                        $"Breaking the core costs {RegularLoss(true)} stability instead of {BaseCore}.");
+                    break;
+                case Support.Anchor:
+                    Guide("A Topaz fuse works once. If a break would cost 12 or more stability, the fuse shatters and you lose just 1.",
+                        "Hold a Topaz beside an outer rock.",
+                        "Place the fuse before mining the core.",
+                        $"The fuse broke. You lost 1 stability instead of {BaseCore}.");
+                    break;
+                case Support.Gold:
+                    Guide("Get one extra item when you mine the core or either of the two closest rocks on each side. Each of those breaks costs 4 extra stability.",
+                        "Hold a Gold Bar beside an outer rock.",
+                        "Place the resonator on the right.",
+                        $"One extra item. You lost {BaseCore + 4} stability instead of {BaseCore}.");
+                    break;
+                case Support.Pillar:
+                    Guide("A pillar reduces stability loss across the whole deposit. Remove it to mine the rock underneath.",
+                        "Hold an Iridium Bar beside the deposit.",
+                        "Place the pillar on the striped rock on the left.",
+                        $"Breaking the core costs {RegularLoss(true)} stability instead of {BaseCore}.");
+                    break;
+            }
         }
         Add("survey", 12, "Prospecting", "(T)Pickaxe", 2,
             "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of extra stability loss.", false,
@@ -81,10 +98,10 @@ internal sealed partial class UpperFaults
             "Take the pocket and leave the cavity intact.");
         int pair = StrengthOf(Kits[0], false, false, true) + StrengthOf(Kits[1], false, false, true);
         Add("copper", 13, "Copper links", "(O)334", 3,
-            "Use a Copper Bar on either of two supports. The cable protects the shorter arc and blocks fractures. Opposite anchors protect both paths.", false,
+            "Connect two supports with a Copper Bar to stop cracks between them. Put them on opposite sides to protect the entire ring.", false,
             "Place a timber prop on the left.",
-            $"With both braces, the core takes {Reduced(BaseCore, pair)} stability.",
-            $"With copper, the core takes {Reduced(BaseCore, pair + WireSaving)} stability.");
+            $"Add iron opposite. Mining the core costs {Reduced(BaseCore, pair)} stability.",
+            $"Link the supports. Now you lose just {Reduced(BaseCore, pair + WireSaving)} stability.");
         Add("pressure", 14, "Pressure mining", "(O)749", 4,
             "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse may bury drops.", false,
             "75 stability: a chance at extra mineral loot.",
@@ -98,7 +115,7 @@ internal sealed partial class UpperFaults
         Add("shard", 14, "Under strain", "(O)74", 6,
             "At 10 or less stability even a small break can expose a shard. The chamber must survive that break.", true,
             "At 10 stability, keep the core intact.",
-            "Break a cheap rock beside the pillar.",
+            "Mine the ordinary rock beside the pillar.",
             "A lucky roll can uncover a Prismatic Shard.");
         string[] geo ={
             "Break ore beside another uncovered mineral to gain one bonus item and lose 3 extra stability.",
@@ -112,7 +129,7 @@ internal sealed partial class UpperFaults
             new[] { "Find two neighboring ore nodes.", "Cover one to interrupt the pair.", "Left uncovered, the pair pays extra on a break." },
             new[] { "A cavity looks like an ordinary rock.", "Survey to reveal the red fissure on the right.", "Lock the cavity under an iron brace." },
             new[] { "Bring iron and slime to a crystalline deposit.", "Set the brace on a gem for extra reach.", "The third neighbor is still within range." },
-            new[] { "One break left. Avoid the amber beam.", "Take the cheaper rock on the right.", "Step clear as the tremor hits." },
+            new[] { "One break left. Avoid the amber beam.", "Take the ordinary rock on the right.", "Step clear as the tremor hits." },
             new[] { "Spot the existing crack on the left.", "Place a timber prop below the next break.", "The crack travels upward but stops at the prop." },
             new[] { "Plan a route through the outer rocks.", "Open the right side before extracting other cores.", "With one core gone, you lose 3 extra stability." },
             new[] { "Find the blue glint on the left.", "Brace nearby and wait for 25 stability or less.", "Break the pocket for two extra items." }

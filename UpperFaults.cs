@@ -31,6 +31,8 @@ internal sealed partial class UpperFaults
 
     internal void Register(Harmony harmony)
     {
+        RegisterLessons();
+        RegisterNotes();
         helper.Events.Content.AssetRequested += (_, e) =>
         {
             if (e.NameWithoutLocale.IsEquivalentTo("Data/Locations"))
@@ -57,7 +59,7 @@ internal sealed partial class UpperFaults
             {
                 if (!Eligible || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
-                if (!e.NewLocation.modData.ContainsKey(Unlocked)) Hint("Break a core to open both exits. Blasts shatter gems!");
+                OnVisit(e.NewLocation);
             }
         };
         helper.Events.Input.ButtonPressed += Act;
@@ -122,6 +124,11 @@ internal sealed partial class UpperFaults
             {
                 helper.Input.Suppress(e.Button);
                 Travel(location, side);
+            }
+            else if (tile == Crate && HasCrate(location))
+            {
+                helper.Input.Suppress(e.Button);
+                TakeSupplies(location);
             }
             else if (Mark(location, "Twin", tile))
             {

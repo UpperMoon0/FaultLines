@@ -74,6 +74,14 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. The entrance stays unlocked.
 
+### Your first expedition
+
+Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take 10 Wood once. Hold it and interact with an amber-marked outer rock. The preview compares core costs before and after placement. No materials are spent until you interact.
+
+Select **Skills > Mining > Notes** to replay illustrated examples. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
+
+Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
+
 Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Clear a path to any side and swing at any of its four tiles. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
 
 | Deposit | Surrounding nodes, plus two ordinary rocks | Core bundle |
@@ -118,7 +126,7 @@ A chamber has one geological condition, two from depth 3 and three from depth 7.
 - **Rich veins** reward adjacent uncovered minerals for 3 extra stress.
 - **Hollow ground** hides one cavity per deposit. Survey for red fissures before risking 8 extra stress.
 - **Crystal resonance** extends a support on a gemstone by one step.
-- **Aftershocks** add 14 stress every 6�9 breaks. Watch the countdown.
+- **Aftershocks** add 14 stress every 6–9 breaks. Watch the countdown.
 - **Brittle stone** spreads cracks on every rim break and carries them through already cracked rocks.
 - **Fault pressure** adds 3 stress per broken core in other deposits.
 - **Compressed pockets** only pay out at 25 stability or less. Blue glints mark pockets after surveying.
@@ -147,4 +155,4 @@ Each design in `jewelry.json` has a stable key, sprite index, unlock level, proc
 
 The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
 
-For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. It tests entrance thresholds, walkable routes on five layouts, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.
+For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. Add a marker called `capture-notes` to save the in-game field notes screen. The suite tests the guided chamber, quests, one-time supplies, notes discovery, cost previews, entrance thresholds, walkable routes on five layouts, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.

@@ -2,6 +2,8 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using System.Reflection;
+using StardewValley.Menus;
+using Microsoft.Xna.Framework.Input;
 
 namespace FaultLinesChecks;
 
@@ -40,7 +42,7 @@ internal sealed class UpperFaultsChecks
             switch (step++)
             {
                 case 0:
-                    Check(cave.objects.Count() == 36 && cave.characters.Count == 8, "population");
+                    Check(cave.objects.Count() == 36 && cave.characters.Count == 0, "population");
                     void Validate(GameLocation room)
                     {
                         const string prefix = "NsTut.FaultLines/Upper/";
@@ -104,8 +106,26 @@ internal sealed class UpperFaultsChecks
                     return;
                 case 2:
                     Check(Game1.currentLocation == cave && f.Tile == new Vector2(12, 9), "warp");
-                    Check(cave.modData.Keys.Count(n => n.StartsWith(k + "Load/")) == 6, "bearing rocks");
+                    Check(cave.modData.Keys.Count(n => n.StartsWith(k + "Load/")) == 1, "bearing rocks");
                     Check(cave.modData.Keys.Count(n => n.StartsWith(k + "Pocket/")) == 3, "pockets");
+                    Check(cave.modData.ContainsKey(k + "Lesson") && cave.modData[k + "Geology"] == "0", "intro");
+                    Check(cave.modData[k + "Kit/32/12"] == "0", "prebuilt prop");
+                    Check(f.modData.ContainsKey("NsTut.ValleySkills/Notes/Mining/stability"), "learned stability");
+                    Check(f.hasQuest("NsTut.FaultLines_Core"), "native quest");
+                    Check(f.hasOrWillReceiveMail("NsTut.FaultLines_Invitation"), "Clint invitation");
+                    Check(f.questLog.Any(q => q.questTitle == "A way through"), "quest title");
+                    Call("Struggle", "BearingTip", "Unused", 2);
+                    Check(!f.hasOrWillReceiveMail("NsTut.FaultLines_BearingTip"), "early advice");
+                    Call("Struggle", "BearingTip", "Unused", 2);
+                    Call("Struggle", "BearingTip", "Unused", 2);
+                    Check(f.mailForTomorrow.Count(v => v == "NsTut.FaultLines_BearingTip") == 1, "advice once");
+                    Check(cave.isTilePassable(new Vector2(29, 28)), "supply crate passage");
+                    f.Position = new Vector2(29, 28) * 64;
+                    int timber = f.Items.CountId("(O)388");
+                    Call("TakeSupplies", cave);
+                    Call("TakeSupplies", cave);
+                    Check(f.Items.CountId("(O)388") == timber + 10, "single supply crate");
+                    cave.modData.Remove(k + "Kit/32/12");
                     cave.modData[k + "Geology"] = "0";
                     cave.modData[k + "Trait/9/19"] = "Delicate";
                     cave.modData.Remove(k + "Load/9/18");
@@ -122,6 +142,8 @@ internal sealed class UpperFaultsChecks
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 2, "incomplete payment");
                     f.Items[1].Stack = 10;
+                    string preview = (string)Call("Inspect", cave, socket)!;
+                    Check(preview.Contains("18 -> 12") && f.Items[1].Stack == 10 && Stability() == 95, "read-only placement preview " + preview);
                     string s = Brace();
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron " + s);
@@ -165,7 +187,31 @@ internal sealed class UpperFaultsChecks
                     var right = (GameLocation)Call("Resolve", cave, 1)!;
                     Check(left != right && left.Name == id + "_L" && right.Name == id + "_R", "fork");
                     Check(ReferenceEquals(left, Call("Resolve", cave, 0)), "room reuse");
-                    Call("WarpRoom", left);
+                    Check(f.modData.ContainsKey(k + "Done/Core") && f.modData.ContainsKey(k + "Done/Link"), "challenge credit");
+                    Game1.activeClickableMenu = new GameMenu(GameMenu.skillsTab);
+                    step = 40;
+                    return;
+                case 40:
+                    var page = ((GameMenu)Game1.activeClickableMenu).GetCurrentPage();
+                    Check(page.GetType().Name == "Journal", "integrated journal");
+                    page.receiveKeyPress(Keys.Down);
+                    page.receiveKeyPress(Keys.Enter);
+                    page.receiveKeyPress(Keys.N);
+                    var pages = (Array)page.GetType().GetField("pages", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page)!;
+                    var titles = pages.Cast<object>().Select(n => (string)n.GetType().GetProperty("Id")!.GetValue(n)!).ToArray();
+                    Check(titles.Contains("copper") && titles.Contains("stability") && !titles.Contains("pressure") && !titles.Contains("shard"), "field visibility");
+                    page.receiveKeyPress(Keys.Right);
+                    page.receiveKeyPress(Keys.Right);
+                    return;
+                case 41:
+                    var journal = ((GameMenu)Game1.activeClickableMenu).GetCurrentPage();
+                    int frame = (int)journal.GetType().GetField("frame", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(journal)!;
+                    Check(frame == 2, "step by step");
+                    journal.receiveGamePadButton(Buttons.Y);
+                    Check(journal.GetType().GetField("pages", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(journal) == null, "return");
+                    Game1.exitActiveMenu();
+                    step = 3;
+                    Call("WarpRoom", Call("Resolve", cave, 0)!);
                     return;
                 case 3:
                     var first = Game1.currentLocation;
@@ -289,7 +335,7 @@ internal sealed class UpperFaultsChecks
                     Check(Game1.getLocationFromName(id + "_L") == null, "branch cleanup");
                     Call("ClearExpedition", cave);
                     Call("Prepare");
-                    Check(cave.objects.Count() == 36 && Stability() == 100, "refresh");
+                    Check(cave.objects.Count() == 36 && Stability() == 100 && cave.characters.Count == 8 && !cave.modData.ContainsKey(k + "Lesson"), "refresh");
                     File.AppendAllText(path, "PASS");
                     break;
             }

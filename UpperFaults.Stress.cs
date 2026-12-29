@@ -14,12 +14,17 @@ internal sealed partial class UpperFaults
     private static bool LinkedOre(GameLocation c, Vector2 o, int i) =>
         new[] { (i + 1) % 8, (i + 7) % 8 }.Any(n => c.objects.TryGetValue(o + Rim[n], out var rock)
             && rock.ItemId is not ("668" or "670") && Installed(c, o + Rim[n]) == null);
-    private static Impact Predict(GameLocation c, Vector2 o, int i, bool bomb)
+    private const int BaseCore = 18, WireSaving = 6;
+    private static int StrengthOf(Kit kit, bool bearing, bool engineer, bool core) =>
+        kit.Relief + (bearing ? 2 : 0) + (engineer ? 1 : 0) + (core ? (kit.Kind == Support.Pillar ? 5 : 2) : 0);
+    private static int Reduced(int cost, int relief) => Math.Max(1, cost - relief);
+    private static Impact Predict(GameLocation c, Vector2 o, int i, bool bomb) => Forecast(c, o, i, bomb, null, false);
+    private static Impact Forecast(GameLocation c, Vector2 o, int i, bool bomb, (int Slot, Kit Kit)? proposed, bool link)
     {
         bool core = i < 0;
         Vector2 tile = core ? o : o + Rim[i];
         int stability = Stability(c);
-        int cost = core ? (bomb ? 30 : 18) : (bomb ? 12 : 5);
+        int cost = core ? (bomb ? 30 : BaseCore) : (bomb ? 12 : 5);
         int bonus = 0, fuse = -1, relief = 0;
         if (core)
         {
@@ -45,18 +50,18 @@ internal sealed partial class UpperFaults
         if (Has(c, Condition.Pressure)) cost += Charges(c, o) * 3;
         bool shock = Countdown(c) == 1;
         if (shock) cost += 14;
-        foreach (var (slot, kit) in Supports(c, o))
+        var supports = Supports(c, o);
+        if (proposed.HasValue) supports = supports.Append(proposed.Value);
+        foreach (var (slot, kit) in supports)
         {
             if (!Covers(c, o, slot, i, kit)) continue;
             var t = o + Rim[slot];
             if (kit.Kind == Support.Anchor) { if (fuse < 0) fuse = slot; continue; }
             if (kit.Kind == Support.Gold) { bonus++; cost += 4; continue; }
-            int strength = kit.Relief + (Mark(c, "Load", t) ? 2 : 0) + (Choice(15, "fault.engineer") ? 1 : 0);
-            if (core) strength += kit.Kind == Support.Pillar ? 5 : 2;
-            relief += strength;
+            relief += StrengthOf(kit, Mark(c, "Load", t), Choice(15, "fault.engineer"), core);
         }
-        if (Wired(c, o, i)) relief += core ? 6 : 3;
-        cost = Math.Max(1, cost - relief);
+        if (link || Wired(c, o, i)) relief += core ? WireSaving : 3;
+        cost = Reduced(cost, relief);
         if (fuse >= 0 && cost >= 12) cost = 1;
         else fuse = -1;
         int chance = skills.GetLevel("Mining") < 14 ? 0 : stability switch
@@ -116,6 +121,18 @@ internal sealed partial class UpperFaults
         {
             foreach (var next in Fractures(c, o, i)) c.modData[At("Cracked", next)] = "1";
         }
+        if (who == Game1.player)
+        {
+            if (impact.Fuse >= 0) Achieve("Fuse");
+            if (!core && Mark(c, "Load", tile)) Struggle("BearingTip", null, 3);
+            if (core && !bomb)
+            {
+                Achieve("Core");
+                Learn("core." + Property(c, o));
+                if (before <= 50 && before > impact.Cost && skills.GetLevel("Mining") >= 14) Achieve("Pressure");
+                if (Supports(c, o).Any(p => p.Kit.Kind == Support.Gold)) Achieve("Gold");
+            }
+        }
         if (bomb) return;
         if (core && Property(c, o) == Trait.Twin) c.modData[At("Twin", o)] = "1";
         int roll = IntAt(c, "Roll", tile);
@@ -130,6 +147,7 @@ internal sealed partial class UpperFaults
         void Drop(string id, int count) => Game1.createMultipleObjectDebris("(O)" + id, (int)tile.X, (int)tile.Y,
             count, who.UniqueMultiplayerID, c);
         if (impact.Bonus > 0) Drop(item, impact.Bonus);
+        if (who == Game1.player && before <= 10 && roll < 7 && impact.Cost < before && impact.Chance > 0) Learn("shard");
         if (roll < impact.Chance) Drop(before <= 10 && roll < 7 && impact.Cost < before ? "74" : before <= 25 ? "386" : before <= 50 ? "749" : item, 1);
     }
 

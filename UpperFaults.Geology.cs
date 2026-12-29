@@ -115,6 +115,7 @@ internal sealed partial class UpperFaults
             if (Mark(c, "Survey", o)) return "Already surveyed.";
             int energy = level >= 17 ? 2 : 5;
             if (who.Stamina < energy) return "Too tired to prospect.";
+            Achieve("Survey");
             who.Stamina -= energy;
             who.freezePause = 650;
             c.modData[At("Survey", o)] = "1";
@@ -131,6 +132,7 @@ internal sealed partial class UpperFaults
                 who.reduceActiveItemByOne();
                 c.modData[At("Wire", o)] = "1";
                 c.playSound("hammer");
+                Achieve("Link");
                 return "Copper link protects the shortest arc and core.";
             }
             if (who.CurrentItem != null && who.CurrentTool is not Axe) return "Empty hand or axe to dismantle. Copper Bar to link at Mining 13.";
@@ -152,6 +154,9 @@ internal sealed partial class UpperFaults
         c.modData[At("Spent", tile)] = "1";
         if (kit.Kind == Support.Wood) c.modData[At("Life", tile)] = "3";
         c.playSound("hammer");
+        Achieve("Brace");
+        if (kit.Kind == Support.Pillar) Achieve("Pillar");
+        if (level >= 13 && Supports(c, o).Count() == 2) Struggle("WireTip", "Link", 2);
         return kit.Name + " installed. Empty hand to dismantle.";
     }
     private static void RemoveSupport(GameLocation c, Vector2 o, Vector2 t)

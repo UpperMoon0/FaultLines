@@ -15,6 +15,16 @@ public sealed class Checks : Mod
     public override void Entry(IModHelper helper)
     {
         if (!File.Exists(Path.Combine(helper.DirectoryPath,"run-in-sandbox"))) return;
+        if(File.Exists(Path.Combine(helper.DirectoryPath,"capture-notes")))
+        {
+            int frames=0;
+            helper.Events.Display.Rendered+=(_,e)=>{
+                if(Game1.activeClickableMenu is not GameMenu gm || gm.GetCurrentPage()?.GetType().Name!="Journal" || ++frames%15!=0) return;
+                if(Game1.game1.uiScreen is not {} screen) return;
+                using var file=File.Create(Path.Combine(helper.DirectoryPath,"notes.png"));
+                screen.SaveAsPng(file,screen.Width,screen.Height);
+            };
+        }
         helper.Events.GameLoop.UpdateTicked += (_,e)=>{
             if(booted) Game1.saveOnNewDay=false;
             if(!booted && e.Ticks>130 && Game1.activeClickableMenu is TitleMenu)

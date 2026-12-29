@@ -14,6 +14,7 @@ internal sealed partial class UpperFaults
         internal int Last = 100;
         internal string Hint = "";
         internal int HintTicks;
+        internal int NoteTicks;
         internal int Remaining;
         internal Vector2 Target;
         internal bool Leaving;
@@ -34,7 +35,9 @@ internal sealed partial class UpperFaults
             foreach (var farmer in Game1.getOnlineFarmers())
             {
                 var cave = farmer.currentLocation;
-                if (!InFaults(cave) || cave.modData.ContainsKey(Closed) || Stability(cave) != 0) continue;
+                if (!InFaults(cave)) continue;
+                if (IntroRoom(cave) && !Game1.MasterPlayer.modData.ContainsKey(Visited)) Game1.MasterPlayer.modData[Visited] = "1";
+                if (cave.modData.ContainsKey(Closed) || Stability(cave) != 0) continue;
                 cave.modData[Closed] = "1";
                 foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node)).ToArray())
                     cave.objects.Remove(pair.Key);
@@ -46,6 +49,7 @@ internal sealed partial class UpperFaults
         {
             if (state.Leaving || !Context.IsPlayerFree) return;
             state.Leaving = true;
+            Struggle("Collapse", "Brace", 2);
             Game1.playSound("explosion");
             Game1.showGlobalMessage("Cave-in! This chamber is sealed until tomorrow.");
             Leave();
@@ -53,6 +57,7 @@ internal sealed partial class UpperFaults
         }
         if (!Context.IsPlayerFree) return;
         if (state.HintTicks > 0) state.HintTicks--;
+        if (state.NoteTicks > 0) state.NoteTicks--;
         int value = Stability(current);
         if (state.Last > value && (value <= 30 || state.Last - value >= 12 || state.Last > 60 && value <= 60)
             && state.Remaining == 0)
@@ -66,7 +71,11 @@ internal sealed partial class UpperFaults
         Game1.playSound("boulderBreak");
         Game1.createRadialDebris(current, 14, (int)state.Target.X, (int)state.Target.Y, 10, false);
         if (Vector2.DistanceSquared(state.Target, Game1.player.Tile) <= 1)
+        {
+            int health = Game1.player.health;
             Game1.player.takeDamage(35, false, null);
+            if (Game1.player.health < health) Struggle("Danger", null, 2);
+        }
     }
 
     private static void Pixel(SpriteBatch b, Vector2 tile, int x, int y, int width, int height, Color color)

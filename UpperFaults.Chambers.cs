@@ -49,7 +49,7 @@ internal sealed partial class UpperFaults
         int left = depth == 1 ? (int)Mineral.Ancient : rng.Next(4);
         cave.modData[Key + "Exit0"] = left.ToString();
         cave.modData[Key + "Exit1"] = ((left + rng.Next(1, 4)) % 4).ToString();
-        RollChamber(cave,rng);
+        RollChamber(cave, rng);
         var other = Enum.GetValues<Mineral>().Where(m => m != first).ToList();
         for (int i = 0; i < layout.Centers.Length; i++)
         {
@@ -63,12 +63,15 @@ internal sealed partial class UpperFaults
             SpawnDeposit(cave, layout.Centers[i], mineral, rng);
             Illuminate(cave, layout.Centers[i], true);
         }
-        foreach (var tile in layout.Guards)
-            Add(new GreenSlime(tile * 64, 180));
+        if (depth == 1 && !Game1.MasterPlayer.modData.ContainsKey(Visited))
+            StartLesson(cave);
+        if (!IntroRoom(cave))
+            foreach (var tile in layout.Guards)
+                Add(new GreenSlime(tile * 64, 180));
         for (int i = 0; i < 2; i++)
         {
             var exit = layout.Exits[i];
-            Add(new Bat(Nearby(layout.Guards[i * 2 + 1]) * 64, 999));
+            if (!IntroRoom(cave)) Add(new Bat(Nearby(layout.Guards[i * 2 + 1]) * 64, 999));
             Illuminate(cave, exit, false);
         }
         if (depth >= 3) Add(new Serpent(Nearby(layout.Guards[3]) * 64));

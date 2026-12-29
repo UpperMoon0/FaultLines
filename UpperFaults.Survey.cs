@@ -102,17 +102,17 @@ internal sealed partial class UpperFaults
         Trait.Massive => "Massive: +3, heavier impact",
         Trait.Unstable => "Unstable: +2, heavy shock",
         Trait.Pressurized => "Pressurized: +4 at 25 or less",
-        _ => "Twin: second seam costs 22"
+        _ => "Twin: second seam takes 22 stability"
     };
 
     private static string Inspect(GameLocation c, Vector2 tile)
     {
-        if (Mark(c, "Twin", tile)) return "Twin seam   |   Interact for 3 Iridium Ore   |   -22";
+        if (Mark(c, "Twin", tile)) return "Twin seam   |   Interact for 3 Iridium Ore   |   -22 stability";
         if (!Locate(c, tile, out var o, out int i)) return "";
         string Preview(Impact after)
         {
             var before = Predict(c, o, -1, false);
-            return $"Core cost {before.Cost} -> {after.Cost}" + (after.Bonus > before.Bonus ? "   +1 loot" : "");
+            return $"Stability lost on core break: {before.Cost} -> {after.Cost}" + (after.Bonus > before.Bonus ? "   +1 loot" : "");
         }
         if (Installed(c, tile) is { } kit)
         {
@@ -150,7 +150,7 @@ internal sealed partial class UpperFaults
         if (!seen && i >= 0 && Has(c, Condition.Hollow))
         {
             int potential = hit.Cost + (Mark(c, "Void", tile) ? 0 : 8);
-            return info + "   |   Hidden stress   |   Survey at Lv 12" + (potential >= Stability(c) ? "   |   COLLAPSE RISK" : "");
+            return info + "   |   Unknown stability loss   |   Survey at Lv 12" + (potential >= Stability(c) ? "   |   COLLAPSE RISK" : "");
         }
         string extra = hit.Chance == 0 ? "" : level >= 17 && seen ?
             IntAt(c, "Roll", i < 0 ? o : tile) < hit.Chance ? "   |   Rich strike" : "   |   No pressure drop" : $"   |   {hit.Chance}% extra";

@@ -4,7 +4,7 @@ Fault Lines is a Stardew Valley SMAPI mod for [Valley Skills](https://github.com
 
 Fault Lines removes Transmute (Fe) and Transmute (Au) from crafting and Mining unlocks while installed. Smelting and existing metal bars are unchanged. The mod leaves saved recipe counts intact.
 
-Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Levels 11 and 12 unlock the Upper Faults and crystal bracing. Levels 13–20 have no additional rewards yet.
+Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Mining 11 opens the Upper Faults. Later levels unlock surveying, copper links, pressure mining and stronger supports.
 
 ## Jeweler's Bench
 
@@ -76,7 +76,7 @@ Strike the glowing crack on the north wall of floor 120, right of the ladder, wi
 
 ### Your first expedition
 
-Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take 10 Wood once. Hold it and interact with an amber-marked outer rock. The preview compares core costs before and after placement. No materials are spent until you interact.
+Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take 10 Wood once. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
 Select **Skills > Mining > Notes** to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 
@@ -93,15 +93,23 @@ Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam i
 
 ### Choosing a route
 
-Breaking one core opens both down ladders. Approach each to see which deposit is guaranteed in the next chamber. The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
+Each chamber has three deposits and two locked ladders leading down. The **core** is the large glowing rock in the middle of a deposit. Clear a side and mine that core until it breaks. This unlocks both ladders.
+
+Each ladder leads to a different chamber. Its label tells you one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
+
+ The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
 
 There is no fixed final depth. Each branch generates on first visit using one of five native layouts. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
 
 ### Reinforcement and risk
 
-Each chamber starts at 100 stability. Ordinary hand mining costs 5 per rim rock and 18 per core before modifiers. Blasts start at 12 and 30, shatter gems and reduce the core payout to 4 Stone with no core XP. Aim at a rock to see its hand-mining forecast. Stability falls when a rock breaks, not with every pickaxe swing.
+Each chamber starts at **100 stability**. The meter drops only when a rock breaks. With a pickaxe, an ordinary outer rock takes 5 stability and a standard core takes 18. Aim at the rock to see the expected change. At zero, the chamber collapses and closes for the day.
 
-Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
+For example, at **50 stability**, breaking a standard core leaves 32. A timber prop saves 6, leaving 38. Placing it on an amber-marked rock saves another 2, so the core takes only 10 and leaves 40. Installing the prop uses 10 Wood. The stability loss happens when the core breaks.
+
+Blasts start at 12 stability per outer rock and 30 per core. They shatter gems and reduce the core payout to 4 Stone with no core XP.
+
+Extra stress means extra stability lost on a break. Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
 
 Hold the material and interact with a rim rock. Each deposit takes two supports at once. Interact with an axe or empty hand to dismantle one. You lose the materials, the socket and any copper link. All supports cover the core. Distance along the rim counts neighboring rocks in either direction.
 

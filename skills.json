@@ -25,7 +25,7 @@
       "12": {
         "Name": "Prospecting",
         "Icon": "(T)Pickaxe",
-        "Description": "Interact with a pickaxe to reveal hidden stress and mineral pockets for 5 energy."
+        "Description": "Interact with a pickaxe to reveal stability risks and mineral pockets for 5 energy."
       },
       "13": {
         "Name": "Copper links",
@@ -59,7 +59,7 @@
       "18": {
         "Name": "Gold resonator",
         "Icon": "(O)336",
-        "Description": "Place a Gold Bar for extra yield at the cost of 4 more stress per covered break."
+        "Description": "Place a Gold Bar for extra yield at the cost of 4 more stability per covered break."
       },
       "19": {
         "Name": "Iridium pillar",

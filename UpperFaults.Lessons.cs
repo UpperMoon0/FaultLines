@@ -14,13 +14,13 @@ internal sealed partial class UpperFaults
     private record TaskStep(int Level, string Id, string Name, string Story, string Objective, int Reward);
     private static readonly TaskStep[] Tasks = {
         new(11,"Open","A strange discovery","Clint saw a golden crack on the north wall of mine floor 120. Strike it with a pickaxe and interact with the opening.","Enter the Upper Faults.",0),
-        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Clear one edge and mine the seam by hand to open two routes.","Extract a mineral core by hand.",150),
+        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Clear one edge and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
         new(11,"Brace","A helping hand","Clint suggests holding 10 Wood and interacting with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
         new(12,"Survey","Beneath the surface","Interact with a deposit while holding your pickaxe. Blue glints mark hidden pockets.","Survey a deposit.",100),
         new(13,"Link","Holding it together","Mount two supports on one deposit. Hold a Copper Bar and interact with either support.","Link two supports.",150),
         new(14,"Pressure","Under pressure","Marlon recommends waiting until stability is 50 or less. Leave enough stability to survive the extraction.","Mine a core at low stability and survive the break.",250),
         new(16,"Fuse","A crystal's sacrifice","Place a Topaz on a rim rock. A heavy impact on this deposit can consume it.","Absorb an impact with a Topaz fuse.",200),
-        new(18,"Gold","Golden opportunity","Place a Gold Bar on an outer rock. Mine the core for a bonus at the cost of more stress.","Mine a core with a gold resonator.",300),
+        new(18,"Gold","Golden opportunity","Place a Gold Bar on an outer rock. Mine the core for a bonus at the cost of 4 extra stability.","Mine a core with a gold resonator.",300),
         new(19,"Pillar","Built to last","An Iridium Bar shores up all eight sides. Interact with a rim rock while holding one.","Install an iridium pillar.",400)
     };
     private static readonly Dictionary<string, string> Letters = new()
@@ -157,12 +157,12 @@ internal sealed partial class UpperFaults
         {
             0 when CoreAt(c, centers[0], out _) => "Mine the glowing seam. Stability falls only when a rock breaks.",
             1 when Installed(c, centers[1] + Rim[5]) != null && CoreAt(c, centers[1], out _) =>
-                $"Old timber prop. Core cost {BaseCore} -> {Predict(c, centers[1], -1, false).Cost}. Wood lies south.",
+                $"The prop cuts stability loss per core from {BaseCore} to {Predict(c, centers[1], -1, false).Cost}. Wood lies south.",
             2 when HasCrate(c) => "Take the wood from the crate beside this seam.",
             2 when !Done("Brace") => "Hold 10 Wood and interact with the amber bearing rock.",
             _ when !c.modData.ContainsKey(Unlocked) => "Head southwest to the first seam. Keep stability above zero.",
             _ when !Done("Brace") && HasCrate(c) => "Find the old prop northeast and spare wood southeast.",
-            _ => "Both exits are open. Explore or descend."
+            _ => "Both ladders are open. Check each for its deposit type."
         };
     }
     private static void DrawCrate(SpriteBatch b, GameLocation c)

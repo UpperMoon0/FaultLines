@@ -139,7 +139,7 @@ internal sealed partial class UpperFaults
     {
         if (side >= 0 && !from.modData.ContainsKey(Unlocked))
         {
-            Game1.showGlobalMessage("Break a core to open both passages.");
+            Game1.showGlobalMessage("Mine the glowing center of any deposit to unlock both ladders.");
             return;
         }
         if (Context.IsMainPlayer) WarpRoom(Resolve(from, side));

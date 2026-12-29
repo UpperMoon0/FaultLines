@@ -42,23 +42,23 @@ internal sealed partial class UpperFaults
         }
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
-            "On floor 120, strike the glowing north wall just right of the ladder. Interact to enter. Break one core to open both routes.", false,
-            "Find the bright seam inside the ring of rocks.",
-            "Clear one side and strike the exposed core.",
-            "Read the ladder label to choose your next deposit.");
+            "On floor 120, hit the glowing crack right of the ladder on the north wall. Interact to enter. Mine any core to unlock both ladders down.", false,
+            "The glowing rock in the middle is the core.",
+            "Clear one side, then mine the core until it breaks.",
+            "Each ladder guarantees a different deposit.");
         Add("stability", 11, "Stability", "(O)390", 1,
-            "The whole chamber shares 100 stability. At zero you lose the chamber for the day. Step clear of red crosses. Blasts destroy gems and core rewards.", true,
-            "The amber beam adds 10 to the usual cost of 5.",
+            "Each chamber starts at 100 stability. Breaking an outer rock usually costs 5 stability and a core costs 18. At zero the chamber closes for the day.", true,
+            "An amber rock takes 15 stability instead of 5.",
             "Breaking the beam cracks both neighboring rocks.",
             "Move outside the red crosses before the rocks fall.");
         foreach (var kit in Kits)
         {
             string text = kit.Kind switch
             {
-                Support.Wood => "Hold 10 Wood and interact with an outer rock. A prop protects the core and one neighbor each way for three breaks.",
+                Support.Wood => "Use 10 Wood on an outer rock. For three breaks, the prop saves 6 stability on the core and 4 on either neighboring rock.",
                 Support.Iron => "Hold an Iron Bar with 5 Slime. Protect two neighbors each way. Use an axe or empty hand to remove it. The materials and socket are lost.",
                 Support.Anchor => "Set a Topaz on a rim rock. It shatters to reduce the next impact of 12 or more on this deposit to 1.",
-                Support.Gold => "Place a Gold Bar to gain one extra item per covered hand extraction. The core and rocks within two steps cost 4 more.",
+                Support.Gold => "Place a Gold Bar to gain one extra item per covered hand extraction. Breaking the core or a rock within two steps takes 4 extra stability.",
                 _ => "Place an Iridium Bar for protection across the whole deposit. It locks the rock beneath it until dismantled."
             };
             int cost = kit.Kind switch
@@ -68,12 +68,14 @@ internal sealed partial class UpperFaults
                 _ => Reduced(BaseCore, StrengthOf(kit, true, false, true))
             };
             Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Material, (int)kit.Kind, text, false,
-                "Hold the material beside a beam on the rim.",
+                kit.Kind is Support.Wood or Support.Iron or Support.Pillar
+                    ? "Use an amber rock to save 2 more stability."
+                    : "Hold the material beside an outer rock.",
                 $"Interact to place the {kit.Name.ToLowerInvariant()} on the stone.",
-                $"Core cost with this support: {cost} instead of {BaseCore}.");
+                $"This core takes {cost} stability instead of {BaseCore}.");
         }
         Add("survey", 12, "Prospecting", "(T)Pickaxe", 2,
-            "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of stress.", false,
+            "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of extra stability loss.", false,
             "Inspect a rock with the pickaxe in hand.",
             "Look for blue on the left and a fissure on the right.",
             "Take the pocket and leave the cavity intact.");
@@ -81,8 +83,8 @@ internal sealed partial class UpperFaults
         Add("copper", 13, "Copper links", "(O)334", 3,
             "Use a Copper Bar on either of two supports. The cable protects the shorter arc and blocks fractures. Opposite anchors protect both paths.", false,
             "Place a timber prop on the left.",
-            $"Add the opposite brace. Core cost: {Reduced(BaseCore, pair)}.",
-            $"Link them with copper. Core cost: {Reduced(BaseCore, pair + WireSaving)}.");
+            $"With both braces, the core takes {Reduced(BaseCore, pair)} stability.",
+            $"With copper, the core takes {Reduced(BaseCore, pair + WireSaving)} stability.");
         Add("pressure", 14, "Pressure mining", "(O)749", 4,
             "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse may bury drops.", false,
             "75 stability: a chance at extra mineral loot.",
@@ -99,12 +101,12 @@ internal sealed partial class UpperFaults
             "Break a cheap rock beside the pillar.",
             "A lucky roll can uncover a Prismatic Shard.");
         string[] geo ={
-            "Adjacent uncovered minerals give one bonus item for 3 extra stress. Mining or covering the neighbor can change the price.",
-            "One rock per rim hides a cavity worth 8 extra stress. Survey it before taking risks.",
+            "Break ore beside another uncovered mineral to gain one bonus item and lose 3 extra stability.",
+            "One rock per rim hides a cavity that costs 8 extra stability. Survey it before taking risks.",
             "A support on a gemstone reaches one extra step around the rim. The gem stays locked until dismantled.",
-            "Count breaks, not swings. When the counter reaches 1 the next break costs 14 extra. Choose a cheap rock.",
+            "Count breaks, not swings. When the counter reaches 1 the next break takes 14 extra stability. Pick a low-risk rock.",
             "Every broken rim rock spreads cracks. Fractures travel through existing cracks. Supports and linked arcs block the spread.",
-            "Each other extracted core adds 3 stress to your next break here. Consider opening paths before collecting any cores.",
+            "Each core mined elsewhere in this chamber adds 3 to the stability lost per break here. Consider opening paths before collecting any cores.",
             "Blue pockets pay two extra items only if stability is already 25 or lower before the break."};
         string[][] events = {
             new[] { "Find two neighboring ore nodes.", "Cover one to interrupt the pair.", "Left uncovered, the pair pays extra on a break." },
@@ -112,7 +114,7 @@ internal sealed partial class UpperFaults
             new[] { "Bring iron and slime to a crystalline deposit.", "Set the brace on a gem for extra reach.", "The third neighbor is still within range." },
             new[] { "One break left. Avoid the amber beam.", "Take the cheaper rock on the right.", "Step clear as the tremor hits." },
             new[] { "Spot the existing crack on the left.", "Place a timber prop below the next break.", "The crack travels upward but stops at the prop." },
-            new[] { "Plan a route through the outer rocks.", "Open the right side before extracting other cores.", "One earlier core adds 3 stress to this extraction." },
+            new[] { "Plan a route through the outer rocks.", "Open the right side before extracting other cores.", "With one core gone, you lose 3 extra stability." },
             new[] { "Find the blue glint on the left.", "Brace nearby and wait for 25 stability or less.", "Break the pocket for two extra items." }
         };
         foreach (var effect in Enum.GetValues<Condition>())
@@ -121,16 +123,16 @@ internal sealed partial class UpperFaults
             "Mine above 75 stability for two bonus items. Consider taking this seam first.",
             "Keep bombs away from the surrounding rocks to earn one extra item.",
             "Every pair of intact gems adds one item. Open a path through an ordinary stone.",
-            "Expect a longer extraction and 8 extra stress. Three extra items await.",
-            "Budget 14 additional stress for the final blow. Gain two extra items.",
+            "This core takes more hits. When it breaks, you lose 8 extra stability and get three extra items.",
+            "Budget 14 more stability for the final blow. Gain two extra items.",
             "Wait until stability is 25 or lower for four extra items. A brace can help you survive.",
             "After mining the seam, interact with the exposed crystals for three Iridium Ore. This costs another 22 stability."};
         string[][] seams = {
             new[] { "Choose this seam while the chamber is fresh.", "Open one side and stay above 75 stability.", "Collect two extra items with the ore." },
             new[] { "Put the bomb away before clearing a path.", "Use the pickaxe on the outer rock.", "Hand mining preserves the extra gem." },
             new[] { "Count the six gems around the seam.", "Remove a plain stone to keep all three pairs.", "Three intact pairs earn three bonus items." },
-            new[] { "An iron brace helps offset the extra stress.", "This seam takes 30 damage to break.", "The longer extraction earns three extra items." },
-            new[] { "Place a pillar before tackling the seam.", "Allow for 14 extra stress on the last hit.", "Dodge the falling rocks before collecting loot." },
+            new[] { "An iron brace helps offset the extra stability loss.", "This seam takes 30 damage to break.", "The longer extraction earns three extra items." },
+            new[] { "Place a pillar before tackling the seam.", "Allow for 14 more stability on the last hit.", "Dodge the falling rocks before collecting loot." },
             new[] { "Wait for low stability before opening the seam.", "At 25 or less the center starts to sparkle.", "Break the glowing core for four extra items." },
             new[] { "Save enough stability for two extractions.", "Open the right side and break the first seam.", "Interact with the small crystals for 3 Iridium Ore." }
         };

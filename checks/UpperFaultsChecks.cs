@@ -143,7 +143,7 @@ internal sealed class UpperFaultsChecks
                     Check(Stability() == 95 && f.Items[0].Stack == 2, "incomplete payment");
                     f.Items[1].Stack = 10;
                     string preview = (string)Call("Inspect", cave, socket)!;
-                    Check(preview.Contains("18 -> 12") && f.Items[1].Stack == 10 && Stability() == 95, "read-only placement preview " + preview);
+                    Check(preview.Contains("Stability lost on core break: 18 -> 12") && f.Items[1].Stack == 10 && Stability() == 95, "read-only placement preview " + preview);
                     string s = Brace();
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron " + s);

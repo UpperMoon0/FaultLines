@@ -161,7 +161,7 @@ Pristine cores give two bonus items above 75 stability. Delicate cores give one 
 
 Bonus items depend on the deposit, in order Gold Ore, Amethyst, Coal and Omni Geodes. At Mining 14 the pressure drop chance rises to 15%, 35%, 65% and 100% at 75, 50, 25 and 10 stability respectively. At the lowest tier a surviving strike has a 7% chance of a Prismatic Shard. A collapse can bury loose drops before you collect them.
 
-Watch for red crosses and move off the marked tiles before rocks fall. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals that chamber until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
+When you hear a rumble, look for falling grit and darkening shadows. Move clear of the center tile and its four direct neighbors before the rocks land. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals that chamber until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
 
 ## Installation
 

@@ -50,7 +50,7 @@ internal sealed partial class UpperFaults
             "The cave collapses at zero stability. You start with 100. Breaking a rock usually removes 5 points. Breaking a core removes 18.", true,
             "The gold stripe warns you this rock costs 15.",
             "Break it and both nearby rocks crack.",
-            "Move outside the red crosses before the rocks fall.");
+            "Step clear of the shadows and falling grit.");
         foreach (var kit in Kits)
         {
             int RegularLoss(bool amber) => Reduced(BaseCore, StrengthOf(kit, amber, false, true));

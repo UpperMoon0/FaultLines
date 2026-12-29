@@ -22,37 +22,28 @@ internal sealed partial class UpperFaults
         // Leave the playable cave available with earlier Valley Skills installations.
         notes = helper.ModRegistry.GetApi<IFieldNotes>("NsTut.ValleySkills");
         if (notes == null) return;
-        string overlay = helper.ModContent.GetInternalAssetName("assets/supports.png").BaseName;
-        string core = helper.ModContent.GetInternalAssetName("assets/deposit-cores.png").BaseName;
-        object Item(string id, int x, int y) => new { Item = id, X = x, Y = y, Motion = x is 1 or 6 ? "bob" : null };
-        object MarkAt(int cell, int x, int y) => new { Texture = overlay, Cell = cell, X = x, Y = y, Motion = cell switch { 5 => "wire", 9 => "swing", 8 or 12 or 13 or 15 => "pulse", _ => null } };
-        object Frame(string caption, params object[] extra) => Scene(caption, null, null, extra);
-        object Compare(string caption, int from, int to, params object[] extra) => Scene(caption, "-" + from, "-" + to, extra);
-        object Scene(string caption, string? before, string? after, object[] extra) => new
-        {
-            Before = before,
-            After = after,
-            Caption = caption,
-            Sprites = new object[]{
-                new{Texture=core,Cell=0,Pixels=32,X=3,Y=2,Size=2},
-                Item("(O)290",3,1),Item("(O)764",4,1),Item("(O)668",2,2),Item("(O)670",2,3),
-                Item("(O)765",5,2),Item("(O)764",5,3),Item("(O)668",3,4),Item("(O)290",4,4)
-            }.Concat(extra).ToArray()
-        };
         var entries = new List<(int Level, object Note)>();
-        void Add(string id, int level, string title, string icon, string text, bool hidden, params object[] frames) =>
+        void Add(string id, int level, string title, string icon, string text, bool hidden, params string[] captions)
+        {
+            var frames = captions.Select((caption, index) => new
+            {
+                Caption = caption,
+                Scene = helper.ModContent.GetInternalAssetName($"assets/notes/{id}-{index}.png").BaseName,
+                Sprites = Array.Empty<object>()
+            }).ToArray();
             entries.Add((level, new { Id = id, Title = title, Icon = icon, Text = text, Level = level, Hidden = hidden, Frames = frames }));
+        }
 
         Add("entry", 11, "Clint's sketch", "(T)Pickaxe",
             "On floor 120, strike the glowing north wall just right of the ladder. Interact to enter. Break one core to open both routes.", false,
-            Frame("Clear one edge of the deposit.", MarkAt(13, 3, 1), MarkAt(9, 3, 0)),
-            Frame("Swing at any part of the glowing seam.", MarkAt(9, 3, 2), MarkAt(15, 4, 2)),
-            Frame("Inspect both ladders before choosing a route.", MarkAt(15, 0, 2), MarkAt(15, 7, 2)));
+            "Find the bright seam inside the ring of rocks.",
+            "Clear one side and strike the exposed core.",
+            "Read the ladder label to choose your next deposit.");
         Add("stability", 11, "Stability", "(O)390",
             "The whole chamber shares 100 stability. At zero you lose the chamber for the day. Step clear of red crosses. Blasts destroy gems and core rewards.", true,
-            Frame("A normal outer rock costs 5.", MarkAt(13, 3, 1)),
-            Frame("An amber beam carries 10 extra stress.", MarkAt(6, 3, 1)),
-            Frame("Break it and its neighbors crack.", MarkAt(7, 2, 2), MarkAt(7, 4, 1)));
+            "The amber beam adds 10 to the usual cost of 5.",
+            "Breaking the beam cracks both neighboring rocks.",
+            "Move outside the red crosses before the rocks fall.");
         foreach (var kit in Kits)
         {
             string text = kit.Kind switch
@@ -70,33 +61,36 @@ internal sealed partial class UpperFaults
                 _ => Reduced(BaseCore, StrengthOf(kit, true, false, true))
             };
             Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Material, text, false,
-                Frame("Target an amber beam. This rock will be locked.", MarkAt(6, 3, 1), Item(kit.Material, 1, 1)),
-                Frame("Interact to install. Two supports fit per deposit.", MarkAt((int)kit.Kind, 3, 1), MarkAt(13, 4, 1), MarkAt(13, 2, 2)),
-                Compare("Stability lost when the core breaks.", BaseCore, cost, MarkAt((int)kit.Kind, 3, 1), MarkAt(9, 3, 2), MarkAt(15, 4, 2)));
+                "Hold the material beside a beam on the rim.",
+                $"Interact to place the {kit.Name.ToLowerInvariant()} on the stone.",
+                $"Core cost with this support: {cost} instead of {BaseCore}.");
         }
         Add("survey", 12, "Prospecting", "(T)Pickaxe",
             "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of stress.", false,
-            Frame("Interact without swinging.", MarkAt(9, 3, 1)),
-            Frame("Inspect the blue glint.", MarkAt(8, 2, 2), MarkAt(7, 5, 2)));
-        var a = MarkAt(0, 3, 1); var b = MarkAt(1, 5, 2);
+            "Inspect a rock with the pickaxe in hand.",
+            "Look for blue on the left and a fissure on the right.",
+            "Take the pocket and leave the cavity intact.");
         int pair = StrengthOf(Kits[0], false, false, true) + StrengthOf(Kits[1], false, false, true);
         Add("copper", 13, "Copper links", "(O)334",
             "Use a Copper Bar on either of two supports. The cable protects the shorter arc and blocks fractures. Opposite anchors protect both paths.", false,
-            Frame($"Two ordinary supports. Core cost {Reduced(BaseCore, pair)}.", a, b),
-            Frame("Use copper on either anchor.", a, b, Item("(O)334", 3, 0), MarkAt(13, 4, 1)),
-            Compare("Core cost with the link. Removing either prop cuts it.", Reduced(BaseCore, pair), Reduced(BaseCore, pair + WireSaving), a, b, MarkAt(5, 3, 1), MarkAt(5, 4, 1), MarkAt(5, 5, 2)));
+            "Place a timber prop on the left.",
+            $"Add the opposite brace. Core cost: {Reduced(BaseCore, pair)}.",
+            $"Link them with copper. Core cost: {Reduced(BaseCore, pair + WireSaving)}.");
         Add("pressure", 14, "Pressure mining", "(O)749",
             "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse may bury drops.", false,
-            Frame("At 75 or less, bonus drops become possible.", MarkAt(9, 3, 1)),
-            Frame("At 50 or less, look for geodes.", Item("(O)749", 6, 2)),
-            Frame("At 25 or less, look for iridium.", Item("(O)386", 6, 2), MarkAt(11, 3, 1)));
+            "75 stability: a chance at extra mineral loot.",
+            "50 stability: a chance at an Omni Geode.",
+            "25 stability: a chance at Iridium Ore.");
         Add("deep", 17, "Deep survey", "(T)GoldPickaxe",
             "A survey now costs 2 energy. Aim with your pickaxe after surveying to see the pressure roll and where a chain fracture will reach.", false,
-            Frame("A crack can travel through a weakened stone.", MarkAt(6, 3, 1), MarkAt(7, 4, 1)),
-            Frame("Look for amber corners before swinging.", MarkAt(7, 4, 1), MarkAt(12, 5, 2)));
+            "The left beam sits beside a cracked rock.",
+            "Brace the lower neighbor to stop one path.",
+            "Follow the cracks up and around the corner.");
         Add("shard", 14, "Under strain", "(O)74",
-            "Below 11 stability even a small break can expose a shard. The chamber must survive that break.", true,
-            Frame("Check the cost first.", MarkAt(11, 3, 1)), Frame("A rare find!", Item("(O)74", 6, 2)));
+            "At 10 or less stability even a small break can expose a shard. The chamber must survive that break.", true,
+            "At 10 stability, keep the core intact.",
+            "Break a cheap rock beside the pillar.",
+            "A lucky roll can uncover a Prismatic Shard.");
         string[] geo ={
             "Adjacent uncovered minerals give one bonus item for 3 extra stress. Mining or covering the neighbor can change the price.",
             "One rock per rim hides a cavity worth 8 extra stress. Survey it before taking risks.",
@@ -105,14 +99,17 @@ internal sealed partial class UpperFaults
             "Every broken rim rock spreads cracks. Fractures travel through existing cracks. Supports and linked arcs block the spread.",
             "Each other extracted core adds 3 stress to your next break here. Consider opening paths before collecting any cores.",
             "Blue pockets pay two extra items only if stability is already 25 or lower before the break."};
+        string[][] events = {
+            new[] { "Find two neighboring ore nodes.", "Cover one to interrupt the pair.", "Left uncovered, the pair pays extra on a break." },
+            new[] { "A cavity looks like an ordinary rock.", "Survey to reveal the red fissure on the right.", "Lock the cavity under an iron brace." },
+            new[] { "Bring iron and slime to a crystalline deposit.", "Set the brace on a gem for extra reach.", "The third neighbor is still within range." },
+            new[] { "One break left. Avoid the amber beam.", "Take the cheaper rock on the right.", "Step clear as the tremor hits." },
+            new[] { "Spot the existing crack on the left.", "Place a timber prop below the next break.", "The crack travels upward but stops at the prop." },
+            new[] { "Plan a route through the outer rocks.", "Open the right side before extracting other cores.", "One earlier core adds 3 stress to this extraction." },
+            new[] { "Find the blue glint on the left.", "Brace nearby and wait for 25 stability or less.", "Break the pocket for two extra items." }
+        };
         foreach (var effect in Enum.GetValues<Condition>())
-        {
-            int i = (int)effect;
-            Add("geo." + effect, 11, Conditions[i], "(O)390", geo[i], true,
-                Frame("Check the chamber conditions.", MarkAt(9, 3, 1)),
-                Frame(new[] { "Check neighboring ore.", "Watch for hidden cavities.", "Use a gem as an anchor.", "Watch the tremor counter.", "Stop the crack with a brace.", "Plan which core to take last.", "Leave this pocket for later." }[i],
-                    MarkAt(new[] { 13, 7, 1, 11, 7, 11, 8 }[i], 4, 1), MarkAt(effect == Condition.Brittle ? 0 : 15, 5, 2)));
-        }
+            Add("geo." + effect, 11, Conditions[(int)effect], "(O)390", geo[(int)effect], true, events[(int)effect]);
         string[] properties ={
             "Mine above 75 stability for two bonus items. Consider taking this seam first.",
             "Keep bombs away from the surrounding rocks to earn one extra item.",
@@ -121,10 +118,17 @@ internal sealed partial class UpperFaults
             "Budget 14 additional stress for the final blow. Gain two extra items.",
             "Wait until stability is 25 or lower for four extra items. A brace can help you survive.",
             "After mining the seam, interact with the exposed crystals for three Iridium Ore. This costs another 22 stability."};
+        string[][] seams = {
+            new[] { "Choose this seam while the chamber is fresh.", "Open one side and stay above 75 stability.", "Collect two extra items with the ore." },
+            new[] { "Put the bomb away before clearing a path.", "Use the pickaxe on the outer rock.", "Hand mining preserves the extra gem." },
+            new[] { "Count the six gems around the seam.", "Remove a plain stone to keep all three pairs.", "Three intact pairs earn three bonus items." },
+            new[] { "An iron brace helps offset the extra stress.", "This seam takes 30 damage to break.", "The longer extraction earns three extra items." },
+            new[] { "Place a pillar before tackling the seam.", "Allow for 14 extra stress on the last hit.", "Dodge the falling rocks before collecting loot." },
+            new[] { "Wait for low stability before opening the seam.", "At 25 or less the center starts to sparkle.", "Break the glowing core for four extra items." },
+            new[] { "Save enough stability for two extractions.", "Open the right side and break the first seam.", "Interact with the small crystals for 3 Iridium Ore." }
+        };
         foreach (var trait in Enum.GetValues<Trait>())
-            Add("core." + trait, 11, trait + " core", "(O)80", properties[(int)trait], true,
-                Frame("Approach the seam to read its property.", MarkAt(9, 3, 2)),
-                Frame("Check the forecast before the final blow.", MarkAt(trait == Trait.Twin ? 10 : 15, 3, 2)));
+            Add("core." + trait, 11, trait + " core", "(O)80", properties[(int)trait], true, seams[(int)trait]);
         notes.RegisterFieldNotes("Mining", JsonSerializer.Serialize(entries.OrderBy(e => e.Level).Select(e => e.Note)));
     }
 }

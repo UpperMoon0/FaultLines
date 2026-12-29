@@ -78,7 +78,7 @@ Strike the glowing crack on the north wall of floor 120, right of the ladder, wi
 
 Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take 10 Wood once. Hold it and interact with an amber-marked outer rock. The preview compares core costs before and after placement. No materials are spent until you interact.
 
-Select **Skills > Mining > Notes** to replay illustrated examples. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
+Select **Skills > Mining > Notes** to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 

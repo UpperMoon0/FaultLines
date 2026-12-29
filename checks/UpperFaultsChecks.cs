@@ -200,6 +200,24 @@ internal sealed class UpperFaultsChecks
                     var pages = (Array)page.GetType().GetField("pages", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page)!;
                     var titles = pages.Cast<object>().Select(n => (string)n.GetType().GetProperty("Id")!.GetValue(n)!).ToArray();
                     Check(titles.Contains("copper") && titles.Contains("stability") && !titles.Contains("pressure") && !titles.Contains("shard"), "field visibility");
+                    const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+                    var framework = page.GetType().GetField("mod", instance)!.GetValue(page)!;
+                    var catalog = (System.Collections.IDictionary)framework.GetType().GetField("Notes", instance)!.GetValue(framework)!;
+                    var miningNotes = (Array)catalog["Mining"]!;
+                    Check(miningNotes.Length == 26, "complete mining journal");
+                    var scenePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var note in miningNotes)
+                    {
+                        var steps = (Array)note.GetType().GetProperty("Frames")!.GetValue(note)!;
+                        Check(steps.Length == 3, "three scene sequence");
+                        foreach (var shot in steps)
+                        {
+                            var scenePath = (string)shot.GetType().GetProperty("Scene")!.GetValue(shot)!;
+                            Check(!string.IsNullOrEmpty(scenePath) && scenePaths.Add(scenePath), "distinct scene " + scenePath);
+                            var photo = Game1.content.Load<Microsoft.Xna.Framework.Graphics.Texture2D>(scenePath);
+                            Check(photo.Width * 9 == photo.Height * 20, "scene dimensions " + scenePath);
+                        }
+                    }
                     page.receiveKeyPress(Keys.Right);
                     page.receiveKeyPress(Keys.Right);
                     return;

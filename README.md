@@ -8,7 +8,7 @@ Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Ea
 
 ## Jeweler's Bench
 
-Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the seven original designs uses one bar and one gem and takes 2 hours 40 minutes to 14 hours of machine time. More valuable pieces take longer to finish. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the 13 decorative designs uses one bar and one other material. Processing takes 1 hour 50 minutes to 14 hours of in-game time. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
 Choose All, Decorative or Equipment. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
 
@@ -37,15 +37,25 @@ For example, set a bench to Topaz Cuff and connect a chest containing copper bar
 
 The shipping bin counts decorative jewelry and the seven bench ring designs under **Mining** on the nightly report. Decorative pieces show **Jewelry** in your inventory. Wearable rings keep their equipment type. Prices below use standard margins before profession bonuses.
 
-| Mining | Jewelry | Bar | Gem | Minutes | Materials | Sale | Added value |
+| Mining | Jewelry | Bar | Material | Minutes | Materials | Sale | Added value |
 |---:|---|---|---|---:|---:|---:|---:|
 | 4 | Topaz Cuff | Copper | Topaz | 160 | 140g | 225g | 85g |
+| 4 | Quartz Studs | Copper | Quartz | 110 | 85g | 140g | 55g |
+| 4 | Earth Crystal Signet | Copper | Earth Crystal | 140 | 110g | 180g | 70g |
 | 5 | Amethyst Pendant | Copper | Amethyst | 180 | 160g | 260g | 100g |
+| 5 | Mirror Hairpin | Iron | Refined Quartz | 190 | 170g | 275g | 105g |
 | 6 | Aquamarine Brooch | Iron | Aquamarine | 240 | 300g | 480g | 180g |
+| 6 | Frostfall Earring | Iron | Frozen Tear | 210 | 195g | 315g | 120g |
 | 7 | Jade Bangle | Iron | Jade | 260 | 320g | 520g | 200g |
+| 7 | Carved Bone Comb | Iron | Bone Fragment | 120 | 132g | 210g | 78g |
 | 8 | Ruby Pendant | Gold | Ruby | 320 | 500g | 800g | 300g |
+| 8 | Ember Torc | Gold | Fire Quartz | 270 | 350g | 560g | 210g |
 | 9 | Emerald Brooch | Gold | Emerald | 320 | 500g | 800g | 300g |
 | 10 | Diamond Diadem | Iridium | Diamond | 840 | 1,750g | 2,800g | 1,050g |
+
+**Choosing a design.** Quartz Studs and the Earth Crystal Signet each add 30g per bench-hour. Use the studs for a faster pickup or the signet to earn more per copper bar. With spare iron, a Carved Bone Comb adds 39g per bench-hour, while a Frostfall Earring earns more per bar. Treat the 300g of materials used to build the bench as a one-time cost.
+
+**Starting from ore.** The table assumes you already have the bar. For example, five Gold Ore, one Coal and one Fire Quartz are worth 240g together. Smelting the gold adds 110g and making an Ember Torc adds another 210g. With one regular furnace, the first piece takes 300 + 270 = 570 minutes. Smelt the next bar while the bench runs to finish another torc every 300 minutes with immediate reloading.
 
 Machine timers advance during sleep. A bench loaded at 10 p.m. gets 640 processing minutes by morning. That finishes every design except the Diamond Diadem, which has 200 minutes left at 6 a.m. Load a Diadem by 6:40 p.m. for a morning pickup.
 

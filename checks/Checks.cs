@@ -80,7 +80,9 @@ public sealed class Checks : Mod
                         obj.TileLocation=tile;obj.Location=Game1.currentLocation;
                         return obj;
                     }
-                    bool Act(string method,StardewValley.Object obj,int i)=>(bool)def.GetMethod(method)!.Invoke(null,new object?[]{obj,i<0?null:recipes.GetValue(i)})!;
+                    var designs=recipes.Cast<object>().ToDictionary(r=>(string)r.GetType().GetProperty("Key")!.GetValue(r)!);
+                    bool Act(string method,StardewValley.Object obj,string? key)=>
+                        (bool)def.GetMethod(method)!.Invoke(null,new object?[]{obj,key==null?null:designs[key]})!;
                     var b=Bench();
                     var access=def.Assembly.GetType("FaultLines.BenchAccess")!;
                     void Interact(StardewValley.Object obj)=>access.GetMethod("Interact",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{obj});
@@ -89,11 +91,11 @@ public sealed class Checks : Mod
                     chest.addItem(ItemRegistry.Create("(O)334",3));
                     chest.addItem(ItemRegistry.Create("(O)66",3));
                     f.miningLevel.Value=4;
-                    Check(!Act("Pin",b,1),"locked");
+                    Check(!Act("Pin",b,"AmethystPendant"),"locked");
                     foreach(bool controller in new[]{false,true})
                     {
                         f.miningLevel.Value=10;
-                        Check(Act("Pin",b,6),"pin diadem");
+                        Check(Act("Pin",b,"DiamondDiadem"),"pin diadem");
                         f.miningLevel.Value=1;
                         f.Items[0]=ItemRegistry.Create("(O)337");
                         f.Items[1]=ItemRegistry.Create("(O)72");
@@ -108,7 +110,7 @@ public sealed class Checks : Mod
                         if(controller) editor.receiveGamePadButton(Microsoft.Xna.Framework.Input.Buttons.Y);
                         else editor.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Space);
                         Check(!Reserved(b) && def.GetMethod("Fixed")!.Invoke(null,new object[]{b})==null,"clear locked pin");
-                        Check(!Act("Pin",b,6),"locked re-pin refused");
+                        Check(!Act("Pin",b,"DiamondDiadem"),"locked re-pin refused");
                     }
                     f.miningLevel.Value=4;
                     Check(!Move(chest,b),"manual auto loaded");
@@ -125,7 +127,7 @@ public sealed class Checks : Mod
                     Check(!Reserved(b),"close releases bench");
                     Check(Move(chest,b) && b.heldObject.Value?.ItemId==prefix+"TopazCuff" && b.MinutesUntilReady==160,"pipe");
                     Check(chest.Items[0].Stack==2 && chest.Items[1].Stack==3 && chest.Items[2].Stack==1,"pipe debit");
-                    Check(!Act("Pin",b,-1),"busy pinned");
+                    Check(!Act("Pin",b,null),"busy pinned");
                     b.MinutesUntilReady=0;b.readyForHarvest.Value=true;
                     var storage=new StardewValley.Objects.Chest(true);
                     // Simulate a granted farmhand pickup before the client has replied.
@@ -168,37 +170,67 @@ public sealed class Checks : Mod
                     Check(b.checkForAction(f,false) && !b.readyForHarvest.Value && b.heldObject.Value==null &&
                         f.Items.Single(item=>item!=null).ItemId==prefix+"TopazCuff" && !Reserve(),"native pickup uses grant once");
                     for(int i=0;i<f.Items.Count;i++) f.Items[i]=null;
-                    Check(Act("Pin",b,-1)&&!Move(chest,b),"clear");
+                    Check(Act("Pin",b,null)&&!Move(chest,b),"clear");
                     f.miningLevel.Value=10;
                     var independent=Bench();
-                    Check(Act("Pin",independent,1) && Act("Pin",independent,-1),"second bench");
-                    Check(Act("Pin",independent,1),"pin pendant");
+                    Check(Act("Pin",independent,"AmethystPendant") && Act("Pin",independent,null),"second bench");
+                    Check(Act("Pin",independent,"AmethystPendant"),"pin pendant");
                     f.Items[0]=ItemRegistry.Create("(O)334",3);
-                    Check(!Act("CraftOnce",independent,0) && f.Items[0].Stack==3,"missing gem");
+                    Check(!Act("CraftOnce",independent,"TopazCuff") && f.Items[0].Stack==3,"missing gem");
                     f.Items[0]=null;
                     var report=(ShippingMenu)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(ShippingMenu));
                     int Group(Item item)=>report.getCategoryIndexForObject(item);
                     Check(Group(ItemRegistry.Create("(O)766"))==ShippingMenu.other_category &&
                         Group(ItemRegistry.Create("(O)517"))==ShippingMenu.other_category,"unrelated shipping groups");
-                    int[] durations={160,180,240,260,320,320,840};
-                    for(int i=0;i<7;i++){
+                    var cases=new[]{
+                        ("TopazCuff",4,"(O)334","(O)68",160,225),
+                        ("QuartzStuds",4,"(O)334","(O)80",110,140),
+                        ("EarthCrystalSignet",4,"(O)334","(O)86",140,180),
+                        ("AmethystPendant",5,"(O)334","(O)66",180,260),
+                        ("MirrorHairpin",5,"(O)335","(O)338",190,275),
+                        ("AquamarineBrooch",6,"(O)335","(O)62",240,480),
+                        ("FrostfallEarring",6,"(O)335","(O)84",210,315),
+                        ("JadeBangle",7,"(O)335","(O)70",260,520),
+                        ("CarvedBoneComb",7,"(O)335","(O)881",120,210),
+                        ("RubyPendant",8,"(O)336","(O)64",320,800),
+                        ("EmberTorc",8,"(O)336","(O)82",270,560),
+                        ("EmeraldBrooch",9,"(O)336","(O)60",320,800),
+                        ("DiamondDiadem",10,"(O)337","(O)72",840,2800),
+                    };
+                    Check(designs.Count==cases.Length,"complete bench catalog");
+                    foreach(var (key,level,bar,material,minutes,price) in cases){
                         var obj=Bench();
-                        Check(Act("Pin",obj,(i+1)%7),"pin other");
-                        var r=recipes.GetValue(i)!;
-                        var ins=(Dictionary<string,int>)r.GetType().GetProperty("Inputs")!.GetValue(r)!;
-                        var output=(string)r.GetType().GetProperty("OutputId")!.GetValue(r)!;
-                        int cost=0;
-                        foreach(var id in ins.Keys){var item=ItemRegistry.Create(id);cost+=item.sellToStorePrice();f.addItemToInventory(item);}
-                        Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==durations[i],"craft "+i);
+                        f.miningLevel.Value=level-1;
+                        f.Items[0]=ItemRegistry.Create(bar);
+                        f.Items[1]=ItemRegistry.Create(material);
+                        Check(!Act("Pin",obj,key) && !Act("CraftOnce",obj,key) &&
+                            f.Items[0]?.Stack==1 && f.Items[1]?.Stack==1,"locked "+key);
+                        f.miningLevel.Value=level;
+                        var automatic=Bench();
+                        var supply=new StardewValley.Objects.Chest(true);
+                        supply.addItem(ItemRegistry.Create(bar));
+                        Check(Act("Pin",automatic,key) && !Move(supply,automatic) && supply.Items[0]?.Stack==1,"pipe waits "+key);
+                        supply.addItem(ItemRegistry.Create(material));
+                        Check(Move(supply,automatic) && automatic.heldObject.Value?.ItemId==prefix+key &&
+                            automatic.MinutesUntilReady==minutes && !supply.Items.Any(it=>it!=null),"pipe batch "+key);
+                        obj=Bench();
+                        Check(Act("Pin",obj,key) && obj.GetMachineData().AdditionalConsumedItems.Single().ItemId==material,"pin "+key);
+                        f.Items[1]=null;
+                        Check(!Act("CraftOnce",obj,key) && f.Items[0]?.Stack==1,"missing secondary "+key);
+                        f.Items[1]=ItemRegistry.Create(material);
+                        var cost=f.Items[0].sellToStorePrice()+f.Items[1].sellToStorePrice();
+                        Check(Act("Pin",obj,key=="TopazCuff"?"QuartzStuds":"TopazCuff"),"pin other");
+                        var output=prefix+key;
+                        Check(Act("CraftOnce",obj,key)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==minutes,"craft "+key);
                         var piece=obj.heldObject.Value;
                         Check(piece.Category!=-28 && piece.getCategoryName()=="Jewelry" &&
-                            Group(piece)==ShippingMenu.mining_category,"jewelry group "+i);
+                            Group(piece)==ShippingMenu.mining_category,"jewelry group "+key);
                         var legacy=ItemRegistry.Create("(O)"+output);
                         legacy.Category=-28;
-                        Check(legacy.getCategoryName()=="Jewelry" && Group(legacy)==ShippingMenu.mining_category,"old jewelry "+i);
-                        Check(obj.heldObject.Value.canBeShipped() && obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
-                        Check(!f.Items.Any(v=>v!=null&&ins.ContainsKey(v.QualifiedItemId)),"paid "+i);
-                        Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed");
+                        Check(legacy.getCategoryName()=="Jewelry" && Group(legacy)==ShippingMenu.mining_category,"old jewelry "+key);
+                        Check(piece.canBeShipped() && piece.sellToStorePrice()==price && price>cost,"profit "+key);
+                        Check(f.Items[0]==null && f.Items[1]==null,"paid "+key);
+                        Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed "+key);
                     }
                     var diadem=Game1.currentLocation.objects[f.Tile+new Vector2(1,0)];
                     Check(Utility.CalculateMinutesUntilMorning(1840)==840,"diadem bedtime cutoff");
@@ -215,7 +247,7 @@ public sealed class Checks : Mod
                     Check(!AcceptsDust(),"idle fairy dust");
                     f.Items[0]=ItemRegistry.Create("(O)334");
                     f.Items[1]=ItemRegistry.Create("(O)68");
-                    Check(Act("CraftOnce",accelerated,0) && AcceptsDust(),"active fairy dust");
+                    Check(Act("CraftOnce",accelerated,"TopazCuff") && AcceptsDust(),"active fairy dust");
                     Check(accelerated.performObjectDropInAction(fairy,true,f) && accelerated.MinutesUntilReady==160,"dust probe");
                     Check(accelerated.performObjectDropInAction(fairy,false,f) && accelerated.MinutesUntilReady==10,"dust application");
                     accelerated.minutesElapsed(10);
@@ -310,7 +342,7 @@ public sealed class Checks : Mod
                         var original=new CraftingRecipe(key,false);
                         var workbench=Bench();
                         f.miningLevel.Value=4;
-                        Check(Act("Pin",workbench,0),"prior setting");
+                        Check(Act("Pin",workbench,"TopazCuff"),"prior setting");
                         f.miningLevel.Value=0;
                         bool Collect()=>(bool)rings.GetMethod("Collect",internalStatic)!.Invoke(null,new object[]{workbench})!;
                         bool Make()=>(bool)rings.GetMethod("Craft",internalStatic)!.Invoke(null,new[]{workbench,design})!;

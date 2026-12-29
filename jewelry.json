@@ -89,5 +89,83 @@
     "Price": 2800,
     "Sprite": 6,
     "Description": "Tiny iridium spires surround a brilliant diamond."
+  },
+  {
+    "Key": "QuartzStuds",
+    "Name": "Quartz Studs",
+    "Level": 4,
+    "Minutes": 110,
+    "Inputs": {
+      "(O)334": 1,
+      "(O)80": 1
+    },
+    "Price": 140,
+    "Sprite": 12,
+    "Description": "Twin quartz points sparkle in tiny copper settings."
+  },
+  {
+    "Key": "EarthCrystalSignet",
+    "Name": "Earth Crystal Signet",
+    "Level": 4,
+    "Minutes": 140,
+    "Inputs": {
+      "(O)334": 1,
+      "(O)86": 1
+    },
+    "Price": 180,
+    "Sprite": 13,
+    "Description": "A square earth crystal forms the seal of this copper keepsake."
+  },
+  {
+    "Key": "MirrorHairpin",
+    "Name": "Mirror Hairpin",
+    "Level": 5,
+    "Minutes": 190,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)338": 1
+    },
+    "Price": 275,
+    "Sprite": 14,
+    "Description": "A polished sliver of quartz shines between two iron prongs."
+  },
+  {
+    "Key": "FrostfallEarring",
+    "Name": "Frostfall Earring",
+    "Level": 6,
+    "Minutes": 210,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)84": 1
+    },
+    "Price": 315,
+    "Sprite": 15,
+    "Description": "A frozen tear hangs like an icicle from a slender iron hook."
+  },
+  {
+    "Key": "CarvedBoneComb",
+    "Name": "Carved Bone Comb",
+    "Level": 7,
+    "Minutes": 120,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)881": 1
+    },
+    "Price": 210,
+    "Sprite": 16,
+    "Description": "A row of carved bone teeth sits beneath a curved iron spine."
+  },
+  {
+    "Key": "EmberTorc",
+    "Name": "Ember Torc",
+    "Level": 8,
+    "Minutes": 270,
+    "Inputs": {
+      "(O)336": 1,
+      "(O)82": 1
+    },
+    "Price": 560,
+    "Sprite": 17,
+    "Description": "Fire quartz glows at the open ends of a twisted gold collar."
   }
 ]

@@ -31,6 +31,7 @@ public sealed class ModEntry : Mod
                 api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
             }
             var harmony=new Harmony(ModManifest.UniqueID);
+            JewelryCategories.Register(harmony);
             new UpperFaults(helper,api).Register(harmony);
             BenchAccess.Register(helper,ModManifest.UniqueID);
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performObjectDropInAction)),

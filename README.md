@@ -35,7 +35,7 @@ Processing time scales with ingredient value and resale price in ten-minute step
 
 For example, set a bench to Topaz Cuff and connect a chest containing copper bars, topaz and amethyst. It uses only copper and topaz. Without topaz both inputs stay in the chest. Set a second bench to Amethyst Pendant to produce both designs. The Ore Grinder still accepts any supported ore directly.
 
-Sell jewelry through the shipping bin. Prices below use standard margins before profession bonuses.
+The shipping bin counts decorative jewelry and the seven bench ring designs under **Mining** on the nightly report. Decorative pieces show **Jewelry** in your inventory. Wearable rings keep their equipment type. Prices below use standard margins before profession bonuses.
 
 | Mining | Jewelry | Bar | Gem | Minutes | Materials | Sale | Added value |
 |---:|---|---|---|---:|---:|---:|---:|

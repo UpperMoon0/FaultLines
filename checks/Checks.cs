@@ -176,6 +176,10 @@ public sealed class Checks : Mod
                     f.Items[0]=ItemRegistry.Create("(O)334",3);
                     Check(!Act("CraftOnce",independent,0) && f.Items[0].Stack==3,"missing gem");
                     f.Items[0]=null;
+                    var report=(ShippingMenu)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(ShippingMenu));
+                    int Group(Item item)=>report.getCategoryIndexForObject(item);
+                    Check(Group(ItemRegistry.Create("(O)766"))==ShippingMenu.other_category &&
+                        Group(ItemRegistry.Create("(O)517"))==ShippingMenu.other_category,"unrelated shipping groups");
                     int[] durations={160,180,240,260,320,320,840};
                     for(int i=0;i<7;i++){
                         var obj=Bench();
@@ -186,6 +190,12 @@ public sealed class Checks : Mod
                         int cost=0;
                         foreach(var id in ins.Keys){var item=ItemRegistry.Create(id);cost+=item.sellToStorePrice();f.addItemToInventory(item);}
                         Check(Act("CraftOnce",obj,i)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==durations[i],"craft "+i);
+                        var piece=obj.heldObject.Value;
+                        Check(piece.Category!=-28 && piece.getCategoryName()=="Jewelry" &&
+                            Group(piece)==ShippingMenu.mining_category,"jewelry group "+i);
+                        var legacy=ItemRegistry.Create("(O)"+output);
+                        legacy.Category=-28;
+                        Check(legacy.getCategoryName()=="Jewelry" && Group(legacy)==ShippingMenu.mining_category,"old jewelry "+i);
                         Check(obj.heldObject.Value.canBeShipped() && obj.heldObject.Value.sellToStorePrice()>cost,"profit "+i);
                         Check(!f.Items.Any(v=>v!=null&&ins.ContainsKey(v.QualifiedItemId)),"paid "+i);
                         Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed");
@@ -235,6 +245,7 @@ public sealed class Checks : Mod
                         ("Iridium","386","337",60),("Radioactive","909","910",120)})
                     {
                         string dust=prefix+name+"Dust";
+                        Check(Group(ItemRegistry.Create("(O)"+dust))==ShippingMenu.mining_category,"dust group "+name);
                         Run(prefix+"OreGrinder",ore,3,1,dust,4,4,false);
                         Run(prefix+"OreGrinder",ore,4,0,dust,4,4,false);
                         Run(prefix+"OreGrinder",ore,4,1,dust,4,4,minutes:minutes);
@@ -342,6 +353,7 @@ public sealed class Checks : Mod
                         Check(workbench.heldObject.Value?.ItemId==prefix+"TopazCuff" && !hopper.Items.Any(i=>i!=null),"hopper resumes "+key);
                         Game1.currentLocation.objects.Remove(hopperTile);
                         var made=f.Items.Single(it=>it!=null);
+                        Check(Group(made)==ShippingMenu.mining_category,"ring group "+key);
                         Check(made.QualifiedItemId==original.createItem().QualifiedItemId && made.canBeShipped() && made.sellToStorePrice()>0,"shipping "+key);
                     }
                     Check(!ItemRegistry.Create("(O)517").canBeShipped(),"unrelated ring");

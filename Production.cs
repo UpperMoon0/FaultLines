@@ -40,7 +40,7 @@ internal static class Production
                 foreach (var d in Stations.Jeweler.Recipes)
                     objects[d.OutputId] = new ObjectData
                     {
-                        Name=Prefix+d.Key, DisplayName=d.Name, Type="Basic", Category=-28,
+                        Name=Prefix+d.Key, DisplayName=d.Name, Type="Basic", Category=JewelryCategories.Jewelry,
                         Description=d.Description+" Crafted for sale.", Price=d.Price,
                         Texture=ItemsTexture, SpriteIndex=d.Sprite, ExcludeFromRandomSale=true,
                         ExcludeFromShippingCollection=true

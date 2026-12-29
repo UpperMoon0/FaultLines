@@ -70,11 +70,13 @@ internal static class RingDesigns
         if(!__instance.cooking) __result.RemoveAll(key=>Designs.ContainsKey(key) && Supported(key,out _,out _));
     }
 
+    internal static bool IsBenchRing(Item item) =>
+        item is Ring ring && ring.GetType()==typeof(Ring) && Designs.ContainsValue(ring.QualifiedItemId);
+
     internal static void AllowShipping(Item __instance,ref bool __result)
     {
-        if (!__result && __instance is Ring ring && ring.GetType()==typeof(Ring) &&
-            Designs.ContainsValue(ring.QualifiedItemId) && ring.canBeTrashed() &&
-            ring.sellToStorePrice()>0)
+        if (!__result && IsBenchRing(__instance) && __instance.canBeTrashed() &&
+            __instance.sellToStorePrice()>0)
             __result=true;
     }
 

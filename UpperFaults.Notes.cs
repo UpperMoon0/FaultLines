@@ -44,8 +44,8 @@ internal sealed partial class UpperFaults
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
             "On floor 120, use your pickaxe on the glowing crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
             "The glowing rock in the middle is the core.",
-            "Break any one core to unlock both ladders.",
-            "Each ladder names a deposit in the next cave.");
+            "Break one core to lift both ladder gates.",
+            "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
             "The cave collapses at zero stability. You start with 100. Breaking a rock usually removes 5 points. Breaking a core removes 18.", true,
             "The gold stripe warns you this rock costs 15.",

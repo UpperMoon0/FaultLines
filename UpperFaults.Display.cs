@@ -173,7 +173,7 @@ internal sealed partial class UpperFaults
         var cave = Game1.currentLocation;
         var layout = LayoutOf(cave);
         sheet ??= helper.ModContent.Load<Texture2D>("assets/deposit-cores.png");
-        ladderSheet ??= helper.GameContent.Load<Texture2D>("Maps/Mines/mine");
+        ladderSheet ??= helper.ModContent.Load<Texture2D>("assets/ladders.png");
         foreach (var center in layout.Centers)
         {
             if (!CoreAt(cave, center, out _)) continue;
@@ -181,11 +181,13 @@ internal sealed partial class UpperFaults
             var source = new Rectangle(32 * (int)TypeAt(cave, center), 0, 32, 32);
             e.SpriteBatch.Draw(sheet, pos, source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
         }
-        foreach (var tile in layout.Exits)
-            e.SpriteBatch.Draw(ladderSheet, Game1.GlobalToLocal(Game1.viewport, tile * 64),
-                Game1.getSourceRectForStandardTileSheet(ladderSheet, 173, 16, 16),
-                cave.modData.ContainsKey(Unlocked) ? Color.White : Color.DimGray,
-                0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
+        bool open = cave.modData.ContainsKey(Unlocked);
+        for (int side = 0; side < layout.Exits.Length; side++)
+        {
+            var pos = Game1.GlobalToLocal(Game1.viewport, layout.Exits[side] * 64);
+            var source = new Rectangle(16 * (int)Destination(cave, side), open ? 0 : 16, 16, 16);
+            e.SpriteBatch.Draw(ladderSheet, pos, source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
+        }
     }
 
     private static void Label(SpriteBatch b, Vector2 tile, string text)

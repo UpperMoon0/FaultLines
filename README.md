@@ -107,9 +107,18 @@ Each chamber has three deposits and two locked ladders leading down. The **core*
 
 Each ladder leads to a different chamber. Its label tells you one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
 
- The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
+The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
 
-There is no fixed final depth. Each branch generates on first visit using one of five native layouts. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
+Each descent has a gate until you break a core. Look at the crown above the ladder or approach it to read the route name. The return ladder climbs the wall and stays open.
+
+| Route | Ladder | Terrain |
+|---|---|---|
+| Metallic | Riveted copper lintel | Iron-rich earth, copper seams and broad passages |
+| Crystalline | Blue crystal points | Violet stone, crystal clusters and faceted chambers |
+| Volcanic | Split basalt and embers | Scorched ground, glowing fissures and winding passages |
+| Ancient | Gold keystone | Weathered masonry, carved glyphs and right-angle halls |
+
+There is no fixed final depth. Each branch generates on first visit using one of five layouts shaped by its destination. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
 
 ### Reinforcement and risk
 

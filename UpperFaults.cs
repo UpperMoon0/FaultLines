@@ -31,6 +31,7 @@ internal sealed partial class UpperFaults
 
     internal void Register(Harmony harmony)
     {
+        helper.Events.Content.AssetRequested += LoadChamberMap;
         RegisterReinforcements();
         RegisterLessons();
         RegisterNotes();
@@ -40,7 +41,7 @@ internal sealed partial class UpperFaults
                 e.Edit(asset => asset.AsDictionary<string, LocationData>().Data[Id] = new LocationData
                 {
                     DisplayName = "Upper Faults",
-                    CreateOnLoad = new CreateLocationData { MapPath = "Maps/Mines/15" }
+                    CreateOnLoad = new CreateLocationData { MapPath = MapAsset(0, Mineral.Metallic) }
                 });
         };
         helper.GameContent.InvalidateCache("Data/Locations");
@@ -115,8 +116,7 @@ internal sealed partial class UpperFaults
         {
             var layout = LayoutOf(location);
             int side = Array.IndexOf(layout.Exits, tile);
-            if (tile == layout.Ladder || (layout.Map == 15 && tile == new Vector2(7, 8))
-                || (layout.Map == 5 && tile == new Vector2(10, 5)))
+            if (tile == layout.Ladder)
             {
                 helper.Input.Suppress(e.Button);
                 ReturnMenu(location);
@@ -159,6 +159,12 @@ internal sealed partial class UpperFaults
     private static void Prepare()
     {
         if (!Context.IsMainPlayer || Game1.getLocationFromName(Id) is not { } cave) return;
+        string root = MapAsset(0, Mineral.Metallic);
+        if (cave.mapPath.Value != root)
+        {
+            cave.mapPath.Value = root;
+            cave.reloadMap();
+        }
         string day = Game1.Date.TotalDays.ToString();
         if (cave.modData.TryGetValue(Key + "Day", out string old) && old == day) return;
         ClearExpedition(cave);

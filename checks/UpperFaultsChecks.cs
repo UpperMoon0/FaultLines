@@ -50,7 +50,7 @@ internal sealed class UpperFaultsChecks
                         Vector2[] Points(string key) => (Vector2[])layout.GetType().GetProperty(key)!.GetValue(layout)!;
                         var ladder = (Vector2)layout.GetType().GetProperty("Ladder")!.GetValue(layout)!;
                         var map = room.mapPath.Value;
-                        Check(room.Map.GetLayer("Buildings").Tiles[(int)ladder.X, (int)ladder.Y].TileIndex == 115, "ladder " + map);
+                        Check(room.Map.GetLayer("Buildings").Tiles[(int)ladder.X, (int)ladder.Y].TileIndex == 54, "ladder " + map);
                         var seen = new HashSet<Vector2>();
                         var queue = new Queue<Vector2>();
                         queue.Enqueue(ladder + Vector2.UnitY);
@@ -60,6 +60,11 @@ internal sealed class UpperFaultsChecks
                             foreach (var d in new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY }) queue.Enqueue(t + d);
                         }
                         Check(Points("Exits").All(seen.Contains), "routes " + map);
+                        Check(Points("Guards").All(seen.Contains), "guard spawns " + map);
+                        Check(!room.isTilePassable(ladder) && room.Map.GetLayer("Buildings").Tiles[(int)ladder.X, (int)ladder.Y - 1].TileIndex == 53, "return ladder " + map);
+                        Check(seen.All(t => t.X > 0 && t.Y > 0 && t.X < room.Map.Layers[0].LayerWidth - 1 &&
+                            t.Y < room.Map.Layers[0].LayerHeight - 1), "sealed boundary " + map);
+                        if (room == cave) Check(seen.Contains(new Vector2(29,28)), "supply crate access");
                         Check(room.objects.Count() == 36 && room.objects.Pairs.All(p => p.Value.IsBreakableStone() && room.isTilePassable(p.Key)), "stones " + map);
                         foreach (var node in room.objects.Pairs)
                             Check(room.Map.GetLayer("Front").Tiles[(int)node.Key.X, (int)node.Key.Y] == null, "obscured " + map + " " + node.Key);
@@ -81,12 +86,13 @@ internal sealed class UpperFaultsChecks
                     }
                     Validate(cave);
                     Check(Call("Resolve", cave, 0) == null, "premature passage");
-                    for (int i = 1; i <= 4; i++)
+                    for (int i = 0; i < 5; i++)
+                    foreach (var route in Enum.GetValues(type.GetNestedType("Mineral", BindingFlags.NonPublic)!))
                     {
-                        var layoutType = type.GetField("Layouts", BindingFlags.Static | BindingFlags.NonPublic)!;
-                        var def = ((Array)layoutType.GetValue(null)!).GetValue(i)!;
-                        var room = new GameLocation("Maps/Mines/" + def.GetType().GetProperty("Map")!.GetValue(def), id + "_Test" + i);
-                        Call("Populate", room, i, Enum.ToObject(type.GetNestedType("Mineral", BindingFlags.NonPublic)!, i % 4));
+                        string asset = (string)Call("MapAsset", i, route)!;
+                        var room = new GameLocation(asset, id + "_Test" + i + route);
+                        Call("Populate", room, i, route);
+                        Check(room.Map.TileSheets.Single().ImageSource.Contains("cave-" + route, StringComparison.OrdinalIgnoreCase), "terrain " + asset);
                         Validate(room);
                     }
                     Game1.enterMine(120);
@@ -231,6 +237,7 @@ internal sealed class UpperFaultsChecks
                     var right = (GameLocation)Call("Resolve", cave, 1)!;
                     Check(left != right && left.Name == id + "_L" && right.Name == id + "_R", "fork");
                     Check(ReferenceEquals(left, Call("Resolve", cave, 0)), "room reuse");
+                    Check(left.mapPath.Value == (string)Call("MapAsset", int.Parse(left.modData[k+"Map"]), Call("Destination", cave, 0)!)!, "destination terrain");
                     Check(f.modData.ContainsKey(k + "Done/Core") && f.modData.ContainsKey(k + "Done/Link"), "challenge credit");
                     Game1.activeClickableMenu = new GameMenu(GameMenu.skillsTab);
                     step = 40;
@@ -360,7 +367,7 @@ internal sealed class UpperFaultsChecks
                     cave.modData[k + "Change/Test"] = "70";
                     foreach (var name in cave.modData.Keys.Where(n => n.StartsWith(k + "Load/") || n.StartsWith(k + "Void/")).ToArray())
                         cave.modData.Remove(name);
-                    f.Position = new Vector2(23, 18) * 64;
+                    f.Position = new Vector2(14, 22) * 64;
                     f.health = f.maxHealth;
                     int prior = cave.debris.Count;
                     cave.explode(other, 3, f, false);

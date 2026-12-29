@@ -14,19 +14,19 @@ internal sealed partial class UpperFaults
     private const string Visit = "VisitChamber";
     private const string Ready = "ChamberReady";
     private const string ModId = "NsTut.FaultLines";
-    private sealed record Layout(int Map, Vector2 Ladder, Vector2[] Centers, Vector2[] Exits, Vector2[] Guards);
-    // All points are in native map tiles. Each footprint reserves its four sides for the rim.
+    private sealed record Layout(Vector2 Ladder, Vector2[] Centers, Vector2[] Exits, Vector2[] Guards);
+    // All points are in map tiles. Each footprint reserves its four sides for the rim.
     private static readonly Layout[] Layouts =
     {
-        new(15, new(12,8), new Vector2[]{new(9,19),new(32,10),new(31,29)},
+        new(new(12,8), new Vector2[]{new(9,19),new(32,10),new(31,29)},
             new Vector2[]{new(35,9),new(34,29)}, new Vector2[]{new(6,15),new(14,22),new(29,13),new(35,11),new(27,27),new(34,31)}),
-        new(5, new(12,5), new Vector2[]{new(8,11),new(27,12),new(9,26)},
+        new(new(12,5), new Vector2[]{new(8,11),new(27,12),new(9,26)},
             new Vector2[]{new(30,11),new(6,28)}, new Vector2[]{new(4,11),new(12,13),new(23,14),new(30,14),new(13,26),new(6,24)}),
-        new(26, new(30,4), new Vector2[]{new(28,10),new(6,16),new(26,29)},
+        new(new(30,4), new Vector2[]{new(28,10),new(6,16),new(26,29)},
             new Vector2[]{new(5,8),new(31,30)}, new Vector2[]{new(32,10),new(23,13),new(5,11),new(8,22),new(21,29),new(30,31)}),
-        new(41, new(33,19), new Vector2[]{new(25,26),new(10,12),new(18,30)},
+        new(new(33,19), new Vector2[]{new(25,26),new(10,12),new(18,30)},
             new Vector2[]{new(6,10),new(28,32)}, new Vector2[]{new(31,25),new(22,22),new(6,14),new(15,10),new(14,33),new(22,31)}),
-        new(11, new(4,4), new Vector2[]{new(6,19),new(16,11),new(36,13)},
+        new(new(4,4), new Vector2[]{new(6,19),new(16,11),new(36,13)},
             new Vector2[]{new(20,9),new(38,8)}, new Vector2[]{new(4,14),new(9,21),new(13,12),new(20,14),new(35,17),new(39,10)})
     };
     private static bool InFaults(GameLocation? location) =>
@@ -45,6 +45,7 @@ internal sealed partial class UpperFaults
         foreach (char c in cave.Name) seed = unchecked(seed * 31 + c);
         var rng = Utility.CreateDaySaveRandom(seed);
         cave.modData[RoomMap] = index.ToString();
+        Illuminate(cave, layout.Ladder, false);
         int depth = Depth(cave);
         int left = depth == 1 ? (int)Mineral.Ancient : rng.Next(4);
         cave.modData[Key + "Exit0"] = left.ToString();
@@ -119,7 +120,7 @@ internal sealed partial class UpperFaults
         if (Game1.getLocationFromName(name) is { } existing) return existing;
         // Create only the selected edge. The other subtree costs no maps or monster updates.
         int index = (int.Parse(from.modData[RoomMap]) + 1 + (int)Destination(from, side)) % Layouts.Length;
-        var cave = new GameLocation("Maps/Mines/" + Layouts[index].Map, name);
+        var cave = new GameLocation(MapAsset(index, Destination(from, side)), name);
         Populate(cave, index, Destination(from, side));
         Game1.locations.Add(cave);
         return cave;

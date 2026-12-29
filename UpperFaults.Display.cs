@@ -106,7 +106,7 @@ internal sealed partial class UpperFaults
         var layout = LayoutOf(location);
         if (Near(layout.Ladder)) Label(b, layout.Ladder, Depth(location) == 1 ? "Return to floor 120" : "Back / Exit");
         DrawSurvey(b, location);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 2 && hazard.Value.Remaining == 0; i++)
         {
             var tile = layout.Exits[i];
             if (Vector2.DistanceSquared(tile, Game1.player.Tile) <= 16 && !layout.Centers.Any(c => c.Y == tile.Y && CoreAt(location, c, out _) && Quarters.Any(q => Near(c + q))))
@@ -117,15 +117,19 @@ internal sealed partial class UpperFaults
         foreach (var offset in new[] { Vector2.Zero, Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY })
         {
             var tile = state.Target + offset;
-            Pixel(b, tile, 0, 0, 16, 16, Color.OrangeRed * (state.Remaining % 20 < 10 ? .45f : .25f));
+            Pixel(b, tile, 0, 0, 16, 16, new Color(233, 61, 28) * (state.Remaining % 20 < 10 ? .45f : .25f));
             for (int i = 4; i < 12; i++)
             {
-                Pixel(b, tile, i, i, 1, 1, Color.Red);
-                Pixel(b, tile, i, 15 - i, 1, 1, Color.Red);
+                Pixel(b, tile, i - 1, i - 1, 3, 3, new Color(92, 25, 22));
+                Pixel(b, tile, i - 1, 14 - i, 3, 3, new Color(92, 25, 22));
+            }
+            for (int i = 4; i < 12; i++)
+            {
+                Pixel(b, tile, i, i, 1, 1, new Color(255, 116, 62));
+                Pixel(b, tile, i, 15 - i, 1, 1, new Color(255, 116, 62));
             }
         }
-        Stamp(b, 14, state.Target, 1, -40);
-        Label(b, state.Target, "Falling rocks!");
+        Label(b, state.Target, "Falling rocks!", true);
     }
 
     private Texture2D? sheet;
@@ -152,15 +156,23 @@ internal sealed partial class UpperFaults
                 0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
     }
 
-    private static void Label(SpriteBatch b, Vector2 tile, string text)
+    private static void Label(SpriteBatch b, Vector2 tile, string text, bool danger = false)
     {
-        var pos = Game1.GlobalToLocal(Game1.viewport, tile * 64) + new Vector2(32 - Game1.smallFont.MeasureString(text).X / 2, -38);
-        Utility.drawTextWithShadow(b, text, Game1.smallFont, pos, Color.White);
+        if (Game1.activeClickableMenu != null || !Game1.displayHUD) return;
+        var pos = Game1.GlobalToLocal(Game1.viewport, tile * 64);
+        int w = (int)Math.Ceiling(Game1.smallFont.MeasureString(text).X * .94f) + 38;
+        int x = Math.Clamp((int)pos.X + 32 - w / 2, 4, Math.Max(4, Game1.viewport.Width - w - 4));
+        int y = (int)pos.Y - (danger ? 132 : 66);
+        if ((!danger && Game1.player.Tile.Y <= tile.Y && Math.Abs(Game1.player.Tile.X - tile.X) <= 1) || y < 6)
+            y = (int)pos.Y + (danger ? 132 : 68);
+        y = Math.Clamp(y, 4, Math.Max(4, Game1.viewport.Height - 64));
+        Frame(b, new(x, y, w, 54));
+        Letter(b, text, x + 19, y + 27, w - 38, danger ? Rust : Ink, .94f);
     }
 
     private void DrawHud(object? sender, RenderedHudEventArgs e)
     {
-        if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot || !InFaults(Game1.currentLocation) || Game1.activeClickableMenu != null) return;
+        if (!Context.IsWorldReady || !Game1.displayHUD || Game1.game1.takingMapScreenshot || !InFaults(Game1.currentLocation) || Game1.activeClickableMenu != null) return;
         SurveyHud(e.SpriteBatch, Game1.currentLocation);
     }
 }

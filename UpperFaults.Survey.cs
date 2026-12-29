@@ -96,98 +96,107 @@ internal sealed partial class UpperFaults
 
     private static string TraitHint(GameLocation c, Vector2 o) => Property(c, o) switch
     {
-        Trait.Pristine => "Pristine: +2 above 75",
-        Trait.Delicate => Mark(c, "Blasted", o) ? "Delicate: shattered" : "Delicate: +1 without blasts",
+        Trait.Pristine => "Pristine  +2 above 75",
+        Trait.Delicate => Mark(c, "Blasted", o) ? "Delicate: shattered" : "Delicate  +1 if intact",
         Trait.Resonant => "Resonant: +1 per gem pair",
-        Trait.Massive => "Massive: +3, heavier impact",
-        Trait.Unstable => "Unstable: +2, heavy shock",
-        Trait.Pressurized => "Pressurized: +4 at 25 or less",
-        _ => "Twin: second seam takes 22 stability"
+        Trait.Massive => "Massive  +3 loot",
+        Trait.Unstable => "Unstable  +2 loot",
+        Trait.Pressurized => "Pressurized  +4 at 25 or less",
+        _ => "Twin  -22 for extra ore"
     };
 
-    private static string Inspect(GameLocation c, Vector2 tile)
+    // Icons use FieldNotes.png, or Supports.png for the in-world equipment and warning symbols.
+    private sealed record Readout(int Icon, string Text, bool Equipment = false, bool Danger = false, string? Item = null, int? Before = null, int? After = null);
+    private sealed record Focus(Readout Title, params Readout[] Lines);
+    private static Readout Remaining(int stability, int loss) =>
+        loss >= stability ? Warning("Cave will collapse!") :
+            new(1, "Stability", Before: stability, After: stability - loss);
+    private static Readout Warning(string text) => new(11, text, true, true);
+
+    private static Focus? Inspect(GameLocation c, Vector2 tile)
     {
-        if (Mark(c, "Twin", tile)) return "Twin seam   |   Interact for 3 Iridium Ore   |   -22 stability";
-        if (!Locate(c, tile, out var o, out int i)) return "";
-        string Preview(Impact after)
+        int stability = Stability(c);
+        if (Mark(c, "Twin", tile))
+            return new(new(20, "Twin seam"), new(20, "Collect 3 Iridium Ore", Item: "(O)386"),
+                Remaining(stability, 22));
+        if (!Locate(c, tile, out var o, out int i)) return null;
+        int level = skills.GetLevel("Mining");
+        var f = Game1.player;
+        var id = f.ActiveObject?.QualifiedItemId;
+        bool core = CoreAt(c, o, out _);
+        Readout Preview(Impact after)
         {
-            var before = Predict(c, o, -1, false);
-            return $"Stability lost on core break: {before.Cost} -> {after.Cost}" + (after.Bonus > before.Bonus ? "   +1 loot" : "");
+            int loss = Predict(c, o, -1, false).Cost;
+            return new(1, "On core break", Before: -loss, After: -after.Cost);
         }
         if (Installed(c, tile) is { } kit)
         {
-            if (Game1.player.ActiveObject?.QualifiedItemId == "(O)334" && skills.GetLevel("Mining") >= 13 && !Mark(c, "Wire", o))
-                return Supports(c, o).Count() < 2 ? "Place a second support before linking." : CoreAt(c, o, out _) ?
-                    "Copper link    " + Preview(Forecast(c, o, -1, false, null, true)) : "Link the shorter arc for 1 Copper Bar.";
-            string life = kit.Kind == Support.Wood ? $" ({IntAt(c, "Life", tile)} left)" : "";
-            return kit.Name + life + (Mark(c, "Wire", o) ? "  |  Linked" : "  |  Copper link at Lv 13") + "  |  Axe removes";
+            var title = new Readout((int)kit.Kind, kit.Name, true);
+            if (id == "(O)334" && level >= 13 && !Mark(c, "Wire", o))
+            {
+                if (Supports(c, o).Count() < 2) return new(title, new Readout(3, "Place a second support first."));
+                var link = new Readout(3, "Link with 1 Copper Bar");
+                if (!core) return new(link);
+                var linked = Forecast(c, o, -1, false, null, true);
+                return linked.Cost >= stability ? new(link, Preview(linked), Warning("Core would collapse cave!"))
+                    : new(link, Preview(linked));
+            }
+            if (kit.Kind == Support.Wood) title = title with { Text = $"Timber prop   {IntAt(c, "Life", tile)}/3" };
+            return new(title, new(3, Mark(c, "Wire", o) ? "Copper link active" : level < 13 ? "Link at Mining 13" : "Link with a Copper Bar"),
+                new(9, "Remove with axe or hand", Item: "(T)Axe"));
         }
-        int level = skills.GetLevel("Mining");
-        var held = Kits.FirstOrDefault(k => k.Material == Game1.player.ActiveObject?.QualifiedItemId);
+        var held = Kits.FirstOrDefault(k => k.Material == id);
         if (i >= 0 && held != null)
         {
-            if (Mark(c, "Spent", tile)) return "Spent socket";
-            if (Supports(c, o).Count() >= 2) return "Both sockets occupied";
-            if (level < held.Level) return held.Name + "   |   Mining Lv " + held.Level;
-            var f = Game1.player;
-            if (f.ActiveObject!.Stack < held.Count) return $"Hold {held.Count} Wood together.";
-            if (held.Kind == Support.Iron && f.Items.CountId("(O)766") < 5) return "Iron brace   |   Also needs 5 Slime";
+            var title = new Readout((int)held.Kind, held.Name, true);
+            if (Mark(c, "Spent", tile)) return new(title, Warning("Socket already used"));
+            if (Supports(c, o).Count() >= 2) return new(title, Warning("Both sockets occupied"));
+            if (level < held.Level) return new(title, Warning($"Requires Mining {held.Level}"));
+            if (f.ActiveObject!.Stack < held.Count) return new(title, Warning($"Hold {held.Count} Wood together."));
+            if (held.Kind == Support.Iron && f.Items.CountId("(O)766") < 5) return new(title, Warning("Also needs 5 Slime"));
             string price = held.Kind switch
             {
                 Support.Wood => "10 Wood",
-                Support.Iron => "1 Iron + 5 Slime",
+                Support.Iron => "1 Iron Bar + 5 Slime",
                 Support.Anchor => "1 Topaz",
-                Support.Gold => "1 Gold",
-                _ => "1 Iridium"
+                Support.Gold => "1 Gold Bar",
+                _ => "1 Iridium Bar"
             };
-            string forecast = CoreAt(c, o, out _) ? Preview(Forecast(c, o, -1, false, (i, held), false)) : "Protect rim";
-            return $"{held.Name}   |   {price}   |   {forecast}   |   Locks rock";
+            var lines = new List<Readout> { new(0, price, Item: held.Material) };
+            if (core)
+            {
+                var after = Forecast(c, o, -1, false, (i, held), false);
+                lines.Add(Preview(after));
+                if (after.Cost >= stability) lines.Add(Warning("Core would collapse cave!"));
+            }
+            if (held.Kind == Support.Gold && !lines.Any(row => row.Danger)) lines.Add(new(7, "+1 item per covered break"));
+            lines.Add(new(6, "Locks this rock", true));
+            return new(title, lines.ToArray());
         }
         bool seen = Mark(c, "Survey", o);
         var hit = Predict(c, o, i, false);
-        string info = i < 0 ? "Core" : Mark(c, "Load", tile) ? "Bearing rock" :
-            seen && Mark(c, "Void", tile) ? "Hollow rock" : seen && Mark(c, "Pocket", tile) ? "Mineral pocket" : "Rim rock";
+        var heading = i < 0 ? new Readout(0, $"{TypeAt(c, o)} core") :
+            Mark(c, "Load", tile) ? new(6, "Bearing rock", true) :
+            Mark(c, "Cracked", tile) ? new(11, "Cracked rock") :
+            seen && Mark(c, "Void", tile) ? new(8, "Hollow rock") :
+            seen && Mark(c, "Pocket", tile) ? new(13, "Mineral pocket") : new(2, "Outer rock");
+        var details = new List<Readout>();
         if (!seen && i >= 0 && Has(c, Condition.Hollow))
         {
             int potential = hit.Cost + (Mark(c, "Void", tile) ? 0 : 8);
-            return info + "   |   Unknown stability loss   |   Survey at Lv 12" + (potential >= Stability(c) ? "   |   COLLAPSE RISK" : "");
+            details.Add(potential >= stability ? Warning("Risk of collapse!") : new(8, "Unknown stability loss"));
+            if (level < 12) details.Add(new(2, "Survey at Mining 12"));
         }
-        string extra = hit.Chance == 0 ? "" : level >= 17 && seen ?
-            IntAt(c, "Roll", i < 0 ? o : tile) < hit.Chance ? "   |   Rich strike" : "   |   No pressure drop" : $"   |   {hit.Chance}% extra";
-        return info + $"   |   Stability {Stability(c)} -> {Math.Max(0, Stability(c) - hit.Cost)}" + (hit.Bonus > 0 ? $"   +{hit.Bonus} loot" : "") + extra +
-            (hit.Fuse >= 0 ? "   |   Fuse" : "") + (hit.Cost >= Stability(c) ? "   |   COLLAPSE" : "");
-    }
-
-    private void SurveyHud(SpriteBatch b, GameLocation c)
-    {
-        int value = Stability(c), countdown = Countdown(c);
-        var tile = helper.Input.GetCursorPosition().GrabTile;
-        var lines = new List<string> { $"Faults {Depth(c)}    Stability {value}"+
-            (countdown>0?$"    Tremor in {countdown}":""),
-            IntroRoom(c)?LessonLine(c):string.Join("  /  ",Enum.GetValues<Condition>().Where(k=>Has(c,k)).Select(k=>Conditions[(int)k])) };
-        foreach (var o in LayoutOf(c).Centers)
-            if (CoreAt(c, o, out _) && Quarters.Any(q => Near(o + q)))
-                lines.Add($"{TypeAt(c, o)}   {c.objects[o].MinutesUntilReady}/{Strength(c, o)}   |   {TraitHint(c, o)}");
-        string detail = Inspect(c, tile);
-        if (detail.Length > 0) lines.Add(detail);
-        if (Game1.player.CurrentTool is Pickaxe && skills.GetLevel("Mining") >= 12 &&
-            Locate(c, tile, out var origin, out _) && !Mark(c, "Survey", origin))
-            lines.Add("Interact to survey   |   " + (skills.GetLevel("Mining") >= 17 ? 2 : 5) + " energy");
-        if (hazard.Value.HintTicks > 0) lines.Add(hazard.Value.Hint);
-        else if (hazard.Value.NoteTicks > 0) lines.Add("New field notes    Skills > Mining > Notes");
-        int width = Math.Min(Math.Max(310, (int)lines.Max(s => Game1.smallFont.MeasureString(s).X) + 32), Math.Max(180, Game1.uiViewport.Width - 312));
-        int y = 105;
-        b.Draw(Game1.staminaRect, new Rectangle(14, y, width, lines.Count * 29 + 22), new Color(25, 16, 36) * .88f);
-        var tint = value <= 25 ? Color.Salmon : value <= 50 ? Color.Gold : Color.Aquamarine;
-        for (int j = 0; j < lines.Count; j++)
+        else
         {
-            var line = lines[j];
-            float scale = Math.Min(1, (width - 24) / Math.Max(1, Game1.smallFont.MeasureString(line).X));
-            b.DrawString(Game1.smallFont, line, new Vector2(26, y + 6 + j * 29), j == 0 ? tint : j == 1 ? Color.Wheat : Color.White,
-                0, Vector2.Zero, scale, SpriteEffects.None, 1);
+            details.Add(Remaining(stability, hit.Cost));
+            if (hit.Cost < stability && hit.Bonus > 0) details.Add(new(7, $"+{hit.Bonus} bonus loot"));
+            if (hit.Cost < stability && hit.Chance > 0) details.Add(new(4, level >= 17 && seen ?
+                IntAt(c, "Roll", i < 0 ? o : tile) < hit.Chance ? "Rich strike" : "No pressure drop" : $"{hit.Chance}% extra drop chance"));
+            if (hit.Fuse >= 0) details.Add(new(2, "Consumes Topaz fuse", true));
         }
-        int bottom = y + lines.Count * 29 + 9;
-        b.Draw(Game1.staminaRect, new Rectangle(26, bottom, width - 24, 6), Color.SlateGray);
-        b.Draw(Game1.staminaRect, new Rectangle(26, bottom, (width - 24) * Math.Clamp(value, 0, 100) / 100, 6), tint);
+        if (!seen && level >= 12 && f.CurrentTool is Pickaxe)
+            details.Add(new(2, $"Survey for {(level >= 17 ? 2 : 5)} energy", Item: "(T)Pickaxe"));
+        return new(heading, details.ToArray());
     }
 }

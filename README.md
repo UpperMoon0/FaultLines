@@ -127,6 +127,14 @@ Hold the material and interact with a rim rock. Each deposit takes two supports 
 | 19 | Iridium Bar | Save 4 across the deposit and 9 on the core. |
 | 20 | Warden or Diver | Save 4 on impacts of 12 or more or gain one extra item at 25 stability or less. |
 
+### Reading the cave HUD
+
+The upper panel shows depth, remaining stability and the chamber conditions. Its icons match the Mining Field Notes. The stability bar changes to amber at 50 and red at 25. A tremor countdown counts broken rocks, not swings.
+
+Aim at a rock to see how much stability will remain if you break it. The blue **Core** bar tracks the core’s remaining durability. A pickaxe swing can shorten this bar without changing the chamber’s stability.
+
+Hold a support material over an outer rock to compare the stability loss on the next core break. For example, **−18 → −10** means the support would save 8 stability. A red collapse warning means you need to reduce the impact or leave that rock alone.
+
 ### Reading a chamber
 
 A chamber has one geological condition, two from depth 3 and three from depth 7. The daily seed fixes hidden rolls for each branch. Re-entering preserves shelters, damage, survey findings and remaining minerals.

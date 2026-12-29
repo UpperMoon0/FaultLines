@@ -142,8 +142,15 @@ internal sealed class UpperFaultsChecks
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 2, "incomplete payment");
                     f.Items[1].Stack = 10;
-                    string preview = (string)Call("Inspect", cave, socket)!;
-                    Check(preview.Contains("Stability lost on core break: 18 -> 12") && f.Items[1].Stack == 10 && Stability() == 95, "read-only placement preview " + preview);
+                    var inspection = Call("Inspect", cave, socket)!;
+                    var lines = (Array)inspection.GetType().GetProperty("Lines")!.GetValue(inspection)!;
+                    object? Value(object row, string property) => row.GetType().GetProperty(property)!.GetValue(row);
+                    Check(lines.Cast<object>().Any(row => Equals(Value(row, "Before"), -18) && Equals(Value(row, "After"), -12))
+                        && f.Items[1].Stack == 10 && Stability() == 95, "read-only placement preview");
+                    var unsafeHit = Call("Remaining", 18, 18)!;
+                    Check(Equals(Value(unsafeHit, "Danger"), true), "collapse at exactly zero");
+                    var safeHit = Call("Remaining", 19, 18)!;
+                    Check(Equals(Value(safeHit, "After"), 1) && Equals(Value(safeHit, "Danger"), false), "one point left");
                     string s = Brace();
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron " + s);

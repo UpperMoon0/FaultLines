@@ -8,15 +8,6 @@ internal sealed partial class UpperFaults
 {
     private enum Trait { Pristine, Delicate, Resonant, Massive, Unstable, Pressurized, Twin }
     private enum Condition { Rich, Hollow, Resonance, Aftershock, Brittle, Pressure, Compressed }
-    private enum Support { Wood, Iron, Anchor, Gold, Pillar }
-    private record Kit(Support Kind, string Material, int Count, int Level, string Name, int Range, int Relief);
-    private static readonly Kit[] Kits = {
-        new(Support.Wood,"(O)388",10,11,"Timber prop",1,4),
-        new(Support.Iron,"(O)335",1,11,"Iron brace",2,4),
-        new(Support.Anchor,"(O)68",1,16,"Topaz fuse",4,0),
-        new(Support.Gold,"(O)336",1,18,"Gold resonator",2,-4),
-        new(Support.Pillar,"(O)337",1,19,"Iridium pillar",4,4)
-    };
     private const string Weather = Key + "Geology";
     private static readonly string[] Conditions = { "Rich veins", "Hollow ground", "Crystal resonance",
         "Aftershocks", "Brittle stone", "Fault pressure", "Compressed pockets" };
@@ -125,8 +116,9 @@ internal sealed partial class UpperFaults
         if (i < 0) return "Supports only fit on outer rocks.";
         if (Installed(c, tile) != null)
         {
-            if (id == "(O)334" && level >= 13)
+            if (id == Link.Item)
             {
+                if (level < Link.Level) return $"Copper Link requires Mining {Link.Level}.";
                 if (Mark(c, "Wire", o)) return "Already wired.";
                 if (Supports(c, o).Count() != 2) return "Place a second support first.";
                 who.reduceActiveItemByOne();
@@ -140,15 +132,12 @@ internal sealed partial class UpperFaults
             c.playSound("woodyHit");
             return null;
         }
-        var kit = Kits.FirstOrDefault(k => k.Material == id);
-        if (kit == null) return "This rock needs a support material.";
+        var kit = Kits.FirstOrDefault(k => k.Item == id);
+        if (id == Link.Item) return "Use a Copper Link on one of two supports.";
+        if (kit == null) return "Hold a crafted support to reinforce this rock.";
         if (level < kit.Level) return $"{kit.Name} requires Mining {kit.Level}.";
         if (Mark(c, "Spent", tile)) return "This socket is spent.";
         if (Supports(c, o).Count() >= 2) return "Two supports per deposit. Dismantle one first.";
-        if (who.ActiveObject!.Stack < kit.Count || kit.Kind == Support.Iron && who.Items.CountId("(O)766") < 5)
-            return kit.Kind == Support.Iron ? "Bring 5 Slime as binder." : "Hold 10 Wood.";
-        if (kit.Kind == Support.Iron) who.Items.ReduceId("(O)766", 5);
-        if (kit.Count > 1) who.ActiveObject.Stack -= kit.Count - 1;
         who.reduceActiveItemByOne();
         c.modData[At("Kit", tile)] = ((int)kit.Kind).ToString();
         c.modData[At("Spent", tile)] = "1";

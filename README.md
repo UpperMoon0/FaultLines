@@ -86,7 +86,7 @@ Strike the glowing crack on the north wall of floor 120, right of the ladder, wi
 
 ### Your first expedition
 
-Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take 10 Wood once. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
+Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
 Select **Skills > Mining > Notes** to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 
@@ -115,26 +115,37 @@ There is no fixed final depth. Each branch generates on first visit using one of
 
 Each chamber starts at **100 stability**. The meter drops only when a rock breaks. With a pickaxe, an ordinary outer rock takes 5 stability and a standard core takes 18. Aim at the rock to see the expected change. At zero, the chamber collapses and closes for the day.
 
-For example, at **50 stability**, breaking a standard core leaves 32. A timber prop saves 6, leaving 38. Placing it on an amber-marked rock saves another 2, so the core takes only 10 and leaves 40. Installing the prop uses 10 Wood. The stability loss happens when the core breaks.
+For example, at **50 stability**, breaking a standard core leaves 32. A timber prop saves 6, leaving 38. Placing it on an amber-marked rock saves another 2, so the core takes only 10 and leaves 40. Installing the prop uses one crafted item. The stability loss happens when the core breaks.
 
 Blasts start at 12 stability per outer rock and 30 per core. They shatter gems and reduce the core payout to 4 Stone with no core XP.
 
 Extra stress means extra stability lost on a break. Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
 
-Hold the material and interact with a rim rock. Each deposit takes two supports at once. Interact with an axe or empty hand to dismantle one. You lose the materials, the socket and any copper link. All supports cover the core. Distance along the rim counts neighboring rocks in either direction.
+Make reinforcements in the inventory crafting menu, even inside the cave. Recipes unlock automatically as your Mining level rises. All six items stack.
+
+| Mining | Recipe | Ingredients | Makes |
+|---:|---|---|---:|
+| 11 | Timber Prop | 20 Wood + 5 Fiber | 2 |
+| 11 | Iron Brace | 1 Iron Bar + 5 Slime + 5 Wood | 1 |
+| 13 | Copper Link | 1 Copper Bar + 2 Fiber | 2 |
+| 16 | Topaz Fuse | 1 Topaz + 1 Refined Quartz | 2 |
+| 18 | Gold Resonator | 1 Gold Bar + 1 Quartz + 2 Solar Essence | 1 |
+| 19 | Iridium Pillar | 1 Iridium Bar + 2 Iron Bars + 10 Stone | 1 |
+
+Hold a crafted support and interact with a rim rock. Each successful placement consumes one item. To connect two installed supports, use a Copper Link on either one. The link needs no extra socket. Each deposit takes two supports at once. Interact with an axe or empty hand to dismantle one. You lose the support, the socket and any copper link. All supports cover the core. Distance along the rim counts neighboring rocks in either direction.
 
 | Mining | Action | Effect |
 |---|---|---|
-| 11 | 10 Wood | Protect one step each way for three covered breaks. Save 4 on rocks and 6 on the core. |
-| 11 | Iron Bar + 5 Slime | Same savings, two steps each way, no wear. |
+| 11 | Timber Prop | Protect one step each way for three covered breaks. Save 4 on rocks and 6 on the core. |
+| 11 | Iron Brace | Same savings, two steps each way, no wear. |
 | 12 | Interact with pickaxe | Spend 5 energy once per deposit to show hidden pockets and cavities. |
-| 13 | Copper Bar on a support | Connect two supports. Save 3 along the shorter arc and 6 on the core. Opposite supports cover both arcs. The link stops cracks. |
+| 13 | Copper Link | Connect two supports. Save 3 along the shorter arc and 6 on the core. Opposite supports cover both arcs. The link stops cracks. |
 | 14 | Pressure mining | Gain a chance of extra loot as stability drops. |
 | 15 | Engineer or Seam Hunter | Save 1 more per structural support or add 20 percentage points to pressure loot at 50 stability or less. |
-| 16 | Topaz | Absorb one impact of 12 or more anywhere on the deposit, leaving a cost of 1. |
+| 16 | Topaz Fuse | Absorb one impact of 12 or more anywhere on the deposit, leaving a cost of 1. |
 | 17 | Deep survey | Survey for 2 energy and preview pressure drops and chain fractures. |
-| 18 | Gold Bar | Gain one bonus item for 4 extra stress within two steps. |
-| 19 | Iridium Bar | Save 4 across the deposit and 9 on the core. |
+| 18 | Gold Resonator | Gain one bonus item for 4 extra stress within two steps. |
+| 19 | Iridium Pillar | Save 4 across the deposit and 9 on the core. |
 | 20 | Warden or Diver | Save 4 on impacts of 12 or more or gain one extra item at 25 stability or less. |
 
 ### Reading the cave HUD
@@ -143,7 +154,7 @@ For help, open **Skills > Mining > Notes**. Discoveries appear there automatical
 
 Aim at a rock to see how much stability will remain if you break it. The blue **Core** bar tracks the core’s remaining durability. A pickaxe swing can shorten this bar without changing the chamber’s stability.
 
-Hold a support material over an outer rock to compare the stability loss on the next core break. For example, **−18 → −10** means the support would save 8 stability. A red collapse warning means you need to reduce the impact or leave that rock alone.
+Hold a crafted support over an outer rock to compare the stability loss on the next core break. For example, **−18 → −10** means the support would save 8 stability. A red collapse warning means you need to reduce the impact or leave that rock alone.
 
 ### Reading a chamber
 

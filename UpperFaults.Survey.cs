@@ -45,7 +45,7 @@ internal sealed partial class UpperFaults
         DrawCrate(b, c);
         var cursor = helper.Input.GetCursorPosition().GrabTile;
         var held = Game1.player.ActiveObject?.QualifiedItemId;
-        var ghost = Kits.FirstOrDefault(k => k.Material == held && skills.GetLevel("Mining") >= k.Level);
+        var ghost = Kits.FirstOrDefault(k => k.Item == held && skills.GetLevel("Mining") >= k.Level);
         int clock = (int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 100);
         foreach (var o in LayoutOf(c).Centers)
         {
@@ -54,8 +54,7 @@ internal sealed partial class UpperFaults
             if (Mark(c, "Twin", o)) Stamp(b, 10, o, 1, 14 + clock % 4);
             bool surveyed = Mark(c, "Survey", o);
             int hover = Array.IndexOf(Rim, cursor - o);
-            bool place = hover >= 0 && ghost != null && Game1.player.ActiveObject!.Stack >= ghost.Count &&
-                (ghost.Kind != Support.Iron || Game1.player.Items.CountId("(O)766") >= 5) && Near(cursor) && IsNode(c, cursor, out _)
+            bool place = hover >= 0 && ghost != null && Near(cursor) && IsNode(c, cursor, out _)
                 && !Mark(c, "Spent", cursor) && Supports(c, o).Count() < 2;
             var fracturePreview = hover >= 0 && Near(cursor) && (Mark(c, "Load", cursor) || surveyed && skills.GetLevel("Mining") >= 17) &&
                 IsNode(c, cursor, out _) && Game1.player.CurrentTool is Pickaxe ? Fractures(c, o, hover).ToArray() : Array.Empty<Vector2>();
@@ -131,37 +130,29 @@ internal sealed partial class UpperFaults
         }
         if (Installed(c, tile) is { } kit)
         {
-            var title = new Readout((int)kit.Kind, kit.Name, true);
-            if (id == "(O)334" && level >= 13 && !Mark(c, "Wire", o))
+            var title = new Readout(0, kit.Name, Item: kit.Item);
+            if (id == Link.Item && !Mark(c, "Wire", o))
             {
+                if (level < Link.Level) return new(title, Warning($"Requires Mining {Link.Level}"));
                 if (Supports(c, o).Count() < 2) return new(title, new Readout(3, "Two supports required"));
-                var link = new Readout(3, "Link with 1 Copper Bar");
+                var link = new Readout(0, "Use 1 Copper Link", Item: Link.Item);
                 if (!core) return new(link);
                 var linked = Forecast(c, o, -1, false, null, true);
                 return linked.Cost >= stability ? new(link, Preview(linked), Warning("Core would collapse cave!"))
                     : new(link, Preview(linked));
             }
             if (kit.Kind == Support.Wood) title = title with { Text = $"Timber prop   {IntAt(c, "Life", tile)}/3" };
-            return Mark(c, "Wire", o) ? new(title, new Readout(3, "Copper link active")) : new(title);
+            return Mark(c, "Wire", o) ? new(title, new Readout(0, "Copper link active", Item: Link.Item)) : new(title);
         }
-        var held = Kits.FirstOrDefault(k => k.Material == id);
+        if (id == Link.Item) return new(new(0, Link.Name, Item: Link.Item), new Readout(3, "Aim at an installed support"));
+        var held = Kits.FirstOrDefault(k => k.Item == id);
         if (i >= 0 && held != null)
         {
-            var title = new Readout((int)held.Kind, held.Name, true);
+            var title = new Readout(0, $"Use 1 {held.Name}", Item: held.Item);
             if (Mark(c, "Spent", tile)) return new(title, Warning("Socket already used"));
             if (Supports(c, o).Count() >= 2) return new(title, Warning("Both sockets occupied"));
             if (level < held.Level) return new(title, Warning($"Requires Mining {held.Level}"));
-            if (f.ActiveObject!.Stack < held.Count) return new(title, Warning($"Hold {held.Count} Wood together."));
-            if (held.Kind == Support.Iron && f.Items.CountId("(O)766") < 5) return new(title, Warning("Also needs 5 Slime"));
-            string price = held.Kind switch
-            {
-                Support.Wood => "10 Wood",
-                Support.Iron => "1 Iron Bar + 5 Slime",
-                Support.Anchor => "1 Topaz",
-                Support.Gold => "1 Gold Bar",
-                _ => "1 Iridium Bar"
-            };
-            var lines = new List<Readout> { new(0, price, Item: held.Material) };
+            var lines = new List<Readout>();
             if (core)
             {
                 var after = Forecast(c, o, -1, false, (i, held), false);

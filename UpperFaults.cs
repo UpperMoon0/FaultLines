@@ -31,6 +31,7 @@ internal sealed partial class UpperFaults
 
     internal void Register(Harmony harmony)
     {
+        RegisterReinforcements();
         RegisterLessons();
         RegisterNotes();
         helper.Events.Content.AssetRequested += (_, e) =>

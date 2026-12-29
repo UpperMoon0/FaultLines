@@ -59,7 +59,7 @@ public sealed class Checks : Mod
                     var all=CraftingRecipe.craftingRecipes;
                     Check(!all.Keys.Any(n=>n.StartsWith("Transmute")),"transmutation");
                     var keys=all.Keys.Where(k=>k.StartsWith(prefix)).ToArray();
-                    Check(keys.Length==2,"recipes "+keys.Length);
+                    Check(keys.Length==8,"recipes "+keys.Length);
                     var learn=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("FaultLines.Production")).First(t=>t!=null)!.GetMethod("LearnRecipes",BindingFlags.Static|BindingFlags.NonPublic)!;
                     foreach(int rank in new[]{3,4,6,7}){
                         f.miningLevel.Value=rank;

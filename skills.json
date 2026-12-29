@@ -20,7 +20,19 @@
       "11": {
         "Name": "Upper Faults",
         "Icon": "(T)IridiumPickaxe",
-        "Description": "Strike the fissure on floor 120. Support rim rocks with 10 Wood or an Iron Bar and 5 Slime."
+        "Description": "Strike the fissure on floor 120. Craft supports in your inventory and use them on outer rocks.",
+        "Extras": [
+          {
+            "Name": "Timber Prop",
+            "Icon": "(O)NsTut.FaultLines_TimberProp",
+            "Description": "20 Wood and 5 Fiber make two props. Each lasts three covered breaks."
+          },
+          {
+            "Name": "Iron Brace",
+            "Icon": "(O)NsTut.FaultLines_IronBrace",
+            "Description": "1 Iron Bar, 5 Slime and 5 Wood. Protects two rocks on each side without wearing out."
+          }
+        ]
       },
       "12": {
         "Name": "Prospecting",
@@ -28,9 +40,10 @@
         "Description": "Interact with a pickaxe to reveal stability risks and mineral pockets for 5 energy."
       },
       "13": {
-        "Name": "Copper links",
-        "Icon": "(O)334",
-        "Description": "Use a Copper Bar on one of two supports. Protects the short arc and core."
+        "Name": "Copper Link",
+        "Icon": "(O)NsTut.FaultLines_CopperLink",
+        "Description": "Connect two installed supports to protect the short arc and core.",
+        "Recipe": "NsTut.FaultLines_CopperLink"
       },
       "14": {
         "Name": "Pressure mining",
@@ -39,7 +52,7 @@
       },
       "15": {
         "Name": "Fault specialist",
-        "Icon": "(O)335",
+        "Icon": "(O)NsTut.FaultLines_IronBrace",
         "Description": "Engineer saves 1 more stability per brace. Seam Hunter adds 20% loot chance at 50 stability or less.",
         "Choices": {
           "fault.engineer": "Engineer",
@@ -47,9 +60,10 @@
         }
       },
       "16": {
-        "Name": "Topaz fuse",
-        "Icon": "(O)68",
-        "Description": "Use a Topaz to reduce one impact of 12 or more to 1."
+        "Name": "Topaz Fuse",
+        "Icon": "(O)NsTut.FaultLines_TopazFuse",
+        "Description": "Absorb one impact of 12 or more stability, reducing it to 1.",
+        "Recipe": "NsTut.FaultLines_TopazFuse"
       },
       "17": {
         "Name": "Deep survey",
@@ -57,14 +71,16 @@
         "Description": "Prospect for 2 energy. Reveal pressure rolls and preview chain fractures."
       },
       "18": {
-        "Name": "Gold resonator",
-        "Icon": "(O)336",
-        "Description": "Place a Gold Bar for extra yield at the cost of 4 more stability per covered break."
+        "Name": "Gold Resonator",
+        "Icon": "(O)NsTut.FaultLines_GoldResonator",
+        "Description": "Gain an extra item for 4 more stability per covered break.",
+        "Recipe": "NsTut.FaultLines_GoldResonator"
       },
       "19": {
-        "Name": "Iridium pillar",
-        "Icon": "(O)337",
-        "Description": "Use an Iridium Bar to protect the entire deposit."
+        "Name": "Iridium Pillar",
+        "Icon": "(O)NsTut.FaultLines_IridiumPillar",
+        "Description": "Protect every rock in the deposit and save 9 stability on the core.",
+        "Recipe": "NsTut.FaultLines_IridiumPillar"
       },
       "20": {
         "Name": "Master of the Faults",

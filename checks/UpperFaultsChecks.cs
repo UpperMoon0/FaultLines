@@ -95,6 +95,37 @@ internal sealed class UpperFaultsChecks
                     f.Position = new Vector2(13, 6) * 64;
                     Check(Game1.currentLocation.isTilePassable(f.Tile), "wall approach");
                     f.experiencePoints[3] = 19999;
+                    var cases = new[] {
+                        ("TimberProp", 20000, 2, "388 20 771 5"),
+                        ("IronBrace", 20000, 1, "335 1 766 5 388 5"),
+                        ("CopperLink", 31500, 2, "334 1 771 2"),
+                        ("TopazFuse", 52500, 2, "68 1 338 1"),
+                        ("GoldResonator", 69000, 1, "336 1 80 1 768 2"),
+                        ("IridiumPillar", 78000, 1, "337 1 335 2 390 10")
+                    };
+                    foreach (var (key, xp, batchSize, ingredients) in cases)
+                    {
+                        string recipeId = "NsTut.FaultLines_" + key;
+                        f.craftingRecipes.Remove(recipeId);
+                        f.experiencePoints[3] = xp - 1;
+                        Call("LearnReinforcements");
+                        Check(!f.craftingRecipes.ContainsKey(recipeId), "early recipe " + key);
+                        f.experiencePoints[3] = xp;
+                        Call("LearnReinforcements");
+                        Check(f.craftingRecipes.ContainsKey(recipeId), "recipe unlock " + key);
+                        var recipe = new CraftingRecipe(recipeId, false);
+                        var item = recipe.createItem();
+                        Check(item.QualifiedItemId == "(O)" + recipeId && item.Stack == batchSize && item.maximumStackSize() > 1, "crafted stack " + key);
+                        Check(string.Join(" ", recipe.recipeList.Select(p => $"{p.Key} {p.Value}")) == ingredients, "ingredients " + key);
+                        var info = ItemRegistry.GetDataOrErrorItem(item.QualifiedItemId);
+                        Check(info.GetTexture().Bounds.Contains(info.GetSourceRect()), "sprite " + key);
+                    }
+                    var crafting = new GameMenu(GameMenu.craftingTab).GetCurrentPage();
+                    var shown = (List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(crafting,null)!;
+                    Check(cases.All(entry => shown.Contains("NsTut.FaultLines_" + entry.Item1)), "inventory crafting menu");
+                    foreach (var entry in cases) f.craftingRecipes.Remove("NsTut.FaultLines_" + entry.Item1);
+                    f.experiencePoints[3] = 19999;
                     var wall = new Vector2(13, 5);
                     Hit(wall);
                     Check(!f.modData.ContainsKey("NsTut.FaultLines/Upper/Opened"), "early entry");
@@ -121,10 +152,10 @@ internal sealed class UpperFaultsChecks
                     Check(f.mailForTomorrow.Count(v => v == "NsTut.FaultLines_BearingTip") == 1, "advice once");
                     Check(cave.isTilePassable(new Vector2(29, 28)), "supply crate passage");
                     f.Position = new Vector2(29, 28) * 64;
-                    int timber = f.Items.CountId("(O)388");
+                    int timber = f.Items.CountId("(O)NsTut.FaultLines_TimberProp");
                     Call("TakeSupplies", cave);
                     Call("TakeSupplies", cave);
-                    Check(f.Items.CountId("(O)388") == timber + 10, "single supply crate");
+                    Check(f.Items.CountId("(O)NsTut.FaultLines_TimberProp") == timber + 1, "single supply crate");
                     cave.modData.Remove(k + "Kit/32/12");
                     cave.modData[k + "Geology"] = "0";
                     cave.modData[k + "Trait/9/19"] = "Delicate";
@@ -142,6 +173,9 @@ internal sealed class UpperFaultsChecks
                     Brace();
                     Check(Stability() == 95 && f.Items[0].Stack == 2, "incomplete payment");
                     f.Items[1].Stack = 10;
+                    Brace();
+                    Check(f.Items[0].Stack == 2 && f.Items[1].Stack == 10, "raw iron and slime rejected");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_IronBrace", 2);
                     var inspection = Call("Inspect", cave, socket)!;
                     var lines = (Array)inspection.GetType().GetProperty("Lines")!.GetValue(inspection)!;
                     object? Value(object row, string property) => row.GetType().GetProperty(property)!.GetValue(row);
@@ -153,7 +187,7 @@ internal sealed class UpperFaultsChecks
                     Check(Equals(Value(safeHit, "After"), 1) && Equals(Value(safeHit, "Danger"), false), "one point left");
                     Check(Brace() == null, "silent installation");
                     Check(Brace() != null, "blocked interaction feedback");
-                    Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron");
+                    Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 10, "iron");
                     for (int n = 0; n < 6; n++) Hit(socket);
                     Check(cave.objects.ContainsKey(socket) && Stability() == 95, "protected node");
                     Check(Cost(core, -1) == 12, "iron forecast");
@@ -166,21 +200,24 @@ internal sealed class UpperFaultsChecks
                     Check(Brace() != null, "duplicate survey feedback");
                     Check(stamina - f.Stamina == 5 && cave.modData.ContainsKey(k + "Survey/9/19"), "survey once");
                     f.freezePause = 0;
-                    f.Items[0] = ItemRegistry.Create("(O)388", 10);
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_TimberProp");
                     var second = new Vector2(8, 19);
                     Call("Brace", cave, second, f);
                     Check(f.Items[0] == null && Cost(core, -1) <= 6, "wood");
-                    f.Items[0] = ItemRegistry.Create("(O)334");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_CopperLink");
                     Brace();
                     Check(f.Items[0] != null, "early wire");
                     f.experiencePoints[3] = 31500;
+                    f.Items[0] = ItemRegistry.Create("(O)334");
+                    Check(Brace() != null && f.Items[0]?.Stack == 1 && !cave.modData.ContainsKey(k + "Wire/9/19"), "raw copper rejected");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_CopperLink");
                     Brace();
                     Check(f.Items[0] == null && Cost(core, -1) == 1, "copper");
                     Call("Brace", cave, second, f);
                     Check(!cave.modData.ContainsKey(k + "Wire/9/19") && Cost(core, -1) == 12, "dismantle");
-                    f.Items[0] = ItemRegistry.Create("(O)388", 10);
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_TimberProp");
                     Call("Brace", cave, second, f);
-                    Check(f.Items[0].Stack == 10, "spent socket");
+                    Check(f.Items[0].Stack == 1, "spent socket");
                     int dropsBefore = cave.debris.Count;
                     Hit(core);
                     Check(cave.objects[core + Vector2.One].MinutesUntilReady == 15, "shared strength");
@@ -284,7 +321,7 @@ internal sealed class UpperFaultsChecks
                     f.Position = new Vector2(32, 8) * 64;
                     var edge2 = new Vector2(32, 9);
                     var other = new Vector2(32, 10);
-                    f.Items[0] = ItemRegistry.Create("(O)68");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_TopazFuse");
                     Call("Brace", cave, edge2, f);
                     Check(f.Items[0] != null, "early topaz");
                     f.experiencePoints[3] = 90000;
@@ -296,13 +333,13 @@ internal sealed class UpperFaultsChecks
                     f.Position = new Vector2(31, 27) * 64;
                     cave.modData[k + "Trait/31/29"] = "Twin";
                     cave.modData.Remove(k + "Load/31/28");
-                    f.Items[0] = ItemRegistry.Create("(O)336");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_GoldResonator");
                     Call("Brace", cave, rim, f);
                     Check(Cost(volcanic, -1) == 22, "gold stress");
                     Call("Brace", cave, rim, f);
                     f.Position = new Vector2(32, 27) * 64;
                     cave.modData.Remove(k + "Load/32/28");
-                    f.Items[0] = ItemRegistry.Create("(O)337");
+                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_IridiumPillar");
                     Call("Brace", cave, rim + Vector2.UnitX, f);
                     Check(Cost(volcanic, -1) == 9, "pillar");
                     f.modData["NsTut.ValleySkills/Mining/15"] = "fault.engineer";
@@ -332,7 +369,10 @@ internal sealed class UpperFaultsChecks
                     next = ticks + 125;
                     return;
                 case 9:
-                    Check(f.health < f.maxHealth, "falling rock damage");
+                    var localHazard = type.GetField("hazard", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+                    var rockfall = localHazard.GetType().GetProperty("Value")!.GetValue(localHazard)!;
+                    var remaining = (int)rockfall.GetType().GetField("Remaining", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rockfall)!;
+                    Check(f.health < f.maxHealth, $"falling rock damage, ticks left {remaining}, free {Context.IsPlayerFree}, invincible {f.temporarilyInvincible}");
                     cave.modData[k + "Geology"] = "16";
                     cave.modData[k + "Cracked/32/28"] = "1";
                     var predicted = (IEnumerable<Vector2>)Call("Fractures", cave, new Vector2(31, 29), 0)!;

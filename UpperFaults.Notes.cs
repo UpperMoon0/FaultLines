@@ -24,7 +24,7 @@ internal sealed partial class UpperFaults
         if (notes == null) return;
         var entries = new List<(int Level, object Note)>();
         string illustrations = helper.ModContent.GetInternalAssetName("assets/field-notes.png").BaseName;
-        string supports = helper.ModContent.GetInternalAssetName("assets/supports.png").BaseName;
+        string supports = helper.ModContent.GetInternalAssetName("assets/reinforcements.png").BaseName;
         void Add(string id, int level, string title, string icon, int iconCell, string text, bool hidden, params string[] captions)
         {
             var frames = captions.Select((caption, index) => new
@@ -36,7 +36,7 @@ internal sealed partial class UpperFaults
             entries.Add((level, new
             {
                 Id = id, Title = title, Icon = icon, IconCell = iconCell,
-                IconTexture = id.StartsWith("kit.", StringComparison.Ordinal) ? supports : illustrations,
+                IconTexture = id == "copper" || id.StartsWith("kit.", StringComparison.Ordinal) ? supports : illustrations,
                 Text = text, Level = level, Hidden = hidden, Frames = frames
             }));
         }
@@ -55,37 +55,37 @@ internal sealed partial class UpperFaults
         {
             int RegularLoss(bool amber) => Reduced(BaseCore, StrengthOf(kit, amber, false, true));
             void Guide(string purpose, string prepare, string place, string result) =>
-                Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Material, (int)kit.Kind, purpose, false, prepare, place, result);
+                Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Item, (int)kit.Kind, purpose, false, prepare, place, result);
 
             switch (kit.Kind)
             {
                 case Support.Wood:
-                    Guide($"Breaking a core costs {BaseCore} stability. A prop on a plain rock cuts that to {RegularLoss(false)}. On a striped rock it drops to {RegularLoss(true)}. The prop lasts three breaks.",
-                        $"Use {kit.Count} Wood on the striped rock on the left.",
-                        "It protects the core and both rocks by the prop.",
+                    Guide($"Breaking a core costs {BaseCore} stability. A prop cuts it to {RegularLoss(false)}, or {RegularLoss(true)} on a striped rock. It covers the core and both neighbors for three breaks.",
+                        "Craft 2 props from 20 Wood and 5 Fiber.",
+                        "Hold a prop and use it on the striped rock.",
                         $"At 50 stability, breaking this core leaves {50 - RegularLoss(true)}.");
                     break;
                 case Support.Iron:
                     Guide("An iron brace lasts until you remove it. It protects the core and the two nearest rocks on each side of the brace.",
-                        "Hold an Iron Bar and carry 5 Slime.",
+                        "Craft with 1 Iron Bar, 5 Slime and 5 Wood.",
                         "Place the brace on the striped rock on the right.",
                         $"Breaking the core costs {RegularLoss(true)} stability instead of {BaseCore}.");
                     break;
                 case Support.Anchor:
                     Guide("A Topaz fuse works once. If a break would cost 12 or more stability, the fuse shatters and you lose just 1.",
-                        "Hold a Topaz beside an outer rock.",
+                        "Craft 2 fuses with 1 Topaz and 1 Refined Quartz.",
                         "Place the fuse before mining the core.",
                         $"The fuse broke. You lost 1 stability instead of {BaseCore}.");
                     break;
                 case Support.Gold:
                     Guide("Get one extra item when you mine the core or either of the two closest rocks on each side. Each of those breaks costs 4 extra stability.",
-                        "Hold a Gold Bar beside an outer rock.",
+                        "Craft with 1 Gold Bar, 1 Quartz and 2 Solar Essence.",
                         "Place the resonator on the right.",
                         $"One extra item. You lost {BaseCore + 4} stability instead of {BaseCore}.");
                     break;
                 case Support.Pillar:
                     Guide("A pillar reduces stability loss across the whole deposit. Remove it to mine the rock underneath.",
-                        "Hold an Iridium Bar beside the deposit.",
+                        "Craft with 1 Iridium Bar, 2 Iron Bars and 10 Stone.",
                         "Place the pillar on the striped rock on the left.",
                         $"Breaking the core costs {RegularLoss(true)} stability instead of {BaseCore}.");
                     break;
@@ -97,10 +97,10 @@ internal sealed partial class UpperFaults
             "Look for blue on the left and a fissure on the right.",
             "Take the pocket and leave the cavity intact.");
         int pair = StrengthOf(Kits[0], false, false, true) + StrengthOf(Kits[1], false, false, true);
-        Add("copper", 13, "Copper links", "(O)334", 3,
-            "Connect two supports with a Copper Bar to stop cracks between them. Put them on opposite sides to protect the entire ring.", false,
+        Add("copper", Link.Level, Link.Name, Link.Item, (int)Link.Kind,
+            "Craft 2 links with 1 Copper Bar and 2 Fiber. Use one on either support to stop cracks between them. Opposite supports protect the whole rim.", false,
             "Place a timber prop on the left.",
-            $"Add iron opposite. Mining the core costs {Reduced(BaseCore, pair)} stability.",
+            $"Add a brace opposite. Mining the core costs {Reduced(BaseCore, pair)} stability.",
             $"Link the supports. Now you lose just {Reduced(BaseCore, pair + WireSaving)} stability.");
         Add("pressure", 14, "Pressure mining", "(O)749", 4,
             "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse may bury drops.", false,

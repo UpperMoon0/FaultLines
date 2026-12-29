@@ -15,22 +15,22 @@ internal sealed partial class UpperFaults
     private static readonly TaskStep[] Tasks = {
         new(11,"Open","A strange discovery","Clint saw a golden crack on the north wall of mine floor 120. Strike it with a pickaxe and interact with the opening.","Enter the Upper Faults.",0),
         new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Clear one edge and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
-        new(11,"Brace","A helping hand","Clint suggests holding 10 Wood and interacting with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
+        new(11,"Brace","A helping hand","Craft a Timber Prop or take one from the supply crate. Hold it and interact with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
         new(12,"Survey","Beneath the surface","Interact with a deposit while holding your pickaxe. Blue glints mark hidden pockets.","Survey a deposit.",100),
-        new(13,"Link","Holding it together","Mount two supports on one deposit. Hold a Copper Bar and interact with either support.","Link two supports.",150),
+        new(13,"Link","Holding it together","Mount two supports on one deposit. Hold a Copper Link and interact with either support.","Link two supports.",150),
         new(14,"Pressure","Under pressure","Marlon recommends waiting until stability is 50 or less. Leave enough stability to survive the extraction.","Mine a core at low stability and survive the break.",250),
-        new(16,"Fuse","A crystal's sacrifice","Place a Topaz on a rim rock. A heavy impact on this deposit can consume it.","Absorb an impact with a Topaz fuse.",200),
-        new(18,"Gold","Golden opportunity","Place a Gold Bar on an outer rock. Mine the core for a bonus at the cost of 4 extra stability.","Mine a core with a gold resonator.",300),
-        new(19,"Pillar","Built to last","An Iridium Bar shores up all eight sides. Interact with a rim rock while holding one.","Install an iridium pillar.",400)
+        new(16,"Fuse","A crystal's sacrifice","Place a Topaz Fuse on a rim rock. A heavy impact on this deposit can consume it.","Absorb an impact with a Topaz fuse.",200),
+        new(18,"Gold","Golden opportunity","Place a Gold Resonator on an outer rock. Mine the core for a bonus at the cost of 4 extra stability.","Mine a core with a gold resonator.",300),
+        new(19,"Pillar","Built to last","An Iridium Pillar shores up all eight sides. Interact with a rim rock while holding one.","Install an iridium pillar.",400)
     };
     private static readonly Dictionary<string, string> Letters = new()
     {
-        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a gold crack on the north wall. Give it a tap with your pickaxe, then take a closer look.^Pack some wood. Ten pieces will hold a beam. Look for Upper Faults in your Mining notes under Skills.^   -Clint",
-        ["Collapse"] = "@,^Word got around about those cave-ins. Try putting a prop on an amber beam. It takes the weight off the core. Here's enough timber for two tries.^   -Clint^%item object 388 20 %%",
+        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a gold crack on the north wall. Give it a tap with your pickaxe, then take a closer look.^Craft a Timber Prop before you go. I left a spare in the supply crate. Look for Upper Faults in your Mining notes under Skills.^   -Clint",
+        ["Collapse"] = "@,^Word got around about those cave-ins. Try putting a prop on an amber beam. It takes the weight off the core. Here are two spare props.^   -Clint^%item object NsTut.FaultLines_TimberProp 2 %%",
         ["SurveyTip"] = "@,^That hollow sound means there's a gap in the rock. Hold your pickaxe and interact instead of swinging. You'll hear where the pockets are.^   -Clint",
-        ["WireTip"] = "@,^Got two props on the same seam? Try a Copper Bar on one of them. The wire follows the shorter route around the seam. Look for Copper links in your Mining notes.^   -Clint",
+        ["WireTip"] = "@,^Got two props on the same seam? Try a Copper Link on one of them. The wire follows the shorter route around the seam. Look for Copper links in your Mining notes.^   -Clint",
         ["BearingTip"] = "@,^Those amber marks are carrying the roof. Break one and the stones on either side can crack. Try leaving it in place until last.^   -Gil",
-        ["Danger"] = "@,^I heard you took a knock underground. When the ground flashes red, move two steps clear of the cross. Don't wait for another swing.^   -Marlon"
+        ["Danger"] = "@,^I heard you took a knock underground. When grit starts falling, step clear of the shadows. Don't wait for another swing.^   -Marlon"
     };
     private void RegisterLessons()
     {
@@ -141,9 +141,9 @@ internal sealed partial class UpperFaults
     private static void TakeSupplies(GameLocation c)
     {
         if (!HasCrate(c) || !Near(Crate)) return;
-        var wood = ItemRegistry.Create("(O)388", 10);
-        if (!Game1.player.couldInventoryAcceptThisItem(wood)) { Game1.showRedMessage("Inventory full."); return; }
-        Game1.player.addItemToInventory(wood);
+        var prop = ItemRegistry.Create(Kits[0].Item);
+        if (!Game1.player.couldInventoryAcceptThisItem(prop)) { Game1.showRedMessage("Inventory full."); return; }
+        Game1.player.addItemToInventory(prop);
         Record("Supplies");
         c.playSound("coin");
     }
@@ -158,8 +158,8 @@ internal sealed partial class UpperFaults
         }
         for (int x = 3; x <= 12; x += 9) Pixel(b, Crate, x, 4, 1, 10, new Color(105, 49, 30));
         for (int x = 0; x < 9; x++) Pixel(b, Crate, 3 + x, 12 - x, 2, 2, new Color(255, 194, 98));
-        var data = ItemRegistry.GetDataOrErrorItem("(O)388");
+        var data = ItemRegistry.GetDataOrErrorItem(Kits[0].Item);
         b.Draw(data.GetTexture(), Game1.GlobalToLocal(Game1.viewport, Crate * 64) + new Vector2(16, -20), data.GetSourceRect(), Color.White, 0, Vector2.Zero, 2, SpriteEffects.None, 0);
-        if (Near(Crate)) Label(b, Crate, "10 Wood");
+        if (Near(Crate)) Label(b, Crate, Kits[0].Name);
     }
 }

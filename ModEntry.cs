@@ -12,6 +12,7 @@ public interface IValleySkills
 {
     void RegisterSkill(string json, string provider);
     int GetLevel(string id);
+    string? GetChoice(string id, int level);
 }
 
 public sealed class ModEntry : Mod

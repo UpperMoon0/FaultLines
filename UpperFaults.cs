@@ -21,7 +21,7 @@ internal sealed partial class UpperFaults
     private static readonly Vector2 Fissure = new(13, 5);
     private readonly IModHelper helper;
     private static IValleySkills skills = null!;
-    private readonly PerScreen<Hazard> hazard = new(() => new());
+    private static readonly PerScreen<Hazard> hazard = new(() => new());
 
     internal UpperFaults(IModHelper helper, IValleySkills api)
     {
@@ -57,7 +57,7 @@ internal sealed partial class UpperFaults
             {
                 if (!Eligible || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
-                Game1.showGlobalMessage($"Faults {Depth(e.NewLocation)} - Break a core to open two passages. Blasts shatter gems!");
+                if (!e.NewLocation.modData.ContainsKey(Unlocked)) Hint("Break a core to open both exits. Blasts shatter gems!");
             }
         };
         helper.Events.Input.ButtonPressed += Act;
@@ -123,10 +123,15 @@ internal sealed partial class UpperFaults
                 helper.Input.Suppress(e.Button);
                 Travel(location, side);
             }
-            else if (CoreAt(location, tile, out _))
+            else if (Mark(location, "Twin", tile))
             {
                 helper.Input.Suppress(e.Button);
-                Game1.showGlobalMessage(Brace(location, tile, Game1.player));
+                Hint(TakeTwin(location, tile, Game1.player));
+            }
+            else if (IsNode(location, tile, out _))
+            {
+                helper.Input.Suppress(e.Button);
+                Hint(Brace(location, tile, Game1.player));
             }
         }
     }
@@ -169,23 +174,5 @@ internal sealed partial class UpperFaults
             if (pair.Key.StartsWith(Key + "Change/", StringComparison.Ordinal) && int.TryParse(pair.Value, out int change))
                 value += change;
         return Math.Max(0, value);
-    }
-
-    private static string Brace(GameLocation cave, Vector2 tile, Farmer who)
-    {
-        if (!Near(tile) || !CoreAt(cave, tile, out var origin) || !Eligible || Stability(cave) == 0)
-            return "This core can't be braced.";
-        string key = At("Change/Brace", origin);
-        if (cave.modData.ContainsKey(key)) return "Already braced.";
-        bool crystal = skills.GetLevel("Mining") >= 12;
-        string? id = who.ActiveObject?.QualifiedItemId;
-        if ((id != "(O)335" && !(crystal && id == "(O)68")) || who.Items.CountId("(O)766") < 5)
-            return crystal ? "Hold an Iron Bar (+30) or Topaz (+40). Requires 5 Slime."
-                : "Hold an Iron Bar and bring 5 Slime to brace this core (+30).";
-        who.Items.ReduceId("(O)766", 5);
-        who.reduceActiveItemByOne();
-        cave.modData[key] = id == "(O)68" ? "40" : "30";
-        cave.playSound("hammer");
-        return $"Core braced. Stability: {Stability(cave)}";
     }
 }

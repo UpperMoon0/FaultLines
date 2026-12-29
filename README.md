@@ -74,7 +74,7 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. The entrance stays unlocked.
 
-Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Clear a path to any side and swing at any of its four tiles. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
+Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Clear a path to any side and swing at any of its four tiles. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
 
 | Deposit | Surrounding nodes, plus two ordinary rocks | Core bundle |
 |---|---|---|
@@ -91,14 +91,41 @@ There is no fixed final depth. Each branch generates on first visit using one of
 
 ### Reinforcement and risk
 
-Before breaking the core, interact with any exposed part while holding an Iron Bar with 5 Slime in your backpack to add 30 stability. At Mining 12 a Topaz can replace the bar for 40 stability. Metal braces mark a reinforced core. Each core can be braced once. Mining it later still costs stability. Blasting a core yields only 4 Stone and no core XP.
+Each chamber starts at 100 stability. Ordinary hand mining costs 5 per rim rock and 18 per core before modifiers. Blasts start at 12 and 30, shatter gems and reduce the core payout to 4 Stone with no core XP. Aim at a rock to see its hand-mining forecast. Stability falls when a rock breaks, not with every pickaxe swing.
 
-| Approach | Outer rock | Core | Gem node |
-|---|---:|---:|---|
-| Pickaxe | −5 | −18 | Normal drops |
-| Blast | −12 | −30 | Shatters without drops |
+Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
 
-Stability starts at 100. Clearing everything by hand costs 174. Three iron supports bring available stability to 190. Each support consumes materials immediately, without a machine, fuel or processing time. At base shipping prices iron plus slime costs 145g and Topaz plus slime costs 105g.
+Hold the material and interact with a rim rock. Each deposit takes two supports at once. Interact with an axe or empty hand to dismantle one. You lose the materials, the socket and any copper link. All supports cover the core. Distance along the rim counts neighboring rocks in either direction.
+
+| Mining | Action | Effect |
+|---|---|---|
+| 11 | 10 Wood | Protect one step each way for three covered breaks. Save 4 on rocks and 6 on the core. |
+| 11 | Iron Bar + 5 Slime | Same savings, two steps each way, no wear. |
+| 12 | Interact with pickaxe | Spend 5 energy once per deposit to show hidden pockets and cavities. |
+| 13 | Copper Bar on a support | Connect two supports. Save 3 along the shorter arc and 6 on the core. Opposite supports cover both arcs. The link stops cracks. |
+| 14 | Pressure mining | Gain a chance of extra loot as stability drops. |
+| 15 | Engineer or Seam Hunter | Save 1 more per structural support or add 20 percentage points to pressure loot at 50 stability or less. |
+| 16 | Topaz | Absorb one impact of 12 or more anywhere on the deposit, leaving a cost of 1. |
+| 17 | Deep survey | Survey for 2 energy and preview pressure drops and chain fractures. |
+| 18 | Gold Bar | Gain one bonus item for 4 extra stress within two steps. |
+| 19 | Iridium Bar | Save 4 across the deposit and 9 on the core. |
+| 20 | Warden or Diver | Save 4 on impacts of 12 or more or gain one extra item at 25 stability or less. |
+
+### Reading a chamber
+
+A chamber has one geological condition, two from depth 3 and three from depth 7. The daily seed fixes hidden rolls for each branch. Re-entering preserves shelters, damage, survey findings and remaining minerals.
+
+- **Rich veins** reward adjacent uncovered minerals for 3 extra stress.
+- **Hollow ground** hides one cavity per deposit. Survey for red fissures before risking 8 extra stress.
+- **Crystal resonance** extends a support on a gemstone by one step.
+- **Aftershocks** add 14 stress every 6�9 breaks. Watch the countdown.
+- **Brittle stone** spreads cracks on every rim break and carries them through already cracked rocks.
+- **Fault pressure** adds 3 stress per broken core in other deposits.
+- **Compressed pockets** only pay out at 25 stability or less. Blue glints mark pockets after surveying.
+
+Pristine cores give two bonus items above 75 stability. Delicate cores give one if spared nearby rim blasts. Resonant cores give one per pair of intact gems. Massive and Unstable cores give three and two extra items for 8 and 14 extra stress respectively. Pressurized cores give four at 25 stability or less. Twin cores leave an optional second seam. Interact to spend another 22 stability for three Iridium Ore.
+
+Bonus items depend on the deposit, in order Gold Ore, Amethyst, Coal and Omni Geodes. At Mining 14 the pressure drop chance rises to 15%, 35%, 65% and 100% at 75, 50, 25 and 10 stability respectively. At the lowest tier a surviving strike has a 7% chance of a Prismatic Shard. A collapse can bury loose drops before you collect them.
 
 Watch for red crosses and move off the marked tiles before rocks fall. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals that chamber until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
 

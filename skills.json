@@ -20,12 +20,60 @@
       "11": {
         "Name": "Upper Faults",
         "Icon": "(T)IridiumPickaxe",
-        "Description": "Break the glowing fissure on floor 120. Break a core to open two deeper routes."
+        "Description": "Strike the fissure on floor 120. Support rim rocks with 10 Wood or an Iron Bar and 5 Slime."
       },
       "12": {
-        "Name": "Crystal bracing",
+        "Name": "Prospecting",
+        "Icon": "(T)Pickaxe",
+        "Description": "Interact with a pickaxe to reveal hidden stress and mineral pockets for 5 energy."
+      },
+      "13": {
+        "Name": "Copper links",
+        "Icon": "(O)334",
+        "Description": "Use a Copper Bar on one of two supports. Protects the short arc and core."
+      },
+      "14": {
+        "Name": "Pressure mining",
+        "Icon": "(O)749",
+        "Description": "Below 76 stability, find extra loot. At 10 or less, a shard is possible."
+      },
+      "15": {
+        "Name": "Fault specialist",
+        "Icon": "(O)335",
+        "Description": "Engineer saves 1 more stability per brace. Seam Hunter adds 20% loot chance at 50 stability or less.",
+        "Choices": {
+          "fault.engineer": "Engineer",
+          "fault.gambler": "Seam Hunter"
+        }
+      },
+      "16": {
+        "Name": "Topaz fuse",
         "Icon": "(O)68",
-        "Description": "Use a Topaz and 5 Slime instead of iron to brace a core for 40 stability."
+        "Description": "Use a Topaz to reduce one impact of 12 or more to 1."
+      },
+      "17": {
+        "Name": "Deep survey",
+        "Icon": "(T)GoldPickaxe",
+        "Description": "Prospect for 2 energy. Reveal pressure rolls and preview chain fractures."
+      },
+      "18": {
+        "Name": "Gold resonator",
+        "Icon": "(O)336",
+        "Description": "Place a Gold Bar for extra yield at the cost of 4 more stress per covered break."
+      },
+      "19": {
+        "Name": "Iridium pillar",
+        "Icon": "(O)337",
+        "Description": "Use an Iridium Bar to protect the entire deposit."
+      },
+      "20": {
+        "Name": "Master of the Faults",
+        "Icon": "(O)74",
+        "Description": "Warden saves 4 on impacts of 12 or more. Diver gains 1 extra drop at 25 stability or less.",
+        "Choices": {
+          "fault.warden": "Warden",
+          "fault.diver": "Diver"
+        }
       }
     }
   }

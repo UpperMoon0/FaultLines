@@ -49,6 +49,7 @@ internal sealed partial class UpperFaults
         int left = depth == 1 ? (int)Mineral.Ancient : rng.Next(4);
         cave.modData[Key + "Exit0"] = left.ToString();
         cave.modData[Key + "Exit1"] = ((left + rng.Next(1, 4)) % 4).ToString();
+        RollChamber(cave,rng);
         var other = Enum.GetValues<Mineral>().Where(m => m != first).ToList();
         for (int i = 0; i < layout.Centers.Length; i++)
         {

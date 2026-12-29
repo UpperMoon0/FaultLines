@@ -12,9 +12,17 @@ internal sealed partial class UpperFaults
     private sealed class Hazard
     {
         internal int Last = 100;
+        internal string Hint = "";
+        internal int HintTicks;
         internal int Remaining;
         internal Vector2 Target;
         internal bool Leaving;
+    }
+
+    private static void Hint(string text)
+    {
+        hazard.Value.Hint = text;
+        hazard.Value.HintTicks = 200;
     }
 
     private void Tick(object? sender, UpdateTickedEventArgs e)
@@ -44,6 +52,7 @@ internal sealed partial class UpperFaults
             return;
         }
         if (!Context.IsPlayerFree) return;
+        if (state.HintTicks > 0) state.HintTicks--;
         int value = Stability(current);
         if (state.Last > value && (value <= 30 || state.Last - value >= 12 || state.Last > 60 && value <= 60)
             && state.Remaining == 0)
@@ -87,13 +96,7 @@ internal sealed partial class UpperFaults
         if (!InFaults(location)) return;
         var layout = LayoutOf(location);
         if (Near(layout.Ladder)) Label(b, layout.Ladder, Depth(location) == 1 ? "Return to floor 120" : "Back / Exit");
-        foreach (var center in layout.Centers)
-        {
-            if (!CoreAt(location, center, out _) || !Quarters.Any(q => Near(center + q))) continue;
-            bool braced = location.modData.ContainsKey(At("Change/Brace", center));
-            string info = braced ? "Braced" : "Interact to brace";
-            Label(b, center, $"{TypeAt(location, center)} - {location.objects[center].MinutesUntilReady}/{CoreStrength} - {info}");
-        }
+        DrawSurvey(b, location);
         for (int i = 0; i < 2; i++)
         {
             var tile = layout.Exits[i];
@@ -112,6 +115,7 @@ internal sealed partial class UpperFaults
                 Pixel(b, tile, i, 15 - i, 1, 1, Color.Red);
             }
         }
+        Stamp(b, 14, state.Target, 1, -40);
         Label(b, state.Target, "Falling rocks!");
     }
 
@@ -131,16 +135,6 @@ internal sealed partial class UpperFaults
             var pos = Game1.GlobalToLocal(Game1.viewport, center * 64);
             var source = new Rectangle(32 * (int)TypeAt(cave, center), 0, 32, 32);
             e.SpriteBatch.Draw(sheet, pos, source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, 0.0001f);
-            if (cave.modData.ContainsKey(At("Change/Brace", center)))
-            {
-                foreach (int x in new[] { 8, 108 })
-                {
-                    e.SpriteBatch.Draw(Game1.staminaRect, new Rectangle((int)pos.X + x, (int)pos.Y + 40, 12, 48),
-                        null, new Color(53, 48, 59), 0, Vector2.Zero, SpriteEffects.None, .0002f);
-                    e.SpriteBatch.Draw(Game1.staminaRect, new Rectangle((int)pos.X + x + 4, (int)pos.Y + 44, 4, 36),
-                        null, Color.Aquamarine, 0, Vector2.Zero, SpriteEffects.None, .0003f);
-                }
-            }
         }
         foreach (var tile in layout.Exits)
             e.SpriteBatch.Draw(ladderSheet, Game1.GlobalToLocal(Game1.viewport, tile * 64),
@@ -158,11 +152,6 @@ internal sealed partial class UpperFaults
     private void DrawHud(object? sender, RenderedHudEventArgs e)
     {
         if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot || !InFaults(Game1.currentLocation) || Game1.activeClickableMenu != null) return;
-        int value = Stability(Game1.currentLocation);
-        string text = $"Faults {Depth(Game1.currentLocation)}   |   Stability {value}   |   Rock -5   Core -18";
-        var pos = new Vector2(24, 96);
-        var b = e.SpriteBatch;
-        b.Draw(Game1.staminaRect, new Rectangle(12, 88, (int)Game1.smallFont.MeasureString(text).X + 24, 42), Color.Black * .75f);
-        Utility.drawTextWithShadow(b, text, Game1.smallFont, pos, value <= 30 ? Color.Salmon : Color.White);
+        SurveyHud(e.SpriteBatch, Game1.currentLocation);
     }
 }

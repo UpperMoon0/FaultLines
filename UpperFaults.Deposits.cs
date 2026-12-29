@@ -36,6 +36,7 @@ internal sealed partial class UpperFaults
             { typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch), typeof(int), typeof(int), typeof(float) }),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(VisibleRock)));
         harmony.Patch(AccessTools.Method(typeof(Pickaxe), nameof(Pickaxe.DoFunction)),
+            prefix: new HarmonyMethod(typeof(UpperFaults), nameof(BlockPick)),
             postfix: new HarmonyMethod(typeof(UpperFaults), nameof(Strike)));
         harmony.Patch(AccessTools.Method(typeof(GameLocation), nameof(GameLocation.destroyObject),
             new[] { typeof(Vector2), typeof(Farmer) }),
@@ -50,9 +51,12 @@ internal sealed partial class UpperFaults
     private static void SpawnDeposit(GameLocation cave, Vector2 origin, Mineral mineral, Random random)
     {
         cave.modData[At("Type", origin)] = ((int)mineral).ToString();
-        // The four native stone colliders share one health pool, one support and one payout.
+        // Resonance needs actual gemstones. Ore-only deposits instead reward careful extraction.
+        if (mineral != Mineral.Crystalline && Property(cave, origin) == Trait.Resonant)
+            cave.modData[At("Trait", origin)] = Trait.Pristine.ToString();
+        // The four native stone colliders share one health pool and one payout.
         foreach (var offset in Quarters)
-            Place(origin + offset, "668", "core", CoreStrength);
+            Place(origin + offset, "668", "core", Strength(cave, origin));
         var shell = (string[])Deposits[(int)mineral].Shell.Clone();
         for (int i = 0; i < Rim.Length; i++)
         {
@@ -93,11 +97,11 @@ internal sealed partial class UpperFaults
         foreach (var origin in LayoutOf(location).Centers)
         {
             if (!CoreAt(location, origin, out _)) continue;
-            int strength = CoreStrength;
+            int strength = Strength(location, origin);
             foreach (var offset in Quarters)
                 if (location.objects.TryGetValue(origin + offset, out var part))
                     strength = Math.Min(strength, part.MinutesUntilReady);
-            if (strength == CoreStrength) continue;
+            if (strength == Strength(location, origin)) continue;
             foreach (var offset in Quarters)
                 if (location.objects.TryGetValue(origin + offset, out var part) && part.MinutesUntilReady != strength)
                     part.MinutesUntilReady = strength;
@@ -109,7 +113,7 @@ internal sealed partial class UpperFaults
         string key = At("Change/Hit", origin);
         if (cave.modData.ContainsKey(key)) return;
         cave.removeLightSource(At("Light", origin) + "/" + cave.Name);
-        cave.modData[key] = bomb ? "-30" : "-18";
+        ResolveHit(cave, origin, -1, who, bomb);
         foreach (var offset in Quarters)
             cave.objects.Remove(origin + offset);
         int x = (int)hit.X, y = (int)hit.Y;
@@ -128,19 +132,20 @@ internal sealed partial class UpperFaults
             cave.modData[Unlocked] = "1";
             cave.playSound("discoverMineral");
             if (Game1.currentLocation == cave)
-                Game1.showGlobalMessage("Two passages opened. Look for ladders beyond the deposits.");
+                Hint("Two passages opened. Look for ladders beyond the deposits.");
         }
     }
 
     private static bool Blast(GameLocation __instance, Vector2 tileLocation, Farmer who)
     {
         if (!IsNode(__instance, tileLocation, out string kind)) return true;
+        if (Installed(__instance, tileLocation) != null || Stability(__instance) == 0) return false;
         if (CoreAt(__instance, tileLocation, out var origin))
         {
             Extract(__instance, origin, tileLocation, who ?? Game1.player, true);
             return false;
         }
-        __instance.modData[At("Change/Hit", tileLocation)] = "-12";
+        if (Locate(__instance, tileLocation, out var o, out int i)) ResolveHit(__instance, o, i, who ?? Game1.player, true);
         if (kind != "gem") return true;
         __instance.objects.Remove(tileLocation);
         return false;
@@ -156,8 +161,7 @@ internal sealed partial class UpperFaults
             Extract(__instance, origin, tile, who ?? Game1.player, false);
             return false;
         }
-        string key = At("Change/Hit", tile);
-        if (!__instance.modData.ContainsKey(key)) __instance.modData[key] = "-5";
+        if (Locate(__instance, tile, out var o, out int i)) ResolveHit(__instance, o, i, who ?? Game1.player, false);
         return true;
     }
 }

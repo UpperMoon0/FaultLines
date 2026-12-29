@@ -61,7 +61,6 @@ internal sealed partial class UpperFaults
     private void DrawInstruments(SpriteBatch b, GameLocation c, Vector2 tile, int screenWidth, int screenHeight)
     {
         int stability = Stability(c), countdown = Countdown(c);
-        var state = hazard.Value;
         var focus = Inspect(c, tile);
         var layout = LayoutOf(c);
         bool targeted = Locate(c, tile, out var origin, out int slot);
@@ -187,19 +186,5 @@ internal sealed partial class UpperFaults
             }
             y += detail + 10;
         }
-        string message = state.HintTicks > 0 ? state.Hint : state.NoteTicks > 0 ? "New field notes in Skills > Mining." :
-            IntroRoom(c) ? LessonLine(c) : "";
-        if (message.Length == 0) return;
-        string wrapped = Game1.parseText(message, Game1.smallFont, width - 42);
-        int h = (int)Math.Ceiling(Game1.smallFont.MeasureString(wrapped).Y * .9f) + 32;
-        if (y + h > bottom)
-        {
-            // Keep short-lived feedback readable while the inspection panel is open.
-            if ((state.HintTicks <= 0 && state.NoteTicks <= 0) || screenWidth < 2 * width + 160 || x > 14 || bottom < 272 + h) return;
-            x = screenWidth - width - 94;
-            y = 272;
-        }
-        Frame(b, new(x, y, width, h));
-        Letter(b, wrapped, x + 21, y + h / 2, width - 42, Ink, .9f);
     }
 }

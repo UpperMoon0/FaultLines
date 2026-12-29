@@ -84,7 +84,7 @@ internal sealed partial class UpperFaults
         who.modData[Opened] = "1";
         location.playSound("boulderBreak");
         Game1.createRadialDebris(location, 14, 13, 5, 8, false);
-        Game1.showGlobalMessage("A passage opens! Interact with the crack to enter.");
+        Game1.showGlobalMessage("A passage opens!");
     }
 
     private static void Leave() => Game1.enterMine(120);
@@ -133,12 +133,12 @@ internal sealed partial class UpperFaults
             else if (Mark(location, "Twin", tile))
             {
                 helper.Input.Suppress(e.Button);
-                Hint(TakeTwin(location, tile, Game1.player));
+                if (TakeTwin(location, tile, Game1.player) is string error) Game1.showRedMessage(error);
             }
             else if (IsNode(location, tile, out _))
             {
                 helper.Input.Suppress(e.Button);
-                Hint(Brace(location, tile, Game1.player));
+                if (Brace(location, tile, Game1.player) is string error) Game1.showRedMessage(error);
             }
         }
     }

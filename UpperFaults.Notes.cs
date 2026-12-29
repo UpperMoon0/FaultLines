@@ -15,7 +15,7 @@ internal sealed partial class UpperFaults
     private static IFieldNotes? notes;
     private static void Learn(string id)
     {
-        if (notes?.DiscoverFieldNote("Mining", id) == true) hazard.Value.NoteTicks = 240;
+        notes?.DiscoverFieldNote("Mining", id);
     }
     private void RegisterNotes()
     {

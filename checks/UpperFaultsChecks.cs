@@ -28,7 +28,7 @@ internal sealed class UpperFaultsChecks
             var core = new Vector2(9, 19);
             const string k = "NsTut.FaultLines/Upper/";
             var socket = new Vector2(10, 18);
-            string Brace() => (string)Call("Brace", cave, socket, f)!;
+            string? Brace() => (string?)Call("Brace", cave, socket, f);
             int Cost(Vector2 o, int i)
             {
                 var impact = Call("Predict", cave, o, i, false)!;
@@ -151,9 +151,9 @@ internal sealed class UpperFaultsChecks
                     Check(Equals(Value(unsafeHit, "Danger"), true), "collapse at exactly zero");
                     var safeHit = Call("Remaining", 19, 18)!;
                     Check(Equals(Value(safeHit, "After"), 1) && Equals(Value(safeHit, "Danger"), false), "one point left");
-                    string s = Brace();
-                    Brace();
-                    Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron " + s);
+                    Check(Brace() == null, "silent installation");
+                    Check(Brace() != null, "blocked interaction feedback");
+                    Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 5, "iron");
                     for (int n = 0; n < 6; n++) Hit(socket);
                     Check(cave.objects.ContainsKey(socket) && Stability() == 95, "protected node");
                     Check(Cost(core, -1) == 12, "iron forecast");
@@ -162,8 +162,8 @@ internal sealed class UpperFaultsChecks
                     Brace();
                     Check(stamina == f.Stamina && !cave.modData.ContainsKey(k + "Survey/9/19"), "early survey");
                     f.experiencePoints[3] = 25500;
-                    Brace();
-                    Brace();
+                    Check(Brace() == null, "silent survey");
+                    Check(Brace() != null, "duplicate survey feedback");
                     Check(stamina - f.Stamina == 5 && cave.modData.ContainsKey(k + "Survey/9/19"), "survey once");
                     f.freezePause = 0;
                     f.Items[0] = ItemRegistry.Create("(O)388", 10);

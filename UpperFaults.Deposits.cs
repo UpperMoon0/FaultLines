@@ -131,8 +131,6 @@ internal sealed partial class UpperFaults
         {
             cave.modData[Unlocked] = "1";
             cave.playSound("discoverMineral");
-            if (Game1.currentLocation == cave)
-                Hint("Both ladders unlocked. Approach each to see its deposit type.");
         }
     }
 

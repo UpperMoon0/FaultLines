@@ -129,7 +129,7 @@ Hold the material and interact with a rim rock. Each deposit takes two supports 
 
 ### Reading the cave HUD
 
-The upper panel shows depth, remaining stability and the chamber conditions. Its icons match the Mining Field Notes. The stability bar changes to amber at 50 and red at 25. A tremor countdown counts broken rocks, not swings.
+For help, open **Skills > Mining > Notes**. Discoveries appear there automatically. The upper panel shows depth, remaining stability and the chamber conditions. Its icons match the Mining Field Notes. The stability bar changes to amber at 50 and red at 25. A tremor countdown counts broken rocks, not swings.
 
 Aim at a rock to see how much stability will remain if you break it. The blue **Core** bar tracks the core’s remaining durability. A pickaxe swing can shorten this bar without changing the chamber’s stability.
 

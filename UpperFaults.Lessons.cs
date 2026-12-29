@@ -136,34 +136,16 @@ internal sealed partial class UpperFaults
         Learn("stability");
         foreach (var effect in Enum.GetValues<Condition>()) if (Has(c, effect)) Learn("geo." + effect);
         if (skills.GetLevel("Mining") >= 12) Struggle("SurveyTip", "Survey", 4);
-        if (!c.modData.ContainsKey(Unlocked)) Hint(IntroRoom(c) ? "Go southwest. Clear one stone beside the glowing seam." : "Break a core to open both exits. Blasts shatter gems!");
     }
     private static bool HasCrate(GameLocation c) => IntroRoom(c) && !Done("Supplies");
     private static void TakeSupplies(GameLocation c)
     {
         if (!HasCrate(c) || !Near(Crate)) return;
         var wood = ItemRegistry.Create("(O)388", 10);
-        if (!Game1.player.couldInventoryAcceptThisItem(wood)) { Hint("Make room for 10 Wood."); return; }
+        if (!Game1.player.couldInventoryAcceptThisItem(wood)) { Game1.showRedMessage("Inventory full."); return; }
         Game1.player.addItemToInventory(wood);
         Record("Supplies");
         c.playSound("coin");
-        Hint("Hold the wood. Interact with the amber-marked stone.");
-    }
-    private static string LessonLine(GameLocation c)
-    {
-        var centers = LayoutOf(c).Centers;
-        int i = Array.FindIndex(centers, o => Vector2.DistanceSquared(o, Game1.player.Tile) < 36);
-        return i switch
-        {
-            0 when CoreAt(c, centers[0], out _) => "Mine the glowing seam. Stability falls only when a rock breaks.",
-            1 when Installed(c, centers[1] + Rim[5]) != null && CoreAt(c, centers[1], out _) =>
-                $"The prop cuts stability loss per core from {BaseCore} to {Predict(c, centers[1], -1, false).Cost}. Wood lies south.",
-            2 when HasCrate(c) => "Take the wood from the crate beside this seam.",
-            2 when !Done("Brace") => "Hold 10 Wood and interact with the amber bearing rock.",
-            _ when !c.modData.ContainsKey(Unlocked) => "Head southwest to the first seam. Keep stability above zero.",
-            _ when !Done("Brace") && HasCrate(c) => "Find the old prop northeast and spare wood southeast.",
-            _ => "Both ladders are open. Check each for its deposit type."
-        };
     }
     private static void DrawCrate(SpriteBatch b, GameLocation c)
     {
@@ -178,6 +160,6 @@ internal sealed partial class UpperFaults
         for (int x = 0; x < 9; x++) Pixel(b, Crate, 3 + x, 12 - x, 2, 2, new Color(255, 194, 98));
         var data = ItemRegistry.GetDataOrErrorItem("(O)388");
         b.Draw(data.GetTexture(), Game1.GlobalToLocal(Game1.viewport, Crate * 64) + new Vector2(16, -20), data.GetSourceRect(), Color.White, 0, Vector2.Zero, 2, SpriteEffects.None, 0);
-        if (Near(Crate)) Label(b, Crate, "Take 10 Wood");
+        if (Near(Crate)) Label(b, Crate, "10 Wood");
     }
 }

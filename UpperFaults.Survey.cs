@@ -134,7 +134,7 @@ internal sealed partial class UpperFaults
             var title = new Readout((int)kit.Kind, kit.Name, true);
             if (id == "(O)334" && level >= 13 && !Mark(c, "Wire", o))
             {
-                if (Supports(c, o).Count() < 2) return new(title, new Readout(3, "Place a second support first."));
+                if (Supports(c, o).Count() < 2) return new(title, new Readout(3, "Two supports required"));
                 var link = new Readout(3, "Link with 1 Copper Bar");
                 if (!core) return new(link);
                 var linked = Forecast(c, o, -1, false, null, true);
@@ -142,8 +142,7 @@ internal sealed partial class UpperFaults
                     : new(link, Preview(linked));
             }
             if (kit.Kind == Support.Wood) title = title with { Text = $"Timber prop   {IntAt(c, "Life", tile)}/3" };
-            return new(title, new(3, Mark(c, "Wire", o) ? "Copper link active" : level < 13 ? "Link at Mining 13" : "Link with a Copper Bar"),
-                new(9, "Remove with axe or hand", Item: "(T)Axe"));
+            return Mark(c, "Wire", o) ? new(title, new Readout(3, "Copper link active")) : new(title);
         }
         var held = Kits.FirstOrDefault(k => k.Material == id);
         if (i >= 0 && held != null)
@@ -196,7 +195,7 @@ internal sealed partial class UpperFaults
             if (hit.Fuse >= 0) details.Add(new(2, "Consumes Topaz fuse", true));
         }
         if (!seen && level >= 12 && f.CurrentTool is Pickaxe)
-            details.Add(new(2, $"Survey for {(level >= 17 ? 2 : 5)} energy", Item: "(T)Pickaxe"));
+            details.Add(new(2, $"Survey  {(level >= 17 ? 2 : 5)} energy", Item: "(T)Pickaxe"));
         return new(heading, details.ToArray());
     }
 }

@@ -12,18 +12,9 @@ internal sealed partial class UpperFaults
     private sealed class Hazard
     {
         internal int Last = 100;
-        internal string Hint = "";
-        internal int HintTicks;
-        internal int NoteTicks;
         internal int Remaining;
         internal Vector2 Target;
         internal bool Leaving;
-    }
-
-    private static void Hint(string text)
-    {
-        hazard.Value.Hint = text;
-        hazard.Value.HintTicks = 200;
     }
 
     private void Tick(object? sender, UpdateTickedEventArgs e)
@@ -56,8 +47,6 @@ internal sealed partial class UpperFaults
             return;
         }
         if (!Context.IsPlayerFree) return;
-        if (state.HintTicks > 0) state.HintTicks--;
-        if (state.NoteTicks > 0) state.NoteTicks--;
         int value = Stability(current);
         if (state.Last > value && (value <= 30 || state.Last - value >= 12 || state.Last > 60 && value <= 60)
             && state.Remaining == 0)
@@ -99,7 +88,7 @@ internal sealed partial class UpperFaults
                 Pixel(b, Fissure, edges[i] - w + 1, i, 2 * w, 1, new Color(33, 17, 38));
                 Pixel(b, Fissure, edges[i] + w, i, 1, 1, i % 4 == 0 ? Color.Gold : Color.Coral);
             }
-            if (Near(Fissure)) Label(b, Fissure, open ? "Upper Faults" : "Use pickaxe");
+            if (Near(Fissure)) Label(b, Fissure, open ? "Upper Faults" : "Cracked wall");
             return;
         }
         if (!InFaults(location)) return;
@@ -110,7 +99,7 @@ internal sealed partial class UpperFaults
         {
             var tile = layout.Exits[i];
             if (Vector2.DistanceSquared(tile, Game1.player.Tile) <= 16 && !layout.Centers.Any(c => c.Y == tile.Y && CoreAt(location, c, out _) && Quarters.Any(q => Near(c + q))))
-                Label(b, tile, location.modData.ContainsKey(Unlocked) ? $"Descend: {Destination(location, i)}" : "Break a core");
+                Label(b, tile, location.modData.ContainsKey(Unlocked) ? $"Descend: {Destination(location, i)}" : "Locked");
         }
         var state = hazard.Value;
         if (state.Remaining <= 0) return;

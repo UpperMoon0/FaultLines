@@ -100,11 +100,11 @@ internal sealed partial class UpperFaults
                 t = vertical ? new((x + 8) / 64, y / 64) : new(x / 64, (y - 8) / 64);
         }
         if (Installed(location, t) == null) return true;
-        if (who == Game1.player) Hint("Use an axe or empty hand to dismantle. Materials are lost.");
+        if (who == Game1.player) Game1.showRedMessage("A support locks this rock.");
         return false;
     }
 
-    private static string Brace(GameLocation c, Vector2 tile, Farmer who)
+    private static string? Brace(GameLocation c, Vector2 tile, Farmer who)
     {
         if (!Near(tile) || !Eligible || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
         int level = skills.GetLevel("Mining");
@@ -120,9 +120,9 @@ internal sealed partial class UpperFaults
             who.freezePause = 650;
             c.modData[At("Survey", o)] = "1";
             c.playSound("discoverMineral");
-            return "Amber beams bear weight. Red cracks are hollow. Blue glints hide loot.";
+            return null;
         }
-        if (i < 0) return "Support a surrounding rock with 10 Wood or an Iron Bar and 5 Slime.";
+        if (i < 0) return "Supports only fit on outer rocks.";
         if (Installed(c, tile) != null)
         {
             if (id == "(O)334" && level >= 13)
@@ -133,15 +133,15 @@ internal sealed partial class UpperFaults
                 c.modData[At("Wire", o)] = "1";
                 c.playSound("hammer");
                 Achieve("Link");
-                return "Copper link protects the shortest arc and core.";
+                return null;
             }
-            if (who.CurrentItem != null && who.CurrentTool is not Axe) return "Empty hand or axe to dismantle. Copper Bar to link at Mining 13.";
+            if (who.CurrentItem != null && who.CurrentTool is not Axe) return "Removing a support requires an empty hand or an axe.";
             RemoveSupport(c, o, tile);
             c.playSound("woodyHit");
-            return "Dismantled. This socket is spent.";
+            return null;
         }
         var kit = Kits.FirstOrDefault(k => k.Material == id);
-        if (kit == null) return "Hold 10 Wood or an Iron Bar with 5 Slime. Use a pickaxe to survey at Mining 12.";
+        if (kit == null) return "This rock needs a support material.";
         if (level < kit.Level) return $"{kit.Name} requires Mining {kit.Level}.";
         if (Mark(c, "Spent", tile)) return "This socket is spent.";
         if (Supports(c, o).Count() >= 2) return "Two supports per deposit. Dismantle one first.";
@@ -157,7 +157,7 @@ internal sealed partial class UpperFaults
         Achieve("Brace");
         if (kit.Kind == Support.Pillar) Achieve("Pillar");
         if (level >= 13 && Supports(c, o).Count() == 2) Struggle("WireTip", "Link", 2);
-        return kit.Name + " installed. Empty hand to dismantle.";
+        return null;
     }
     private static void RemoveSupport(GameLocation c, Vector2 o, Vector2 t)
     {

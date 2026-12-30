@@ -52,12 +52,19 @@ public static class FloorArt {
 [FloorArt]::VerifySeams()
 $routes='Metallic','Crystalline','Volcanic','Ancient'
 # void, rock ramp, ground ramp, signature mineral ramp
+# Basalt and lanterns share a ramp. Vary the mineral and reflected floor light.
+$basalt='08071a 101027 161c36 202f4d 2c4767 436786 78a3b5'
 $ramps=@(
-'0f0c19 221a26 342433 4c3240 694549 916052 b77d59 563d3c 694a43 755344 855f4c 9a735c 71372d c56a37 ffad50 fff3bb',
-'0c0c21 17132e 25204a 383264 504989 6767ae 9d91ce 343355 403e67 4b4974 565784 7576a0 3740a0 427ed3 55e9ff f5ffff',
-'140c18 251321 3a1f2c 512938 673442 834142 a55a45 422734 512e39 613642 733e42 8b514b 9e211c e44819 ff8c1e fff88b',
-'090f19 181c26 222c36 313f44 45595a 667968 93a283 343a3a 424c47 505c50 606d5c 7d876a 8c623a d79a45 f8d379 fff8c3'
+"$basalt 102034 193445 203f4d 294b59 416478 82363c cd6440 ffad63 fff0b8",
+"$basalt 101e35 193348 203e55 294c61 41677e 573b94 9364db d6a4ff f9efff",
+"$basalt 121e34 203246 273d4d 304958 486375 741635 d72142 ff503c ffd17c",
+"$basalt 0e2032 143647 1a424c 264f55 3a6b6c 365333 628e35 acce46 e1f991"
 )
+$glow=@('105562 279999 57f5e2 e5ffff'.Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
+function Paint-Glow($x,$y,$pattern){
+ $palette=$palette[0..11]+$glow
+ Paint-Pattern $x $y $pattern
+}
 function Paint-Pattern([int]$x,[int]$y,[string]$pattern){
  foreach($row in $pattern.Split('/')){
   for($u=0;$u -lt $row.Length;$u++){
@@ -75,7 +82,7 @@ function Save-Sheet($image,$name){
 # The geode grows across the shaft, with a tall prism on the left and
 # smaller broken points on the near rim. The lower treads recede into shadow.
 function Draw-Geode([int]$frame) {
- $palette=@('080920 171333 282057 413481 6154a3 9182cd c9b8f4 343677 435aa9 568bda 8ebdf9 20469b 167abe 25bdeb 84faff f7ffff'.Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
+ $palette=@('08071a 101027 161c36 202f4d 2c4767 436786 78a3b5 283858 42567c 687da3 a8cad9 40326e 573b94 9364db d6a4ff f9efff'.Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
  $stone=@(
  '.....1...1..............',
  '....1f1.1e1......11.....',
@@ -116,7 +123,7 @@ function Draw-Geode([int]$frame) {
 $ladder=[Drawing.Bitmap]::new(96,48)
 # Paired wall ornaments, cut mineral faces, and distinct profiles for the four shafts.
 $motifs=@(
-'...11...../..1fe1..../.1edc1.11./.1dc11.1e1/..11.11dc1/.11.1fec1./1fe11dc1../1dc1.11.../.11.......',
+'.........cc/.......cded/......cfec./...ccddc.../..dedcc..../.cfc..cd.../cdc.....c../cc.........',
 '.....1...../....1f1..../...1fee1.../..11eed1.1./.1e1edd11e1/1fe1edd1ed1/1ed1dd1edc1/.1dddc1dc1./..1ccc1c1../...11111...',
 '...cc...../....dc..../....edc.../..c.dd..../..dcce..../...dedc.../....cdc.../.....edc../......dc../.......c..',
 '..1111111../.165555541./.154333341./.153eed341./.153d1d341./.153ddd341./.1533c3341./.144333341./..1222221..'
@@ -131,7 +138,7 @@ function Fill-Box($x,$y,$w,$h,$tone){
  for($j=0;$j -lt $h;$j++){for($k=0;$k -lt $w;$k++){$atlas.SetPixel($x+$k,$y+$j,$palette[$tone])}}
 }
 function Draw-Lamp($x,$y){
- Paint-Pattern $x $y '..111../.15541./.12221./1ddddd1/1cefec1/1cfff c1/1cefec1/1cde dc1/.1ccc1./..111..'.Replace(' ','')
+ Paint-Glow $x $y '..111../.15541./.12221./1ddded1/1cefed1/1ceffd1/1cefed1/1cdeec1/.14331./..111..'
 }
 function Draw-Post($x,$y,$height){
  for($a=0;$a -lt $height;$a++){
@@ -151,36 +158,47 @@ for($theme=0;$theme -lt 4;$theme++){
   for($a=0;$a -lt 8;$a++){
    Paint-Pattern ($ox+$rng.Next(13)) ($oy+$rng.Next(14)) @('88./.a.','8../...','.88/..8','88a/...')[$rng.Next(4)]
   }
-  if($i -ge 64){
+  if($i%4 -eq 2){
+   Paint-Pattern ($ox+$rng.Next(7)) ($oy+$rng.Next(11)) '..aaa..a/.aa98..8/.9888.../..88....'
+  }
+  if($i -ge 64 -and $theme -eq 3){
    for($a=0;$a -lt 3;$a++){
     if($rng.Next(6) -eq 0){continue}
     $xx=$ox+$rng.Next(8)
     Paint-Pattern $xx ($oy+1+5*$a) @('.aaaaaa./a9999998/89999888/.88888..','.aaa..../a99a..a./.888..8./........','..aaaa../.a999988/8999988./.8888...','a....aa./8...a988/....888./........','...aa.../..a98.../..88..a./......8.')[$rng.Next(5)]
    }
+  }elseif($i -ge 64){
+   Paint-Pattern ($ox+2) ($oy+5) @('...aa.../..ab98../.88778..','.....aab../.aa..878../.878......','..a...../.a988.../.8888...','..aa...a/..888..8')[$i%4]
   }elseif($i%4 -eq 0){
    Paint-Pattern ($ox+2) ($oy+6) @('..aa....a./.a988..88./.888......','8.....aa../.88...8.../...888..../.....88...','....aa..../.a..88..a./.88.....8.','...a....../..a88..a../..88...88.')[$theme]
   }
  }
  # Build continuous, bevelled rock clusters at all eight edges of a floor cut.
+ # Stagger flat caps, irregular tall columns and small shale ledges.
  $faces=@(
- '1111...555555441/34441.5644444331/4333145444333321/3321454333322212/2214543322211123/1145433211155443/1543322155544332/4332211544433221/3221145443322112/2114544322111543/1154432211455432/4543221145443321/3322114544322211/2211454332211143/1144322211114422/1111111111111111',
- '...55544....55../..5644434..5434./.544443334.43334/5443332223422223/4333221112221112/32211..444...551/21...554434.5434/...5544433344333/..54433332232222/.443332221121111/33222111..5555../2211..445564445./1...454344443334/..55433233322223/.433222122211112/1221111111111111',
- '3332211112233332/2221155555222221/1145564444433111/1455443333322144/3433332222211433/2322221111113322/1211111544432221/1144555443321111/4454433332211444/3333322221145433/2222111114433322/1111555443322211/4455443332211144/3333222221144433/2222111112222222/1111111111111111'
+ '2233211111222221/3332123333444321/4321344444445543/5214455444555554/3135666555544446/2133433443223233/1123422332112321/1123321322112221/4323321321211121/5532321221111123/3442221121112344/2321111111234555/1211123444554322/1112355444432212/1123433222111111/1111111111111111',
+ '1122221111233322/1344443213445544/3555555434555655/6544456644323443/3322334433212332/3211233322112221/2211233211111112/1122122112333444/3444332134445555/4555543355655443/3334566624322322/2212334323321212/1112233222321111/1112122211211111/1111112111111111/1111111111111111',
+ '3333211122222112/4444432134443213/5555544345555445/4323555656445654/3223334433223422/2112133322112312/1121112221112211/3321111211112111/5443321112221111/4555543244443111/3234455555444334/2132323346555554/1122312232333432/1112111121122312/1111111111112111/1111111111111111'
  )
+ foreach($face in $faces){
+  if($face.Split('/').Length -ne 16 -or ($face.Split('/')|Where-Object {$_.Length -ne 16})){throw "Invalid cliff tile $face"}
+ }
  for($i=128;$i -lt 910;$i++){
   $ox=$i%32*16;$oy=($i -shr 5)*16
   $mask=if($i -ge 900){8}elseif($i -ge 896){0}else{[int][math]::Floor(($i-128)/3)}
   Fill-Box $ox $oy 16 16 0
   if($mask -eq 0 -and $i -lt 896){continue}
   $variant=$i%3
-  if($theme -eq 3){
-   Fill-Box $ox $oy 16 16 1
-   for($a=0;$a -lt 3;$a++){
-    $xx=$ox+($a%2)*4
-    Paint-Pattern $xx ($oy+$a*5) '55555555554/54444444443/54433333443/43333333332/22222222221'
-    Paint-Pattern ($ox+11-($a%2)*11) ($oy+$a*5) '15555/15444/14443/13333/12222'
-   }
-  }else{Paint-Pattern $ox $oy $faces[$variant]}
+  $face=$faces[$variant]
+  if(($mask -band 3) -and !($mask -band 12)){
+   # Turn strata around the side of a chamber, avoiding repeated horizontal bands.
+   $cols=$face.Split('/')
+   $face=(0..15|ForEach-Object {
+    $col=if($mask -band 1){15-$_}else{$_}
+    -join $cols.ForEach({$_[$col]})
+   }) -join '/'
+  }
+  Paint-Pattern $ox $oy $face
   # Sculpt each outer silhouette. Fade the stone away from the playable edge.
   for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
    $d=32
@@ -199,15 +217,28 @@ for($theme=0;$theme -lt 4;$theme++){
    $atlas.SetPixel($ox+$x,$oy+$y,$palette[[math]::Max(0,$tone-$loss)])
   }}
   if($i -ge 128 -and $i -lt 896 -and ($mask -band 8)){
-   if($theme -eq 1 -and $variant -eq 0){Paint-Pattern ($ox+3) ($oy+4) '..4..../.454.../.564.4./.563454/4563554/3543543/2432432/1321321'}
-   if($theme -eq 2 -and $variant -eq 2){Paint-Pattern ($ox+2) ($oy+3) '..2...../..32..../...32.../...c2.../..cd3.../.32c23../32..c23./2....c32'}
-   if($theme -eq 0 -and $variant -eq 1){Paint-Pattern ($ox+4) ($oy+5) '....111../..115541/.1554431/15443321/4322211./2111....'}
+   if($variant -eq 2 -and $mask -in 72,136,200){
+    Paint-Glow ($ox+4) ($oy+8) '...de...../..def...d./...c...eed/.dd...ccd./.ec....c..'
+   }
+   # Small inclusions on the cliff face, kept clear of the walkable edge.
+   if($variant -eq 1){
+    $vein=@(
+     '........cc/......cdec/...ccdec../..deddc.../.cddc...../cc........',
+     '.....1..../....1e1.../..1.1fd1.1/.1e11ed11e/.1dd1dc1dc/..1ccccc1.',
+     '..c......./...dc...../....edc.../...cdec.../..cd..dc../.dc....ed./.c......c.',
+     '..dded...d/.dedddeddd/ccddcdccd./.cd..d..c./.cc..c..../..c.......'
+    )[$theme]
+    Paint-Pattern ($ox+3) ($oy+5) $vein
+   }
   }
   if($i -ge 900){
    switch($i){
     900 {Paint-Pattern ($ox+2) ($oy+3) $motifs[$theme]}
-    901 {Draw-Lamp ($ox+5) ($oy+3)}
-    902 {Draw-Post ($ox+5) $oy 16;Paint-Pattern $ox $oy '1555555555555551/.14443333334441./..122222222221..'}
+    901 {Paint-Glow ($ox+2) ($oy+5) '...ee......./..dfed...ed./..ccc..deffd/.d.c...ccdc./efdc.ed..c../cc..cfd.....'}
+    902 {
+     if($theme -eq 3){Paint-Pattern ($ox+3) ($oy+4) '..4555554../.543333345./54345554345/43453235434/33432323433/23453235432/23445554432/12333333321/12121212121'}
+     else{Paint-Glow ($ox+5) ($oy+8) '..d..../.ded..d/..c..ef/.....cc'}
+    }
     903 {Paint-Pattern ($ox+1) ($oy+6) $motifs[$theme]}
    }
   }
@@ -340,8 +371,8 @@ for($theme=0;$theme -lt 4;$theme++){
    $strength=[math]::Max(0,7-[math]::Floor($radius))
    $base=$atlas.GetPixel($x,$y)
    if($strength -gt 0 -and $base.GetBrightness() -gt 0.085){
-    $light=$palette[14]
-    $mix=$strength*.055
+    $light=$glow[2]
+    $mix=$strength*.048
     $atlas.SetPixel($x,$y,[Drawing.Color]::FromArgb($base.R*(1-$mix)+$light.R*$mix,$base.G*(1-$mix)+$light.G*$mix,$base.B*(1-$mix)+$light.B*$mix))
    }
   }}

@@ -16,6 +16,8 @@ internal sealed partial class UpperFaults
     // Fault Lines' Mining skill definition has vanilla level 10 at 15,000
     // XP, then 5,000 XP for Mining 11. Valley Skills' GetLevel is screen-local.
     private const int OpeningRankXp = 20000;
+    private const int SkullCavernFloor = 50;
+    private const int SkullCavernMineLevelOffset = 120;
     private const string IridiumBarId = "(O)337";
     private const string Cinders = "(O)848";
     private static readonly TaskStep[] Investigation = {
@@ -23,8 +25,8 @@ internal sealed partial class UpperFaults
             "Clint found a turquoise vein beside the ladder at the bottom of the Mines. Something on the other side answered his hammer.",
             "Inspect the turquoise crack on floor 120.", 0),
         new(11, "Desert", "An echo beneath the sand",
-            "A low note travels up through the stone. Gil once heard that same rumble a hundred floors below the desert.",
-            "Reach floor 100 of Skull Cavern.", 0),
+            "A low note travels up through the stone. Gil once heard that same rumble fifty floors below the desert.",
+            $"Reach floor {SkullCavernFloor} of Skull Cavern.", 0),
         new(11, "Summit", "The singing forge",
             "A high, clear note hangs in the air after the rumble. Clint thinks the old forge at the top of Ginger Island's volcano rings like that.",
             "Reach the Volcano Caldera on Ginger Island.", 0),
@@ -132,7 +134,8 @@ internal sealed partial class UpperFaults
         if (!f.modData.ContainsKey(Key + "Done/Listen")) return "Listen";
         if (f.modData.ContainsKey(OrderDay)) return CommissionReady(f) ? "Tune" : "Temper";
         // Skull Cavern starts at mine level 121. The game excludes side branches.
-        if (f.deepestMineLevel < 220 && !f.mailReceived.Contains("qiCave")) return "Desert";
+        if (f.deepestMineLevel < SkullCavernMineLevelOffset + SkullCavernFloor
+            && !f.mailReceived.Contains("qiCave")) return "Desert";
         if (!f.locationsVisited.Contains("Caldera") && !f.mailReceived.Contains("CalderaTreasure"))
             return "Summit";
         return "Order";
@@ -143,6 +146,16 @@ internal sealed partial class UpperFaults
         CompleteOpeningClaim();
         var f = Game1.player;
         var next = NextClue(f);
+        // Basic quests can retain their cached description/objective in older
+        // saves. Refresh the existing item in place, preserving quest state.
+        var desert = Investigation.Single(t => t.Id == "Desert");
+        foreach (var quest in f.questLog.Where(q => q.id.Value == Tag + desert.Id && !q.completed.Value))
+        {
+            if (quest.questDescription == "A low note travels up through the stone. Gil once heard that same rumble a hundred floors below the desert.")
+                quest.questDescription = desert.Story;
+            if (quest.currentObjective == "Reach floor 100 of Skull Cavern.")
+                quest.currentObjective = desert.Objective;
+        }
         // Another farmer's investigation removes redundant objectives without
         // crediting this farmer with personal completions they never performed.
         bool unlockedByAnother = SharedEntranceOpen && !f.modData.ContainsKey(Opened);

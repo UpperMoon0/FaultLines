@@ -1,7 +1,7 @@
 {
   "Name": "Fault Lines",
   "Author": "NsTut",
-  "Version": "0.2.1",
+  "Version": "0.2.2",
   "Description": "Extend Mining to level 20, craft jewelry, grind ore and explore the Upper Faults.",
   "UniqueID": "NsTut.FaultLines",
   "EntryDll": "FaultLines.dll",

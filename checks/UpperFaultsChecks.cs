@@ -312,16 +312,32 @@ internal sealed class UpperFaultsChecks
                     Game1.exitActiveMenu();
                     Game1.dialogueUp=false;
                     f.CanMove=true;
-                    f.deepestMineLevel=219;
-                    Check(Clue()=="Desert" && f.hasQuest("NsTut.FaultLines_Desert"),"Skull 99");
+                    f.deepestMineLevel=169;
+                    Check(Clue()=="Desert" && f.hasQuest("NsTut.FaultLines_Desert"),"Skull 49");
+                    // Existing incomplete quests retain their identity and get
+                    // the corrected objective and story before any progression.
+                    var desertQuest = f.questLog.Single(q => q.id.Value == "NsTut.FaultLines_Desert");
+                    desertQuest.questDescription = "A low note travels up through the stone. Gil once heard that same rumble a hundred floors below the desert.";
+                    desertQuest.currentObjective = "Reach floor 100 of Skull Cavern.";
+                    Call("SyncInvestigation");
+                    Check(f.questLog.Any(q => ReferenceEquals(q, desertQuest)) && !desertQuest.completed.Value
+                        && desertQuest.currentObjective == "Reach floor 50 of Skull Cavern."
+                        && desertQuest.questDescription.Contains("fifty floors"), "saved Desert quest refresh");
                     var caldera = Game1.locations.OfType<StardewValley.Locations.Caldera>().Single().Name;
                     f.locationsVisited.Add(caldera);
                     Check(Clue()=="Desert","caldera first");
-                    f.deepestMineLevel=220;
+                    f.mailReceived.Add("qiCave");
+                    Check(Clue()=="Order","previous Qi cave completion still qualifies");
+                    f.mailReceived.Remove("qiCave");
+                    Check(Clue()=="Desert","floor 49 is still insufficient");
+                    f.deepestMineLevel=170;
                     Check(Clue()=="Order","existing cave visits " + caldera);
+                    f.deepestMineLevel=220;
+                    Check(Clue()=="Order","legacy floor 100 remains qualified");
+                    f.deepestMineLevel=170;
                     f.locationsVisited.Remove(caldera);
                     Call("SyncInvestigation");
-                    Check(Clue()=="Summit" && f.hasQuest("NsTut.FaultLines_Summit"), "Skull 100 only");
+                    Check(Clue()=="Summit" && f.hasQuest("NsTut.FaultLines_Summit"), "Skull 50 only");
                     f.locationsVisited.Add(caldera);
                     Call("SyncInvestigation");
                     Check(f.hasQuest("NsTut.FaultLines_Order"), "shop objective");

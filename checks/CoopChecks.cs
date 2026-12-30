@@ -11,7 +11,7 @@ internal sealed class CoopChecks
     private bool launched, benchChecked, guestEntered, guestPromoted, hostEntered;
     private bool collapseTravelTarget, targetCollapsed, blockedTravelVerified, lowRankMineStarted, lowRankMineObserved;
     private Vector2 lowRankVeinTile;
-    private int miningStep;
+    private int miningStep, expectedDeferredNotices;
     private bool contested;
     private Vector2 veinTile, blastTile;
     private int beforeVeinXp, beforeVeinStability;
@@ -536,6 +536,11 @@ internal sealed class CoopChecks
                         Call("Achieve",lesson);
                         CheckLessonReward(f,lesson,reward);
                     }
+                    // Valley Skills groups newly readable notes when several
+                    // are pending at the same rank promotion (e.g. Fuse/Gold).
+                    expectedDeferredNotices=f.modData.Keys.Count(k=>k.StartsWith(Pending,StringComparison.Ordinal));
+                    Check(expectedDeferredNotices>0 && f.modData.ContainsKey(Pending+"deep"),
+                        "deep survey was not among deferred encounters");
                     Game1.hudMessages.Clear();
                     shared=true;
                     f.Position=new Vector2(35,10)*64;
@@ -543,7 +548,15 @@ internal sealed class CoopChecks
                     break;
                 case 4:
                     if(!f.currentLocation.modData.ContainsKey(Key+"Passages")) return;
-                    Check(!f.modData.ContainsKey(Pending+"deep") && Game1.hudMessages.Any(m => m.message?.Contains("Deep survey")==true),"deferred notice");
+                    var miningNotices=Game1.hudMessages.Select(m=>m.message)
+                        .Where(m=>m!=null && m.Contains("(Mining)",StringComparison.Ordinal)).ToArray();
+                    bool announced=miningNotices.Any(m=>m!.Contains("Deep survey",StringComparison.Ordinal))
+                        || miningNotices.Any(m=>m!.Contains(" new field notes",StringComparison.Ordinal)
+                            && int.TryParse(m.Split(' ')[0],out int announcedCount)
+                            && announcedCount>=expectedDeferredNotices);
+                    Check(!f.modData.ContainsKey(Pending+"deep") && NoteVisible(helper,"deep") && announced,
+                        "deferred Mining notice expected "+expectedDeferredNotices+"; pending="+f.modData.ContainsKey(Pending+"deep")
+                            +"; HUD="+string.Join(" | ",miningNotices));
                     Game1.hudMessages.Clear();
                     Call("Learn","deep");
                     Check(!f.modData.ContainsKey(Pending+"deep"),"duplicate discovery");

@@ -15,6 +15,87 @@
       "18": 8500,
       "19": 9000,
       "20": 9500
+    },
+    "Rewards": {
+      "11": {
+        "Name": "Upper Faults",
+        "Icon": "(T)IridiumPickaxe",
+        "Description": "Investigate the sound on floor 120 for Clint. Craft supports in your inventory and use them on outer rocks.",
+        "Extras": [
+          {
+            "Name": "Miner's Satchel",
+            "Icon": "(O)NsTut.FaultLines_MinersSatchel",
+            "Description": "Carry six reinforcement types in one slot. Use Tool to open."
+          },
+          {
+            "Name": "Timber Prop",
+            "Icon": "(O)NsTut.FaultLines_TimberProp",
+            "Description": "20 Wood and 5 Fiber make two props. Each lasts three covered breaks."
+          },
+          {
+            "Name": "Iron Brace",
+            "Icon": "(O)NsTut.FaultLines_IronBrace",
+            "Description": "1 Iron Bar, 5 Slime and 5 Wood. Protects two rocks on each side without wearing out."
+          }
+        ]
+      },
+      "12": {
+        "Name": "Prospecting",
+        "Icon": "(T)Pickaxe",
+        "Description": "Interact with a pickaxe to reveal stability risks and mineral pockets for 5 energy."
+      },
+      "13": {
+        "Name": "Copper Link",
+        "Icon": "(O)NsTut.FaultLines_CopperLink",
+        "Description": "Connect two installed supports to protect the short arc and core.",
+        "Recipe": "NsTut.FaultLines_CopperLink"
+      },
+      "14": {
+        "Name": "Pressure mining",
+        "Icon": "(O)749",
+        "Description": "Below 76 stability, find extra loot. At 10 or less, a shard is possible."
+      },
+      "15": {
+        "Name": "Fault specialist",
+        "Icon": "(O)NsTut.FaultLines_IronBrace",
+        "Description": "Engineer saves 1 more stability per brace. Seam Hunter adds 20% loot chance at 50 stability or less.",
+        "Choices": {
+          "fault.engineer": "Engineer",
+          "fault.gambler": "Seam Hunter"
+        }
+      },
+      "16": {
+        "Name": "Topaz Fuse",
+        "Icon": "(O)NsTut.FaultLines_TopazFuse",
+        "Description": "Absorb one impact of 12 or more stability, reducing it to 1.",
+        "Recipe": "NsTut.FaultLines_TopazFuse"
+      },
+      "17": {
+        "Name": "Deep survey",
+        "Icon": "(T)GoldPickaxe",
+        "Description": "Prospect for 2 energy. Reveal pressure rolls and preview chain fractures."
+      },
+      "18": {
+        "Name": "Gold Resonator",
+        "Icon": "(O)NsTut.FaultLines_GoldResonator",
+        "Description": "Gain an extra item for 4 more stability per covered break.",
+        "Recipe": "NsTut.FaultLines_GoldResonator"
+      },
+      "19": {
+        "Name": "Iridium Pillar",
+        "Icon": "(O)NsTut.FaultLines_IridiumPillar",
+        "Description": "Protect every rock in the deposit and save 9 stability on the core.",
+        "Recipe": "NsTut.FaultLines_IridiumPillar"
+      },
+      "20": {
+        "Name": "Master of the Faults",
+        "Icon": "(O)74",
+        "Description": "Warden saves 4 on impacts of 12 or more. Diver gains 1 extra drop at 25 stability or less.",
+        "Choices": {
+          "fault.warden": "Warden",
+          "fault.diver": "Diver"
+        }
+      }
     }
   }
 ]

@@ -1,12 +1,13 @@
 {
   "Name": "Fault Lines",
   "Author": "NsTut",
-  "Version": "0.0.1",
-  "Description": "Extends Mining to level 20 through Valley Skills.",
+  "Version": "0.1.0",
+  "Description": "Extend Mining to level 20, craft jewelry, grind ore and explore the Upper Faults.",
   "UniqueID": "NsTut.FaultLines",
   "EntryDll": "FaultLines.dll",
   "MinimumApiVersion": "4.1.0",
+  "UpdateKeys": ["CurseForge:1915669"],
   "Dependencies": [
-    { "UniqueID": "NsTut.ValleySkills" }
+    { "UniqueID": "NsTut.ValleySkills", "MinimumVersion": "0.1.0" }
   ]
 }

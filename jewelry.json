@@ -1,6 +1,7 @@
 [
   {
     "Key": "TopazCuff",
+    "LikedBy": ["Clint"],
     "Name": "Topaz Cuff",
     "Level": 4,
     "Minutes": 160,
@@ -14,6 +15,7 @@
   },
   {
     "Key": "AmethystPendant",
+    "LovedBy": ["Abigail"],
     "Name": "Amethyst Pendant",
     "Level": 5,
     "Minutes": 180,
@@ -27,6 +29,7 @@
   },
   {
     "Key": "AquamarineBrooch",
+    "LovedBy": ["Emily"],
     "Name": "Aquamarine Brooch",
     "Level": 6,
     "Minutes": 240,
@@ -40,6 +43,7 @@
   },
   {
     "Key": "JadeBangle",
+    "LikedBy": ["Caroline"],
     "Name": "Jade Bangle",
     "Level": 7,
     "Minutes": 260,
@@ -53,6 +57,7 @@
   },
   {
     "Key": "RubyPendant",
+    "LikedBy": ["Emily"],
     "Name": "Ruby Pendant",
     "Level": 8,
     "Minutes": 320,
@@ -66,6 +71,7 @@
   },
   {
     "Key": "EmeraldBrooch",
+    "LovedBy": ["Penny"],
     "Name": "Emerald Brooch",
     "Level": 9,
     "Minutes": 320,
@@ -79,6 +85,7 @@
   },
   {
     "Key": "DiamondDiadem",
+    "LikedBy": ["Haley"],
     "Name": "Diamond Diadem",
     "Level": 10,
     "Minutes": 840,
@@ -89,5 +96,89 @@
     "Price": 2800,
     "Sprite": 6,
     "Description": "Tiny iridium spires surround a brilliant diamond."
+  },
+  {
+    "Key": "QuartzStuds",
+    "LikedBy": ["Emily"],
+    "Name": "Quartz Studs",
+    "Level": 4,
+    "Minutes": 110,
+    "Inputs": {
+      "(O)334": 1,
+      "(O)80": 1
+    },
+    "Price": 140,
+    "Sprite": 12,
+    "Description": "Twin quartz points sparkle in tiny copper settings."
+  },
+  {
+    "Key": "EarthCrystalSignet",
+    "LikedBy": ["Dwarf"],
+    "Name": "Earth Crystal Signet",
+    "Level": 4,
+    "Minutes": 140,
+    "Inputs": {
+      "(O)334": 1,
+      "(O)86": 1
+    },
+    "Price": 180,
+    "Sprite": 13,
+    "Description": "A square earth crystal forms the seal of this copper keepsake."
+  },
+  {
+    "Key": "MirrorHairpin",
+    "LikedBy": ["Haley"],
+    "Name": "Mirror Hairpin",
+    "Level": 5,
+    "Minutes": 190,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)338": 1
+    },
+    "Price": 275,
+    "Sprite": 14,
+    "Description": "A polished sliver of quartz shines between two iron prongs."
+  },
+  {
+    "Key": "FrostfallEarring",
+    "LovedBy": ["Sebastian"],
+    "Name": "Frostfall Earring",
+    "Level": 6,
+    "Minutes": 210,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)84": 1
+    },
+    "Price": 315,
+    "Sprite": 15,
+    "Description": "A frozen tear hangs like an icicle from a slender iron hook."
+  },
+  {
+    "Key": "CarvedBoneComb",
+    "LikedBy": ["Penny"],
+    "Name": "Carved Bone Comb",
+    "Level": 7,
+    "Minutes": 120,
+    "Inputs": {
+      "(O)335": 1,
+      "(O)881": 1
+    },
+    "Price": 210,
+    "Sprite": 16,
+    "Description": "A row of carved bone teeth sits beneath a curved iron spine."
+  },
+  {
+    "Key": "EmberTorc",
+    "LikedBy": ["Clint"],
+    "Name": "Ember Torc",
+    "Level": 8,
+    "Minutes": 270,
+    "Inputs": {
+      "(O)336": 1,
+      "(O)82": 1
+    },
+    "Price": 560,
+    "Sprite": 17,
+    "Description": "Fire quartz glows at the open ends of a twisted gold collar."
   }
 ]

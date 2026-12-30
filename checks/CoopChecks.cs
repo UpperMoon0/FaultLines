@@ -1,0 +1,236 @@
+using Microsoft.Xna.Framework;
+using System.Reflection;
+using StardewModdingAPI;
+using StardewValley;
+using StardewValley.Menus;
+
+namespace FaultLinesChecks;
+
+internal sealed class CoopChecks
+{
+    private bool launched, benchChecked;
+    private int miningStep;
+    private bool contested;
+    private const string Prefix = "NsTut.FaultLines_";
+    private Vector2 benchTile, grinderTile;
+    private static void OpenBench(StardewValley.Object obj) =>
+        Type.Assembly.GetType("FaultLines.BenchAccess")!.GetMethod("Interact", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,new object[]{obj});
+    private readonly int[] phase = new int[2];
+    private readonly uint[] until = new uint[2];
+    private bool ready, shared, visited, failed, collapse;
+    private readonly bool[] rescued = new bool[2];
+    private const string Pending = "NsTut.ValleySkills/PendingNotes/Mining/";
+    private const string Id = "NsTut.FaultLines_UpperFaults", Key = "NsTut.FaultLines/Upper/", Notes = "NsTut.ValleySkills/Notes/Mining/";
+    private static readonly Type Type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("FaultLines.UpperFaults")).First(t => t != null)!;
+    private static object? Call(string name, params object[] args) =>
+        Type.GetMethod(name,BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,args);
+    private static void Check(bool ok, string label) { if (!ok) throw new Exception(label); }
+    public void Tick(IModHelper helper, uint ticks)
+    {
+        string path = Path.Combine(helper.DirectoryPath,"coop.txt");
+        void Log(string message) => File.AppendAllText(path, $"{ticks} {Context.ScreenId} {message}\n");
+        try
+        {
+            if (!launched && Context.IsWorldReady && ticks > 300 && Context.IsMainPlayer)
+            {
+                File.WriteAllText(path,"");
+                launched = true;
+                Log("Launching " + Game1.getFarm().buildings.Count);
+                GameRunner.instance.AddGameInstance(PlayerIndex.Two);
+                return;
+            }
+            if (!launched) return;
+            if (ticks % 90 == 0) Log($"{Game1.gameMode} {Context.IsWorldReady} {Game1.currentLocation?.Name} {Game1.activeClickableMenu?.GetType().Name} {TitleMenu.subMenu?.GetType().Name} {Game1.getOnlineFarmers().Count()}");
+            if (!Context.IsMainPlayer && (Game1.activeClickableMenu as FarmhandMenu ?? TitleMenu.subMenu as FarmhandMenu) is {} menu && menu.MenuSlots.Count > 0 && !menu.approvingFarmhand)
+            {
+                Log("join");
+                menu.MenuSlots[0].Activate();
+            }
+            bool host = Context.IsMainPlayer;
+            if (host && (ticks > 2400 || failed || visited)) { Log(visited && !failed ? "PASS" : "FAIL"); Game1.game1.Exit(); return; }
+            if (!Context.IsWorldReady || Game1.getOnlineFarmers().Count() < 2 || Game1.fadeToBlack || Game1.locationRequest != null) return;
+            var f = Game1.player;
+            int index = Context.ScreenId;
+            if (Game1.activeClickableMenu is CharacterCustomization)
+            {
+                f.Name="Coop";
+                f.isCustomized.Value=true;
+                Game1.exitActiveMenu();
+                f.CanMove=true;
+            }
+            if (collapse)
+            {
+                if (f.currentLocation.Name == "Hospital" && f.stats.TimesUnconscious > 0) rescued[index] = true;
+                visited = rescued.All(r => r);
+                return;
+            }
+            if (ticks < until[index]) return;
+            if (!host && phase[index] == 1 && !benchChecked)
+            {
+                Check(Game1.activeClickableMenu?.GetType().Name == "StationMenu", "farmhand bench reservation " + Game1.activeClickableMenu?.GetType().Name);
+                Game1.exitActiveMenu();
+                benchChecked=true;
+                until[index]=ticks+90;
+                return;
+            }
+            if (!Context.IsPlayerFree) return;
+            void Next() { Log($"stage {phase[index]}"); phase[index]++; until[index]=ticks+90; }
+            switch (phase[index])
+            {
+                case 0:
+                    f.experiencePoints[3] = host ? 87500 : 30500;
+                    f.modData[Key+"Opened"]="1";
+                    if(host)
+                    {
+                        var hand=Game1.getOnlineFarmers().First(p=>p!=f);
+                        benchTile=hand.Tile + Vector2.UnitX;
+                        grinderTile=hand.Tile - Vector2.UnitX;
+                        void Place(string name,Vector2 tile)
+                        {
+                            var machine = (StardewValley.Object)ItemRegistry.Create("(BC)"+Prefix+name);
+                            var location = hand.currentLocation;
+                            location.objects[tile]=machine;
+                            machine.TileLocation=tile;
+                            machine.Location=location;
+                        }
+                        Place("JewelersBench",benchTile);
+                        Place("OreGrinder",grinderTile);
+                        Game1.warpFarmer(Id,12,9,2);
+                    }
+                    else
+                    {
+                        if(!f.currentLocation.objects.TryGetValue(benchTile,out var bench)) return;
+                        f.Position=(benchTile-Vector2.UnitX)*64;
+                        var grinder=f.currentLocation.objects[grinderTile];
+                        f.Items[0]=ItemRegistry.Create("(O)378",4);
+                        f.Items[1]=ItemRegistry.Create("(O)390");
+                        Check(grinder.PlaceInMachine(grinder.GetMachineData(),f.Items[0],false,f,false,false)
+                            && f.Items[0]==null && f.Items[1]==null,"farmhand grinder");
+                        OpenBench(bench);
+                    }
+                    Next();
+                    break;
+                case 1:
+                    if(host)
+                    {
+                        Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"host arrival");
+                        var cabin=Game1.getOnlineFarmers().First(p=>p!=f).currentLocation;
+                        if(!benchChecked) return;
+                        Check(cabin.objects[grinderTile].heldObject.Value?.ItemId == Prefix+"CopperDust","replicated grinder output");
+                        // The client removes the reservation on the next update and it replicates back to the host.
+                        if (cabin.objects[benchTile].modData.ContainsKey("NsTut.FaultLines/Reservation"))
+                        {
+                            Check(ticks < until[1]+90,"bench release timeout");
+                            return;
+                        }
+                        ready=true;
+                    }
+                    else
+                    {
+                        if(!ready) return;
+                        Check(!f.modData.ContainsKey(Notes+"stability"),"discovery leaked from host");
+                        Game1.warpFarmer(Id,12,9,2);
+                    }
+                    Next();
+                    break;
+                case 2:
+                    if(host)
+                    {
+                        if(!contested && miningStep==2 && f.currentLocation.modData.ContainsKey(Key+"MiningTurn"))
+                        {
+                            Check(f.currentLocation.modData.ContainsKey(Key+"Survey/9/19"),"shared survey");
+                            Check(!f.modData.ContainsKey(Notes+"deep"),"remote learning");
+                            Check(!f.currentLocation.modData.ContainsKey(Key+"Kit/10/18"),"socket starts empty");
+                            // Race the farmhand at the same socket while their grant is active.
+                            f.Position=new Vector2(10,17)*64;
+                            f.CurrentToolIndex=0;
+                            f.Items[0]=ItemRegistry.Create("(O)"+Prefix+"IronBrace");
+                            Call("InteractWithDeposit",f.currentLocation,new Vector2(10,18),false);
+                            contested=true;
+                        }
+                        if(!shared) return;
+                        Check(contested && f.Items[0]?.ItemId==Prefix+"IronBrace"
+                            && f.currentLocation.modData[Key+"Kit/10/18"]=="0","competing host kept iron brace, farmhand installed timber");
+                        Check(f.currentLocation.modData.ContainsKey(Key+"Passages"),"farmhand core shared");
+                        Check(f.currentLocation.modData.ContainsKey(Key+"Kit/10/18"), "replicated support");
+                        Check(!f.modData.ContainsKey(Notes+"pressure"), "rank alone revealed pressure");
+                    }
+                    else
+                    {
+                        Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"farmhand arrival");
+                        var room=f.currentLocation;
+                        var rim=new Vector2(9,18);
+                        // Use the same asynchronous grant path as the action button and tools.
+                        switch(miningStep)
+                        {
+                            case 0:
+                                f.Position=new Vector2(9,17)*64;
+                                f.Items[0]=new StardewValley.Tools.Pickaxe();
+                                f.CurrentToolIndex=0;
+                                Call("InteractWithDeposit",room,rim,false);
+                                break;
+                            case 1:
+                                Check(f.modData.ContainsKey(Notes+"deep"),"farmhand survey");
+                                f.Items[0]=ItemRegistry.Create("(O)"+Prefix+"MinersSatchel");
+                                f.Items[1]=ItemRegistry.Create("(O)"+Prefix+"TimberProp",2);
+                                Call("PackGear",f,f.Items[0]);
+                                f.Position=new Vector2(10,17)*64;
+                                Call("InteractWithDeposit",room,new Vector2(10,18),false);
+                                Call("InteractWithDeposit",room,new Vector2(10,18),false);
+                                break;
+                            case 2:
+                                Check(f.Items[0].modData[Key+"Satchel/TimberProp"]=="1","single debit on duplicate farmhand action");
+                                f.Position=new Vector2(9,17)*64;
+                                f.Items[0]=new StardewValley.Tools.Pickaxe { UpgradeLevel = 4 };
+                                for(int i=0;i<4;i++) f.CurrentTool.DoFunction(room,9*64+32,18*64+32,1,f);
+                                break;
+                            case 3:
+                                Check(!room.objects.ContainsKey(rim),"farmhand cleared approach");
+                                f.Position=rim*64;
+                                for(int i=0;i<4;i++) f.CurrentTool.DoFunction(room,9*64+32,19*64+32,1,f);
+                                break;
+                            default:
+                                Check(room.modData.ContainsKey(Key+"Passages"),"farmhand core");
+                                Check(!room.modData.ContainsKey(Key+"MiningTurn"),"turn released");
+                                break;
+                        }
+                        if(miningStep++ < 4) { until[index]=ticks+90; return; }
+                    }
+                    Next();
+                    break;
+                case 3:
+                    if(host) return;
+                    Check(f.modData.ContainsKey(Pending+"deep") && !f.modData.ContainsKey(Pending+"stability"), "rank gate");
+                    f.experiencePoints[3]=87500;
+                    Game1.hudMessages.Clear();
+                    shared=true;
+                    f.Position=new Vector2(35,10)*64;
+                    Next();
+                    break;
+                case 4:
+                    if(!f.currentLocation.modData.ContainsKey(Key+"Passages")) return;
+                    Check(!f.modData.ContainsKey(Pending+"deep") && Game1.hudMessages.Any(m => m.message?.Contains("Deep survey")==true),"deferred notice");
+                    Game1.hudMessages.Clear();
+                    Call("Learn","deep");
+                    Check(!f.modData.ContainsKey(Pending+"deep"),"duplicate discovery");
+                    var info=helper.ModRegistry.Get("NsTut.FaultLines")!;
+                    var mod=(IMod)info.GetType().GetProperty("Mod")!.GetValue(info)!;
+                    mod.Helper.Multiplayer.SendMessage(0,"VisitChamber",new[]{"NsTut.FaultLines"},new[]{Game1.MasterPlayer.UniqueMultiplayerID});
+                    Next();
+                    break;
+                case 5:
+                    Check(f.currentLocation.Name==Id+"_L" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey("NsTut.FaultLines/Upper/Node"))==36, "branch " + f.currentLocation.Name);
+                    Game1.warpFarmer(Id,12,9,2);
+                    Next();
+                    break;
+                case 6:
+                    Check(f.currentLocation.Name==Id,"farmhand return");
+                    f.currentLocation.modData[Key+"Change/Test"]="-100";
+                    collapse=true;
+                    Next();
+                    break;
+            }
+        }
+        catch(Exception ex) { Log(ex.ToString());failed=true; }
+    }
+}

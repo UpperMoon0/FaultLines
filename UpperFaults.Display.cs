@@ -185,8 +185,8 @@ internal sealed partial class UpperFaults
         for (int side = 0; side < layout.Exits.Length; side++)
         {
             var pos = Game1.GlobalToLocal(Game1.viewport, layout.Exits[side] * 64);
-            var source = new Rectangle(16 * (int)Destination(cave, side), open ? 0 : 16, 16, 16);
-            e.SpriteBatch.Draw(ladderSheet, pos, source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
+            var source = new Rectangle(24 * (int)Destination(cave, side), open ? 0 : 24, 24, 24);
+            e.SpriteBatch.Draw(ladderSheet, pos - new Vector2(16), source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
         }
     }
 

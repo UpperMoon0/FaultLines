@@ -50,7 +50,13 @@ internal sealed class UpperFaultsChecks
                         Vector2[] Points(string key) => (Vector2[])layout.GetType().GetProperty(key)!.GetValue(layout)!;
                         var ladder = (Vector2)layout.GetType().GetProperty("Ladder")!.GetValue(layout)!;
                         var map = room.mapPath.Value;
-                        Check(room.Map.GetLayer("Buildings").Tiles[(int)ladder.X, (int)ladder.Y].TileIndex == 54, "ladder " + map);
+                        for (int dx = -1; dx <= 1; dx++)
+                        for (int dy = -1; dy <= 0; dy++)
+                        {
+                            var t = ladder + new Vector2(dx,dy);
+                            var tile = room.Map.GetLayer("Buildings").Tiles[(int)t.X,(int)t.Y];
+                            Check(tile?.TileIndex == 908 + dx + dy*3 && !room.isTilePassable(t), "ladder frame " + map);
+                        }
                         var seen = new HashSet<Vector2>();
                         var queue = new Queue<Vector2>();
                         queue.Enqueue(ladder + Vector2.UnitY);
@@ -61,7 +67,6 @@ internal sealed class UpperFaultsChecks
                         }
                         Check(Points("Exits").All(seen.Contains), "routes " + map);
                         Check(Points("Guards").All(seen.Contains), "guard spawns " + map);
-                        Check(!room.isTilePassable(ladder) && room.Map.GetLayer("Buildings").Tiles[(int)ladder.X, (int)ladder.Y - 1].TileIndex == 53, "return ladder " + map);
                         Check(seen.All(t => t.X > 0 && t.Y > 0 && t.X < room.Map.Layers[0].LayerWidth - 1 &&
                             t.Y < room.Map.Layers[0].LayerHeight - 1), "sealed boundary " + map);
                         if (room == cave) Check(seen.Contains(new Vector2(29,28)), "supply crate access");

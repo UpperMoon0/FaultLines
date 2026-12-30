@@ -33,7 +33,7 @@ internal sealed partial class UpperFaults
         const int width = 46, height = 41;
         var layout = Layouts[index];
         var map = new Map();
-        var sheet = new TileSheet("Fault", map, texture, new Size(8, 8), new Size(16, 16));
+        var sheet = new TileSheet("Fault", map, texture, new Size(32, 32), new Size(16, 16));
         map.AddTileSheet(sheet);
         Layer Add(string name)
         {
@@ -106,26 +106,42 @@ internal sealed partial class UpperFaults
             Tunnel(point, Nearest(point), 1.65f);
         if (index == 0) Tunnel(Crate, centers[2], 1.6f);
         int lx = (int)layout.Ladder.X, ly = (int)layout.Ladder.Y;
-        floor[lx,ly] = floor[lx,ly-1] = false;
+        for (int dx = -3; dx <= 3; dx++)
+        {
+            for (int dy = 0; dy <= 2; dy++) floor[lx+dx,ly-dy] = false;
+            floor[lx+dx,ly+1] = true;
+        }
+        // Group paving into worn islands, keeping most of the walking surface quiet.
+        var patches = Enumerable.Range(0, 24)
+            .Select(_ => new Vector2(rng.Next(width), rng.Next(height))).ToArray();
         bool Open(int x, int y) => x >= 0 && x < width && y >= 0 && y < height && floor[x,y];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
         {
-            if (floor[x,y])
-            {
-                int ground = !Open(x,y-1) ? 12 + rng.Next(4) : rng.Next(12);
-                Put(back,x,y,ground);
-                continue;
-            }
             int sides = (Open(x-1,y) ? 1 : 0) | (Open(x+1,y) ? 2 : 0)
                 | (Open(x,y-1) ? 4 : 0) | (Open(x,y+1) ? 8 : 0);
-            int wall = Open(x,y+1) ? 16 + rng.Next(16)
-                : sides != 0 ? 32 + sides : Open(x,y+2) ? 48 + rng.Next(4) : 52;
-            Put(back,x,y,52);
+            if (floor[x,y])
+            {
+                bool paved = (Vector2.DistanceSquared(new Vector2(x,y),entry) <= 5 || patches.Any(p => Vector2.DistanceSquared(p, new Vector2(x,y)) < 8)) && rng.Next(5) != 0;
+                Put(back,x,y, (paved ? 64 : 0) + (15-sides)*4 + rng.Next(4));
+                continue;
+            }
+            int mask = sides | (Open(x-1,y-1) ? 16 : 0) | (Open(x+1,y-1) ? 32 : 0)
+                | (Open(x-1,y+1) ? 64 : 0) | (Open(x+1,y+1) ? 128 : 0);
+            int wall = mask == 0 && Open(x,y+2) ? 896 + rng.Next(4)
+                : 128 + mask*3 + rng.Next(3);
+            if (sides == 8 && Math.Abs(x-lx) + Math.Abs(y-ly) > 3 && rng.Next(3) == 0)
+                wall = 900 + rng.Next(4);
+            if (y == ly-1 && Math.Abs(x-lx) <= 3) wall = 896 + rng.Next(4);
+            Put(back,x,y,128);
             Put(buildings,x,y,wall);
         }
-        Put(buildings,lx,ly-1,53);
-        Put(buildings,lx,ly,54);
+        // A recessed three-tile surround frames the single usable return ladder.
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            Put(buildings,lx+dx,ly-1,905+dx);
+            Put(buildings,lx+dx,ly,908+dx);
+        }
         return map;
     }
 }

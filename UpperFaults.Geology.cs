@@ -97,7 +97,7 @@ internal sealed partial class UpperFaults
 
     private static string? Brace(GameLocation c, Vector2 tile, Farmer who)
     {
-        if (!Near(tile) || !Eligible || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
+        if (who != Game1.player || who.currentLocation != c || !Near(tile) || !Eligible || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
         int level = skills.GetLevel("Mining");
         string? id = HeldGear(who);
         if (who.CurrentTool is Pickaxe)
@@ -106,6 +106,8 @@ internal sealed partial class UpperFaults
             if (Mark(c, "Survey", o)) return "Already surveyed.";
             int energy = level >= 17 ? 2 : 5;
             if (who.Stamina < energy) return "Too tired to prospect.";
+            Learn("survey");
+            Learn("deep");
             Achieve("Survey");
             who.Stamina -= energy;
             who.freezePause = 650;
@@ -125,6 +127,7 @@ internal sealed partial class UpperFaults
                 SpendGear(who, Link);
                 c.modData[At("Wire", o)] = "1";
                 c.playSound("hammer");
+                Learn("copper");
                 Achieve("Link");
                 return null;
             }
@@ -144,6 +147,8 @@ internal sealed partial class UpperFaults
         c.modData[At("Spent", tile)] = "1";
         if (kit.Kind == Support.Wood) c.modData[At("Life", tile)] = "3";
         c.playSound("hammer");
+        LearnGear(kit);
+        if (Supports(c, o).Count() == 2) Learn("copper");
         Achieve("Brace");
         if (kit.Kind == Support.Pillar) Achieve("Pillar");
         if (level >= 13 && Supports(c, o).Count() == 2) Struggle("WireTip", "Link", 2);

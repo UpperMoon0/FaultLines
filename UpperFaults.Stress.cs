@@ -123,6 +123,7 @@ internal sealed partial class UpperFaults
         }
         if (who == Game1.player)
         {
+            if (before <= 50 || before - impact.Cost is > 0 and <= 50) Learn("pressure");
             if (impact.Fuse >= 0) Achieve("Fuse");
             if (!core && Mark(c, "Load", tile)) Struggle("BearingTip", null, 3);
             if (core && !bomb)

@@ -17,15 +17,57 @@ internal sealed partial class UpperFaults
     {
         notes?.DiscoverFieldNote("Mining", id);
     }
+    private static void LearnGear(Kit kit) => Learn(kit == Link ? "copper" : "kit." + kit.Kind);
+
+    private static void ObserveGear(Item item)
+    {
+        if (item.QualifiedItemId == BagItem)
+        {
+            foreach (var kit in Gear)
+                if (CountInBag(item, kit) > 0) LearnGear(kit);
+        }
+        else if (Gear.FirstOrDefault(k => k.Item == item.QualifiedItemId) is { } kit)
+            LearnGear(kit);
+    }
+
+    private static void Observe(Farmer farmer)
+    {
+        if (farmer != Game1.player) return;
+        if (Done("Listen") || farmer.modData.ContainsKey(Opened)) Learn("entry");
+        foreach (var item in farmer.Items)
+            if (item != null) ObserveGear(item);
+        var c = farmer.currentLocation;
+        if (!InFaults(c) || c.modData.ContainsKey(Closed) || Stability(c) == 0) return;
+        if (Stability(c) <= 50) Learn("pressure");
+        foreach (var o in LayoutOf(c).Centers)
+        {
+            if (Microsoft.Xna.Framework.Vector2.DistanceSquared(o, farmer.Tile) > 25) continue;
+            if (CoreAt(c, o, out _))
+            {
+                Learn("survey");
+                Learn("core." + Property(c, o));
+            }
+            if (Mark(c, "Survey", o)) Learn("deep");
+            var supports = Supports(c, o).ToArray();
+            foreach (var support in supports) LearnGear(support.Kit);
+            if (supports.Length >= 2) Learn("copper");
+        }
+    }
+
     private void RegisterNotes()
     {
         // Leave the playable cave available with earlier Valley Skills installations.
         notes = helper.ModRegistry.GetApi<IFieldNotes>("NsTut.ValleySkills");
         if (notes == null) return;
+        helper.Events.Player.InventoryChanged += (_, e) =>
+        {
+            if (!Context.IsWorldReady || !e.IsLocalPlayer || e.Player != Game1.player) return;
+            foreach (var item in e.Added) ObserveGear(item);
+        };
         var entries = new List<(int Level, object Note)>();
         string illustrations = helper.ModContent.GetInternalAssetName("assets/field-notes.png").BaseName;
         string supports = helper.ModContent.GetInternalAssetName("assets/reinforcements.png").BaseName;
-        void Add(string id, int level, string title, string icon, int iconCell, string text, bool hidden, params string[] captions)
+        void Add(string id, int level, string title, string icon, int iconCell, string text, params string[] captions)
         {
             var frames = captions.Select((caption, index) => new
             {
@@ -37,17 +79,30 @@ internal sealed partial class UpperFaults
             {
                 Id = id, Title = title, Icon = icon, IconCell = iconCell,
                 IconTexture = id == "copper" || id.StartsWith("kit.", StringComparison.Ordinal) ? supports : illustrations,
-                Text = text, Level = level, Hidden = hidden, Frames = frames
+                Text = text, Level = level, Hidden = true, Frames = frames,
+                Hint = id switch
+                {
+                    "entry" => "Inspect the wall on floor 120.",
+                    "stability" => "Enter the Upper Faults.",
+                    "survey" => "Approach a mineral deposit.",
+                    "deep" => "Examine a surveyed deposit.",
+                    "pressure" => "Explore at 50 stability or less.",
+                    "shard" => "Discover a rare pressure drop.",
+                    "copper" => "Carry a link or place two supports.",
+                    _ when id.StartsWith("kit.") => "Find or craft this support.",
+                    _ when id.StartsWith("geo.") => "Explore a new chamber.",
+                    _ => "Examine an unfamiliar core."
+                }
             }));
         }
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
-            "Inspect the turquoise crack on floor 120. Follow Clint's journal quests, then return with his tuning fork to open the passage.", false,
+            "Inspect the turquoise crack on floor 120. Follow Clint's journal quests, then return with his tuning fork to open the passage.",
             "Listen at the crack just right of the ladder.",
             "Mine the glowing core to open both ladders.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
-            "At zero stability everyone here is knocked out. You start with 100. Most rocks cost 5 stability and a core costs 18.", true,
+            "At zero stability everyone here is knocked out. You start with 100. Most rocks cost 5 stability and a core costs 18.",
             "The gold stripe warns you this rock costs 15.",
             "Break it and both nearby rocks crack.",
             "Step clear of the shadows and falling grit.");
@@ -55,7 +110,7 @@ internal sealed partial class UpperFaults
         {
             int RegularLoss(bool amber) => Reduced(BaseCore, StrengthOf(kit, amber, false, true));
             void Guide(string purpose, string prepare, string place, string result) =>
-                Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Item, (int)kit.Kind, purpose, false, prepare, place, result);
+                Add("kit." + kit.Kind, kit.Level, kit.Name, kit.Item, (int)kit.Kind, purpose, prepare, place, result);
 
             switch (kit.Kind)
             {
@@ -92,28 +147,28 @@ internal sealed partial class UpperFaults
             }
         }
         Add("survey", 12, "Prospecting", "(T)Pickaxe", 2,
-            "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of extra stability loss.", false,
+            "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of extra stability loss.",
             "Inspect a rock with the pickaxe in hand.",
             "Look for blue on the left and a fissure on the right.",
             "Take the pocket and leave the cavity intact.");
         int pair = StrengthOf(Kits[0], false, false, true) + StrengthOf(Kits[1], false, false, true);
         Add("copper", Link.Level, Link.Name, Link.Item, (int)Link.Kind,
-            "Craft 2 links with 1 Copper Bar and 2 Fiber. Use one on either support to stop cracks between them. Opposite supports protect the whole rim.", false,
+            "Craft 2 links with 1 Copper Bar and 2 Fiber. Use one on either support to stop cracks between them. Opposite supports protect the whole rim.",
             "Place a timber prop on the left.",
             $"Add a brace opposite. Mining the core costs {Reduced(BaseCore, pair)} stability.",
             $"Link the supports. Now you lose just {Reduced(BaseCore, pair + WireSaving)} stability.");
         Add("pressure", 14, "Pressure mining", "(O)749", 4,
-            "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse knocks you out.", false,
+            "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse knocks you out.",
             "75 stability: a chance at extra mineral loot.",
             "50 stability: a chance at an Omni Geode.",
             "25 stability: a chance at Iridium Ore.");
         Add("deep", 17, "Deep survey", "(T)GoldPickaxe", 5,
-            "A survey now costs 2 energy. Aim with your pickaxe after surveying to see the pressure roll and where a chain fracture will reach.", false,
+            "A survey now costs 2 energy. Aim with your pickaxe after surveying to see the pressure roll and where a chain fracture will reach.",
             "The left beam sits beside a cracked rock.",
             "Brace the lower neighbor to stop one path.",
             "Follow the cracks up and around the corner.");
         Add("shard", 14, "Under strain", "(O)74", 6,
-            "At 10 or less stability even a small break can expose a shard. The chamber must survive that break.", true,
+            "At 10 or less stability even a small break can expose a shard. The chamber must survive that break.",
             "At 10 stability, keep the core intact.",
             "Mine the ordinary rock beside the pillar.",
             "A lucky roll can uncover a Prismatic Shard.");
@@ -135,7 +190,7 @@ internal sealed partial class UpperFaults
             new[] { "Find the blue glint on the left.", "Brace nearby and wait for 25 stability or less.", "Break the pocket for two extra items." }
         };
         foreach (var effect in Enum.GetValues<Condition>())
-            Add("geo." + effect, 11, Conditions[(int)effect], "(O)390", 7 + (int)effect, geo[(int)effect], true, events[(int)effect]);
+            Add("geo." + effect, 11, Conditions[(int)effect], "(O)390", 7 + (int)effect, geo[(int)effect], events[(int)effect]);
         string[] properties ={
             "Mine above 75 stability for two bonus items. Consider taking this seam first.",
             "Keep bombs away from the surrounding rocks to earn one extra item.",
@@ -154,7 +209,7 @@ internal sealed partial class UpperFaults
             new[] { "Save enough stability for two extractions.", "Mine the glowing core on the right.", "Interact with the small crystals for 3 Iridium Ore." }
         };
         foreach (var trait in Enum.GetValues<Trait>())
-            Add("core." + trait, 11, trait + " core", "(O)80", 14 + (int)trait, properties[(int)trait], true, seams[(int)trait]);
+            Add("core." + trait, 11, trait + " core", "(O)80", 14 + (int)trait, properties[(int)trait], seams[(int)trait]);
         notes.RegisterFieldNotes("Mining", JsonSerializer.Serialize(entries.OrderBy(e => e.Level).Select(e => e.Note)));
     }
 }

@@ -104,6 +104,7 @@ internal sealed partial class UpperFaults
         if (!Done("Listen"))
         {
             Record("Listen");
+            Learn("entry");
             Mail("Echoes", true);
             SyncInvestigation();
             Game1.playSound("hammer", 650);

@@ -57,15 +57,12 @@ internal sealed partial class UpperFaults
         helper.Events.GameLoop.DayStarted += (_, _) => OfferLessons();
         helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) =>
         {
-            if (!Context.IsWorldReady || !Eligible) return;
+            if (!Context.IsWorldReady) return;
+            Observe(Game1.player);
+            if (!Eligible) return;
             CheckOrder();
             if (!Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
             if (!Done("Invitation") || !Done("Rank" + skills.GetLevel("Mining"))) OfferLessons();
-            var c = Game1.currentLocation;
-            if (!InFaults(c) || c.modData.ContainsKey(Closed)) return;
-            foreach (var o in LayoutOf(c).Centers)
-                if (CoreAt(c, o, out _) && Vector2.DistanceSquared(o, Game1.player.Tile) <= 25)
-                    Learn("core." + Property(c, o));
         };
     }
 
@@ -87,6 +84,14 @@ internal sealed partial class UpperFaults
         if (!Context.IsWorldReady || !Eligible) return;
         if (!Game1.player.modData.ContainsKey(Opened)) Mail("Invitation", true);
         else Record("Invitation");
+        // Earlier builds recorded these individual encounters as quest milestones.
+        if (Done("Open")) Learn("stability");
+        if (Done("Survey")) { Learn("survey"); Learn("deep"); }
+        if (Done("Link")) Learn("copper");
+        if (Done("Pressure")) Learn("pressure");
+        if (Done("Fuse")) Learn("kit.Anchor");
+        if (Done("Gold")) Learn("kit.Gold");
+        if (Done("Pillar")) Learn("kit.Pillar");
         SyncInvestigation();
         int level = skills.GetLevel("Mining");
         Record("Rank" + level);
@@ -140,6 +145,7 @@ internal sealed partial class UpperFaults
     {
         if (IntroRoom(c) && Context.IsMainPlayer) Game1.MasterPlayer.modData[Visited] = "1";
         Achieve("Open");
+        Learn("entry");
         Learn("stability");
         foreach (var effect in Enum.GetValues<Condition>()) if (Has(c, effect)) Learn("geo." + effect);
         if (skills.GetLevel("Mining") >= 12) Struggle("SurveyTip", "Survey", 4);

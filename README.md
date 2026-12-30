@@ -112,7 +112,17 @@ The passage stays open for that farmer. Previously opened entrances stay unlocke
 
 The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
-Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
+Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Each page requires **both** its Mining level and a personal encounter. The order does not matter. If you find something early, the journal remembers it. A HUD message announces new pages when they become readable.
+
+| Field note | What to do |
+|---|---|
+| Upper Faults and Stability | Inspect the crack, then enter the passage. |
+| Supports and Copper Link | Carry the gear loose or in a satchel, use it, or examine it on a deposit. Two installed supports also reveal the link. |
+| Prospecting and Deep survey | Approach a core, then survey a deposit or examine one someone already surveyed. |
+| Geology and core traits | Visit a chamber with that condition or approach the relevant core. |
+| Pressure mining and Under strain | Experience 50 or less stability and find a pressure shard, respectively. |
+
+In co-op, each farmer keeps their own notes, Mining level, quest progress and notifications. Survey marks, reinforcements, routes, chamber stability and collapse are shared. A farmhand can study a friend's surveyed deposit by approaching it.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 
@@ -244,5 +254,7 @@ Run `dotnet build -c Release -p:GamePath="path to Stardew Valley with SMAPI"`. T
 Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and two qualified input IDs. The first entry is the primary input and the second is the additional cost. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
 
 The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
+
+For a two-player split-screen test, add the `run-coop` marker in the disposable checks folder alongside `run-in-sandbox`. Read `coop.txt` for the result. Remove the marker before running other suites.
 
 For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. Add a marker called `capture-notes` to save the in-game field notes screen. The suite tests the guided chamber, quests, one-time supplies, notes discovery, cost previews, entrance thresholds, walkable routes on five layouts, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.

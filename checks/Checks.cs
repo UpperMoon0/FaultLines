@@ -11,6 +11,7 @@ public sealed class Checks : Mod
 {
 
     private readonly UpperFaultsChecks upper = new();
+    private readonly CoopChecks coop = new();
     private bool booted,opened;
     public override void Entry(IModHelper helper)
     {
@@ -30,6 +31,7 @@ public sealed class Checks : Mod
             if(!booted && e.Ticks>130 && Game1.activeClickableMenu is TitleMenu)
             {
                 booted=true;
+                if (File.Exists(Path.Combine(helper.DirectoryPath,"run-coop"))) Game1.startingCabins=1;
                 Game1.game1.loadForNewGame(false);
                 Game1.saveOnNewDay=false;
                 Game1.player.eventsSeen.Add("60367");
@@ -43,6 +45,11 @@ public sealed class Checks : Mod
                 Game1.NewDay(0);
                 Game1.exitActiveMenu();
                 Game1.setGameMode(3);
+            }
+            if (booted && File.Exists(Path.Combine(helper.DirectoryPath, "run-coop")))
+            {
+                coop.Tick(helper,e.Ticks);
+                return;
             }
             if (booted && File.Exists(Path.Combine(helper.DirectoryPath, "run-upper-faults")))
             {

@@ -9,7 +9,7 @@ namespace FaultLines;
 
 internal static class RingDesigns
 {
-    // Recipe keys are stable across languages. Limit shipping to these base rings.
+    // Recipe keys are stable across languages.
     private static readonly Dictionary<string,string> Designs = new()
     {
         ["Glowstone Ring"]="(O)888", ["Sturdy Ring"]="(O)525", ["Warrior Ring"]="(O)521",
@@ -68,16 +68,6 @@ internal static class RingDesigns
     internal static void HideBenchRecipes(CraftingPage __instance,List<string> __result)
     {
         if(!__instance.cooking) __result.RemoveAll(key=>Designs.ContainsKey(key) && Supported(key,out _,out _));
-    }
-
-    internal static bool IsBenchRing(Item item) =>
-        item is Ring ring && ring.GetType()==typeof(Ring) && Designs.ContainsValue(ring.QualifiedItemId);
-
-    internal static void AllowShipping(Item __instance,ref bool __result)
-    {
-        if (!__result && IsBenchRing(__instance) && __instance.canBeTrashed() &&
-            __instance.sellToStorePrice()>0)
-            __result=true;
     }
 
     // heldObject can only hold Object. Store the wearable in the machine's serialized

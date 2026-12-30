@@ -223,11 +223,28 @@ public sealed class Checks : Mod
                         var output=prefix+key;
                         Check(Act("CraftOnce",obj,key)&&obj.heldObject.Value.ItemId==output&&obj.MinutesUntilReady==minutes,"craft "+key);
                         var piece=obj.heldObject.Value;
-                        Check(piece.Category!=-28 && piece.getCategoryName()=="Jewelry" &&
+                        Check(piece.canBeGivenAsGift(),"giftable "+key);
+                        var (recipient, taste) = key switch
+                        {
+                            "AmethystPendant" => ("Abigail",0),
+                            "AquamarineBrooch" => ("Emily",0),
+                            "FrostfallEarring" => ("Sebastian",0),
+                            "EmeraldBrooch" => ("Penny",0),
+                            "QuartzStuds" or "RubyPendant" => ("Emily",2),
+                            "EarthCrystalSignet" => ("Dwarf",2),
+                            "MirrorHairpin" or "DiamondDiadem" => ("Haley",2),
+                            "JadeBangle" => ("Caroline",2),
+                            "CarvedBoneComb" => ("Penny",2),
+                            "TopazCuff" or "EmberTorc" => ("Clint",2),
+                            _ => throw new Exception("Missing taste check for "+key)
+                        };
+                        var reaction=Game1.getCharacterFromName(recipient).getGiftTasteForThisItem(piece);
+                        Check(reaction==taste,$"gift taste {recipient} {key}, expected {taste}, got {reaction}");
+                        Check(piece.Category!=-28 && piece.getCategoryName()=="Fine Jewelry" &&
                             Group(piece)==ShippingMenu.mining_category,"jewelry group "+key);
                         var legacy=ItemRegistry.Create("(O)"+output);
                         legacy.Category=-28;
-                        Check(legacy.getCategoryName()=="Jewelry" && Group(legacy)==ShippingMenu.mining_category,"old jewelry "+key);
+                        Check(legacy.getCategoryName()=="Fine Jewelry" && Group(legacy)==ShippingMenu.mining_category,"old jewelry "+key);
                         Check(piece.canBeShipped() && piece.sellToStorePrice()==price && price>cost,"profit "+key);
                         Check(f.Items[0]==null && f.Items[1]==null,"paid "+key);
                         Check(obj.GetMachineData().OutputRules[0].OutputItem[0].ItemId!="(O)"+output,"pin changed "+key);
@@ -385,8 +402,7 @@ public sealed class Checks : Mod
                         Check(workbench.heldObject.Value?.ItemId==prefix+"TopazCuff" && !hopper.Items.Any(i=>i!=null),"hopper resumes "+key);
                         Game1.currentLocation.objects.Remove(hopperTile);
                         var made=f.Items.Single(it=>it!=null);
-                        Check(Group(made)==ShippingMenu.mining_category,"ring group "+key);
-                        Check(made.QualifiedItemId==original.createItem().QualifiedItemId && made.canBeShipped() && made.sellToStorePrice()>0,"shipping "+key);
+                        Check(made.QualifiedItemId==original.createItem().QualifiedItemId && !made.canBeShipped(),"ring cannot ship "+key);
                     }
                     Check(!ItemRegistry.Create("(O)517").canBeShipped(),"unrelated ring");
                     var api=helper.ModRegistry.GetApi<ITest>("NsTut.ValleySkills")!;

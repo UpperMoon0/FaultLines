@@ -40,8 +40,6 @@ public sealed class ModEntry : Mod
                 prefix:new HarmonyMethod(typeof(BenchAccess),nameof(BenchAccess.AutoLoad)));
             harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.GetMachineData)),
                 postfix:new HarmonyMethod(typeof(Stations), nameof(Stations.MachineDataForInstance)));
-            harmony.Patch(AccessTools.Method(typeof(Item), nameof(Item.canBeShipped)),
-                postfix:new HarmonyMethod(typeof(RingDesigns), nameof(RingDesigns.AllowShipping)));
             harmony.Patch(AccessTools.Method(typeof(StardewValley.Menus.CraftingPage),"GetRecipesToDisplay"),
                 postfix:new HarmonyMethod(typeof(RingDesigns),nameof(RingDesigns.HideBenchRecipes)));
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.minutesElapsed)),

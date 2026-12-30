@@ -12,7 +12,7 @@ internal static class Production
     private const string Grinder = Prefix + "OreGrinder";
     private const string ItemsTexture = "Mods/NsTut.FaultLines/Items";
     private const string GrinderTexture = "Mods/NsTut.FaultLines/Grinder";
-    internal static readonly string[] Assets = { "Data/Objects", "Data/BigCraftables", "Data/CraftingRecipes", "Data/Machines" };
+    internal static readonly string[] Assets = { "Data/Objects", "Data/BigCraftables", "Data/CraftingRecipes", "Data/Machines", "Data/NPCGiftTastes" };
 
     private record Metal(string Name, int Ore, int Bar, int Sprite, int GrindMinutes)
     {
@@ -33,6 +33,8 @@ internal static class Production
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/items.png", AssetLoadPriority.Exclusive);
         else if (name.IsEquivalentTo(GrinderTexture))
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/grinder.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo("Data/NPCGiftTastes"))
+            e.Edit(a => JewelryCategories.AddGiftTastes(a.AsDictionary<string,string>().Data), AssetEditPriority.Late);
         else if (name.IsEquivalentTo("Data/Objects"))
             e.Edit(a =>
             {
@@ -41,7 +43,7 @@ internal static class Production
                     objects[d.OutputId] = new ObjectData
                     {
                         Name=Prefix+d.Key, DisplayName=d.Name, Type="Basic", Category=JewelryCategories.Jewelry,
-                        Description=d.Description+" Crafted for sale.", Price=d.Price,
+                        Description=d.Description+" Ship it or give it as a gift.", Price=d.Price,
                         Texture=ItemsTexture, SpriteIndex=d.Sprite, ExcludeFromRandomSale=true,
                         ExcludeFromShippingCollection=true
                     };

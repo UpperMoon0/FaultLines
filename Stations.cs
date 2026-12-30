@@ -11,6 +11,8 @@ internal sealed record StationRecipe(string Key, string Name, int Level, int Min
     Dictionary<string,int> Inputs, int Price, int Sprite, string Description)
 {
     public string OutputId => "NsTut.FaultLines_"+Key;
+    public string[] LovedBy {get;init;} = Array.Empty<string>();
+    public string[] LikedBy {get;init;} = Array.Empty<string>();
     public string? RingId {get;init;}
     public string Icon => RingId ??  "(O)"+OutputId;
     public MachineData Machine { get; private set; } = null!;

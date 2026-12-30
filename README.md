@@ -8,15 +8,15 @@ Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Ea
 
 ## Jeweler's Bench
 
-Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the 13 decorative designs uses one bar and one other material. Processing takes 1 hour 50 minutes to 14 hours of in-game time. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the 13 Fine Jewelry designs uses one bar and one other material. Processing takes 1 hour 50 minutes to 14 hours of in-game time. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
-Choose All, Decorative or Equipment. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
+Choose **All**, **Fine Jewelry** or **Rings**. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
 
 ### Craftable rings
 
 The Glowstone Ring, Sturdy Ring, Warrior Ring, Thorns Ring, Ring of Yoba, Iridium Band and Wedding Ring move from the regular crafting menu to the bench. Each appears when your farmer learns its original recipe.
 
-Rings use their original materials. Start one at a time and right-click to collect it when ready. A full backpack leaves the ring on the bench. Rings count toward crafting progress and can be shipped at their normal sale values. A pinned decorative recipe resumes after pickup.
+Rings use their original materials. Start one at a time and right-click to collect it when ready. A full backpack leaves the ring on the bench. Rings count toward crafting progress. The shipping bin follows the base game rules and won’t accept them. The Wedding Ring is for proposals. A pinned Fine Jewelry recipe resumes after pickup.
 
 Processing time scales with ingredient value and resale price in ten-minute steps. These are in-game minutes with standard ingredients.
 
@@ -27,7 +27,7 @@ Processing time scales with ingredient value and resale price in ten-minute step
 | Wedding Ring | 80 |
 | Iridium Band | 100 |
 
-### Original jewelry
+### Fine Jewelry
 
 - **Craft once** uses your backpack for one batch. It preserves any fixed recipe.
 - **Set recipe** saves the selected design on this bench for automatic loading. It does not spend materials. Supply the bench with a hopper or Simple Logistics. Hover over the bench to see its fixed design.
@@ -35,7 +35,7 @@ Processing time scales with ingredient value and resale price in ten-minute step
 
 For example, set a bench to Topaz Cuff and connect a chest containing copper bars, topaz and amethyst. It uses only copper and topaz. Without topaz both inputs stay in the chest. Set a second bench to Amethyst Pendant to produce both designs. The Ore Grinder still accepts any supported ore directly.
 
-The shipping bin counts decorative jewelry and the seven bench ring designs under **Mining** on the nightly report. Decorative pieces show **Jewelry** in your inventory. Wearable rings keep their equipment type. Prices below use standard margins before profession bonuses.
+Fine Jewelry is made for sale or gifting. These pieces cannot be equipped. Look for **Fine Jewelry** in your inventory and **Mining** on the nightly shipping report. Prices below use standard margins before profession bonuses.
 
 | Mining | Jewelry | Bar | Material | Minutes | Materials | Sale | Added value |
 |---:|---|---|---|---:|---:|---:|---:|
@@ -52,6 +52,22 @@ The shipping bin counts decorative jewelry and the seven bench ring designs unde
 | 8 | Ember Torc | Gold | Fire Quartz | 270 | 350g | 560g | 210g |
 | 9 | Emerald Brooch | Gold | Emerald | 320 | 500g | 800g | 300g |
 | 10 | Diamond Diadem | Iridium | Diamond | 840 | 1,750g | 2,800g | 1,050g |
+
+<details>
+<summary>Villagers who love or like Fine Jewelry</summary>
+
+| Villager | Loves | Likes |
+|---|---|---|
+| Abigail | Amethyst Pendant |  |
+| Caroline |  | Jade Bangle |
+| Clint |  | Topaz Cuff, Ember Torc |
+| Dwarf |  | Earth Crystal Signet |
+| Emily | Aquamarine Brooch | Ruby Pendant, Quartz Studs |
+| Haley |  | Diamond Diadem, Mirror Hairpin |
+| Penny | Emerald Brooch | Carved Bone Comb |
+| Sebastian | Frostfall Earring |  |
+
+</details>
 
 **Choosing a design.** Quartz Studs and the Earth Crystal Signet each add 30g per bench-hour. Use the studs for a faster pickup or the signet to earn more per copper bar. With spare iron, a Carved Bone Comb adds 39g per bench-hour, while a Frostfall Earring earns more per bar. Treat the 300g of materials used to build the bench as a one-time cost.
 

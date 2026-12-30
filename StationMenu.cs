@@ -27,6 +27,10 @@ internal sealed class StationMenu : IClickableMenu
     private int MaxRow => Math.Max(0,(results.Length+Columns-1)/Columns-Rows);
     private StationRecipe Current => results[selected];
 
+    private static string Purpose(StationRecipe recipe) => recipe.RingId == null
+        ? "Fine Jewelry · Ship or gift"
+        : recipe.Key == "Wedding Ring" ? "Proposal ring · Can't ship" : "Wearable ring · Can't ship";
+
     private void Filter(bool force=false)
     {
         if(!force && query==search.Text) return;
@@ -215,12 +219,12 @@ internal sealed class StationMenu : IClickableMenu
             bool chosen=group==category;
             Fill(x,85,w,46,chosen?Green:Brown);
             Fill(x+3,88,w-6,40,chosen?new Color(255,239,173):new Color(236,171,96));
-            Text(category.ToString(),x+7,108,w-14,chosen?Green:Ink,false,true);
+            Text(category switch { Group.Decorative => "Fine Jewelry", Group.Equipment => "Rings", _ => "All" },x+7,108,w-14,chosen?Green:Ink,false,true);
             buttons.Add((R(x,85,w,46),_=>{group=category;Filter(true);}));
         }
         Tab(Group.All,332,50);
-        Tab(Group.Decorative,386,117);
-        Tab(Group.Equipment,507,117);
+        Tab(Group.Decorative,386,151);
+        Tab(Group.Equipment,541,83);
         if(MaxRow>0)
         {
             Fill(601,148,18,148,Brown);
@@ -246,7 +250,9 @@ internal sealed class StationMenu : IClickableMenu
             Icon(recipe.Icon,x+5,y+4,64,!known);
             buttons.Add((bounds,sound=>Select(index,sound)));
             if(recipe==active)Fill(x+10,y+64,54,4,Green);
-            if(bounds.Contains(mx,my)) tip=known?recipe.Name:"???\nUnlocks at Mining level "+recipe.Level;
+            if(bounds.Contains(mx,my))
+                tip = !known ? "???\nUnlocks at Mining level "+recipe.Level
+                    : recipe.Name+"\n"+Purpose(recipe)+(recipe.RingId==null ? "\nUnlocked at Mining level "+recipe.Level : "");
         }
         Fill(47,317,576,2,Brown*.55f);
         if(results.Length==0)
@@ -272,8 +278,9 @@ internal sealed class StationMenu : IClickableMenu
             Icon(r.Icon,48,338,80);
             Text(r.Name,143,351,282,Ink,true);
             Text(Stations.Duration(r.Minutes)+" in-game",434,351,184,Brown,false,true);
-            Text("Base price  "+r.Price.ToString("N0")+"g",143,389,190,Green);
-            Text(r.RingId!=null?"Learned recipe":"Unlocked at Mining level "+r.Level,338,389,280,Brown,false,true);
+            Text(Purpose(r),143,389,277,Green);
+            if(r.RingId==null)
+                Text("Base price  "+r.Price.ToString("N0")+"g",428,389,190,Brown,false,true);
             int column=0;
             bool enough=true;
             foreach(var (id,count) in r.Inputs)

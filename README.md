@@ -39,7 +39,7 @@ Each level above 13 adds one percentage point to the Fine chance through Mining 
 | Fine | 160% | 150% |
 | Flawless | 250% | 200% |
 
-Click the gem or press **G** to switch among available grades in the same design. A fixed recipe accepts any matching grade. Supply only the grade you want for automatic loading. For multiple stones, use a matching grade. Finished pieces keep their setting in the tooltip, with a small inventory mark for cut stones. Different cuts stack separately. Quality stars show craftsmanship.
+Click the gem or press **G** to switch among available grades in the same design. A fixed recipe accepts any matching grade. Supply only the grade you want for automatic loading. For multiple stones, use a matching grade; different quality stars of the same cut can be pooled. On older Simple Logistics versions, filtered merged routes with split gem stacks may need the catalysts allowed through the filter as well. Finished pieces keep their setting in the tooltip, with a small inventory mark for cut stones. Different cuts stack separately. Quality stars show craftsmanship.
 
 ## Mining Field Notes
 
@@ -353,7 +353,7 @@ Run `dotnet build -c Release -p:GamePath="path to Stardew Valley with SMAPI"`. T
 
 Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and qualified input IDs with quantities. A compatible gemstone is the primary input when present. Otherwise, the first entry is primary. Remaining entries are additional costs. WorkshopArt selects the workshop atlas. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
 
-The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, gem grades, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
+The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, gem grades, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit. Filtered split-grade routes are also checked with current Simple Logistics; add `run-filtered-grade` to explicitly exercise that contract with an older dependency.
 
 For a two-player split-screen test, add the `run-coop` marker in the disposable checks folder alongside `run-in-sandbox`. Read `coop.txt` for the result. Remove the marker before running other suites.
 

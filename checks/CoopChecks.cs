@@ -28,6 +28,64 @@ internal sealed class CoopChecks
     private static object? Call(string name, params object[] args) =>
         Type.GetMethod(name,BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,args);
     private static void Check(bool ok, string label) { if (!ok) throw new Exception(label); }
+    // Exercise the actual host blast prefix with a connected farmhand as owner,
+    // both directly and after a mining turn delays the explosion.
+    private static void CheckRemoteBlastProfessions(Farmer host, Farmer hand)
+    {
+        const string rank15 = "NsTut.ValleySkills/Mining/15", rank20 = "NsTut.ValleySkills/Mining/20";
+        string? Saved(Farmer farmer, string key) =>
+            farmer.modData.TryGetValue(key, out var value) ? value : null;
+        void Restore(Farmer farmer, string key, string? value)
+        {
+            if (value == null) farmer.modData.Remove(key);
+            else farmer.modData[key] = value;
+        }
+        var previous = new[] { Saved(host, rank15), Saved(host, rank20), Saved(hand, rank15), Saved(hand, rank20) };
+        try
+        {
+            var mineral = Enum.GetValues(Type.GetNestedType("Mineral", BindingFlags.NonPublic)!).GetValue(0)!;
+            for (int variant = 0; variant < 2; variant++)
+            {
+                bool protectedOwner = variant == 1;
+                host.modData[rank15] = protectedOwner ? "fault.gambler" : "fault.engineer";
+                host.modData[rank20] = protectedOwner ? "fault.diver" : "fault.warden";
+                hand.modData[rank15] = protectedOwner ? "fault.engineer" : "fault.gambler";
+                hand.modData[rank20] = protectedOwner ? "fault.warden" : "fault.diver";
+                var room = new GameLocation((string)Call("MapAsset", 2, mineral)!, Id + "_TestBlast" + variant);
+                Call("Populate", room, 2, mineral);
+                var layout = Call("LayoutOf", room)!;
+                var center = ((Vector2[])layout.GetType().GetProperty("Centers")!.GetValue(layout)!)[0];
+                var rim = (Vector2[])Type.GetField("Rim", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+                var support = center + rim[0];
+                string At(string key, Vector2 tile) => Key + key + "/" + (int)tile.X + "/" + (int)tile.Y;
+                room.modData[Key + "Geology"] = "0";
+                room.modData[At("Trait", center)] = "Pristine";
+                room.modData[At("Kit", support)] = "1"; // Iron Brace: 4 relief, +2 on a core.
+                room.modData.Remove(At("Load", support));
+                Check((int)Call("Stability", room)! == 100, "blast owner fixture starts fresh");
+                if (protectedOwner) room.modData[Key + "MiningTurn"] = "busy";
+                room.destroyObject(center, hand);
+                if (protectedOwner)
+                {
+                    Check(room.objects.ContainsKey(center) && (int)Call("Stability", room)! == 100,
+                        "farmhand blast waits for mining turn");
+                    room.modData.Remove(Key + "MiningTurn");
+                    Call("UpdateTurns");
+                }
+                // Base 30 - iron 6 - optional engineer 1 - optional warden 4.
+                int expected = protectedOwner ? 81 : 76;
+                Check(!room.objects.ContainsKey(center) && (int)Call("Stability", room)! == expected,
+                    "remote owner's professions determine stability " + variant);
+            }
+        }
+        finally
+        {
+            Restore(host, rank15, previous[0]);
+            Restore(host, rank20, previous[1]);
+            Restore(hand, rank15, previous[2]);
+            Restore(hand, rank20, previous[3]);
+        }
+    }
     public void Tick(IModHelper helper, uint ticks)
     {
         string path = Path.Combine(helper.DirectoryPath,"coop.txt");
@@ -86,6 +144,7 @@ internal sealed class CoopChecks
                     if(host)
                     {
                         var hand=Game1.getOnlineFarmers().First(p=>p!=f);
+                        CheckRemoteBlastProfessions(f, hand);
                         benchTile=hand.Tile + Vector2.UnitX;
                         grinderTile=hand.Tile - Vector2.UnitX;
                         void Place(string name,Vector2 tile)

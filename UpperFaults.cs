@@ -71,7 +71,6 @@ internal sealed partial class UpperFaults
             }
         };
         helper.Events.Input.ButtonPressed += Act;
-        helper.Events.Display.RenderedWorld += DrawWorld;
         helper.Events.Display.RenderedHud += DrawHud;
         helper.Events.GameLoop.UpdateTicked += Tick;
         helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;

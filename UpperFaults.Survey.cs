@@ -9,12 +9,19 @@ internal sealed partial class UpperFaults
 {
     private Texture2D? supportSheet;
 
-    private void Stamp(SpriteBatch b, int cell, Vector2 tile, float alpha = 1, int dy = 0)
+    // Native solid stones sort at the center of their 64px tile. Keep every
+    // attachment within a fraction of a pixel of its host, even while shaking.
+    private static float RockDepth(Vector2 tile, int layer) =>
+        (tile.Y * 64 + 32) / 10000f + layer * .000001f;
+
+    private void Stamp(SpriteBatch b, int cell, Vector2 tile, float alpha = 1, int dy = 0,
+        int layer = 5, bool ground = false)
     {
         supportSheet ??= helper.ModContent.Load<Texture2D>("assets/supports.png");
         var p = Game1.GlobalToLocal(Game1.viewport, tile * 64);
         b.Draw(supportSheet, new Rectangle((int)p.X, (int)p.Y + dy, 64, 64),
-            new Rectangle(cell * 16, 0, 16, 16), Color.White * alpha);
+            new Rectangle(cell * 16, 0, 16, 16), Color.White * alpha, 0, Vector2.Zero,
+            SpriteEffects.None, ground ? .00015f : RockDepth(tile, layer));
     }
 
     private static void DrawLink(SpriteBatch b, GameLocation c, Vector2 o)
@@ -35,9 +42,18 @@ internal sealed partial class UpperFaults
                     int x = 8 + (int)delta.X * step, y = 12 + (int)delta.Y * step;
                     if (step is >= 4 and <= 12 && delta.X != 0) y++;
                     bool band = step is 2 or 14;
-                    if (layer == 0) Pixel(b, start, x - 1, y - 1, 3, 4, new Color(33, 24, 46));
-                    if (layer == 1) Pixel(b, start, x, y + 1, 1, 1, new Color(138, 57, 40));
-                    if (layer == 2) Pixel(b, start, x, band ? y - 1 : y, 1, band ? 3 : 1,
+                    // Switch anchor halfway along a vertical link so it passes over
+                    // both stones without covering a farmer in front of either one.
+                    float depth = RockDepth(step < 8 ? start : start + delta, layer + 1);
+                    void Pixel(int px, int py, int w, int h, Color color)
+                    {
+                        var pos = Game1.GlobalToLocal(Game1.viewport, start * 64);
+                        b.Draw(Game1.staminaRect, new Rectangle((int)pos.X + px * 4, (int)pos.Y + py * 4, w * 4, h * 4),
+                            null, color, 0, Vector2.Zero, SpriteEffects.None, depth);
+                    }
+                    if (layer == 0) Pixel(x - 1, y - 1, 3, 4, new Color(33, 24, 46));
+                    if (layer == 1) Pixel(x, y + 1, 1, 1, new Color(138, 57, 40));
+                    if (layer == 2) Pixel(x, band ? y - 1 : y, 1, band ? 3 : 1,
                         band ? new Color(255, 213, 107) : step % 4 == 1 ? new Color(255, 177, 92) : new Color(201, 97, 44));
                 }
         }
@@ -53,18 +69,18 @@ internal sealed partial class UpperFaults
         {
             if (!Utility.isOnScreen(o * 64, 320)) continue;
             DrawLink(b, c, o);
-            if (Mark(c, "Twin", o)) Stamp(b, 10, o, 1, 14);
+            if (Mark(c, "Twin", o)) Stamp(b, 10, o, 1, 14, ground: true);
             bool surveyed = Mark(c, "Survey", o);
             int hover = Array.IndexOf(Rim, cursor - o);
-            bool place = hover >= 0 && ghost != null && Near(cursor) && IsNode(c, cursor, out _)
+            bool place = !Game1.game1.takingMapScreenshot && hover >= 0 && ghost != null && Near(cursor) && IsNode(c, cursor, out _)
                 && !Mark(c, "Spent", cursor) && Supports(c, o).Count() < 2;
-            var fracturePreview = hover >= 0 && Near(cursor) && (Mark(c, "Load", cursor) || surveyed && skills.GetLevel("Mining") >= 17) &&
+            var fracturePreview = !Game1.game1.takingMapScreenshot && hover >= 0 && Near(cursor) && (Mark(c, "Load", cursor) || surveyed && skills.GetLevel("Mining") >= 17) &&
                 IsNode(c, cursor, out _) && Game1.player.CurrentTool is Pickaxe ? Fractures(c, o, hover).ToArray() : Array.Empty<Vector2>();
             bool exposed = CoreAt(c, o, out _);
             if (exposed && place)
-                foreach (var q in Quarters) Stamp(b, 13, o + q, .7f);
+                foreach (var q in Quarters) Stamp(b, 13, o + q, .7f, ground: true);
             if (exposed && Property(c, o) == Trait.Pressurized && Stability(c) <= 25)
-                Stamp(b, 15, o + new Vector2(.5f, .5f), clock % 8 < 4 ? 1 : .45f);
+                Stamp(b, 15, o + new Vector2(.5f, .5f), clock % 8 < 4 ? 1 : .45f, ground: true);
             for (int i = 0; i < 8; i++)
             {
                 var t = o + Rim[i];
@@ -81,14 +97,14 @@ internal sealed partial class UpperFaults
                         int fracture = ((int)t.X + 2 * (int)t.Y) % 3;
                         Stamp(b, !Mark(c, "Cracked", t) ? 18 : fracture == 0 ? 7 : 15 + fracture, t);
                     }
-                    if (surveyed && Mark(c, "Pocket", t)) Stamp(b, 8, t, clock % 10 < 5 ? 1 : .6f, -8);
-                    if (Mark(c, "Load", t)) Stamp(b, 6, t, 1, -6);
-                    if (place && i == hover) Stamp(b, (int)ghost!.Kind, t, .65f);
-                    if (place && Covers(c, o, hover, i, ghost!)) Stamp(b, ghost!.Kind == Support.Gold ? 12 : 13, t);
+                    if (surveyed && Mark(c, "Pocket", t)) Stamp(b, 8, t, clock % 10 < 5 ? 1 : .6f, -8, layer: 6);
+                    if (Mark(c, "Load", t)) Stamp(b, 6, t, 1, -6, layer: 7);
+                    if (place && i == hover) Stamp(b, (int)ghost!.Kind, t, .65f, layer: 8);
+                    if (place && Covers(c, o, hover, i, ghost!)) Stamp(b, ghost!.Kind == Support.Gold ? 12 : 13, t, layer: 9);
                     if (fracturePreview.Contains(t))
-                        Stamp(b, 12, t);
+                        Stamp(b, 12, t, layer: 9);
                 }
-                if (Mark(c, "Wire", o) && Installed(c, t) != null) Stamp(b, 5, t);
+                if (Mark(c, "Wire", o) && Installed(c, t) != null) Stamp(b, 5, t, layer: 6);
             }
         }
     }

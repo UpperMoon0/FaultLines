@@ -58,7 +58,7 @@ public sealed class ModEntry : Mod
                     Production.LearnRecipes(Game1.player);
             };
             helper.Events.Input.ButtonPressed += OnAction;
-            helper.Events.Display.RenderedWorld += OnHover;
+            helper.Events.Display.RenderingStep += OnHover;
             helper.Events.Content.AssetRequested += Production.Edit;
             foreach (var asset in Production.Assets) helper.GameContent.InvalidateCache(asset);
             helper.Events.GameLoop.SaveLoaded += (_, _) => Production.LearnRecipes(StardewValley.Game1.player);
@@ -92,15 +92,16 @@ public sealed class ModEntry : Mod
         BenchAccess.Interact(obj);
     }
 
-    private void OnHover(object? sender, RenderedWorldEventArgs e)
+    private void OnHover(object? sender, RenderingStepEventArgs e)
     {
-        if (!Context.IsPlayerFree) return;
+        if (e.Step != StardewValley.Mods.RenderSteps.World_Sorted || Game1.game1.takingMapScreenshot || !Context.IsPlayerFree) return;
         var tile=Helper.Input.GetCursorPosition().Tile;
         if(!Game1.currentLocation.objects.TryGetValue(tile,out var obj) || Stations.For(obj)==null
             || RingDesigns.Pending(obj) || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
         var pos=Game1.GlobalToLocal(Game1.viewport,tile*64)+new Vector2(32,-62);
         var data=ItemRegistry.GetDataOrErrorItem(recipe.Icon);
         e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Stations.Unlocked(recipe)?Color.White:Color.Black,0,new Vector2(8),2.5f,
-            Microsoft.Xna.Framework.Graphics.SpriteEffects.None,1);
+            Microsoft.Xna.Framework.Graphics.SpriteEffects.None,
+            (tile.Y * 64 + 42) / 10000f + tile.X * .00001f);
     }
 }

@@ -74,18 +74,6 @@ internal sealed partial class UpperFaults
         }
     }
 
-    private static void Pixel(SpriteBatch b, Vector2 tile, int x, int y, int width, int height, Color color)
-    {
-        Vector2 pos = Game1.GlobalToLocal(Game1.viewport, tile * 64);
-        b.Draw(Game1.staminaRect, new Rectangle((int)pos.X + x * 4, (int)pos.Y + y * 4, width * 4, height * 4), color);
-    }
-
-    private void DrawWorld(object? sender, RenderedWorldEventArgs e)
-    {
-        if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot) return;
-        if (InFaults(Game1.currentLocation)) DrawSurvey(e.SpriteBatch, Game1.currentLocation);
-    }
-
     private const int WarningTicks = 100;
     private const int DustTicks = 18;
     private static readonly Vector2[] RockfallTiles =
@@ -110,13 +98,14 @@ internal sealed partial class UpperFaults
         for (int i = 0; i < RockfallTiles.Length; i++)
         {
             var ground = center + RockfallTiles[i] * 64;
+            float impactDepth = RockDepth(state.Target + RockfallTiles[i], 10);
             if (state.Dust > 0)
             {
                 float t = 1 - state.Dust / (float)DustTicks;
-                Draw(5, ground - new Vector2(0, 24 * t), 3 + 2 * t, .75f * (1 - t), .999f, i % 2 == 1);
+                Draw(5, ground - new Vector2(0, 24 * t), 3 + 2 * t, .75f * (1 - t), impactDepth, i % 2 == 1);
                 for (int side = -1; side <= 1; side += 2)
                     Draw(3, ground + new Vector2(side * (6 + 26 * t), -92 * t * (1 - t)),
-                        2, 1 - t, .999f, side < 0);
+                        2, 1 - t, impactDepth + .000001f, side < 0);
                 continue;
             }
 
@@ -132,7 +121,7 @@ internal sealed partial class UpperFaults
                     Draw(3, ground + new Vector2(drift, -64 + phase * phase / 9f),
                         1 + j % 2, Math.Min(1f, phase / 6f), .999f);
                 else
-                    Draw(5, ground + new Vector2(drift, 21 - phase), 1, (33 - phase) / 12f, .999f);
+                    Draw(5, ground + new Vector2(drift, 21 - phase), 1, (33 - phase) / 12f, impactDepth);
             }
 
             int fallTicks = 22 + i * 2;
@@ -164,6 +153,7 @@ internal sealed partial class UpperFaults
         DrawRockfall(e.SpriteBatch, hazard.Value);
         var cave = Game1.currentLocation;
         DrawCrate(e.SpriteBatch, cave);
+        DrawSurvey(e.SpriteBatch, cave);
         var layout = LayoutOf(cave);
         sheet ??= helper.ModContent.Load<Texture2D>("assets/deposit-cores.png");
         ladderSheet ??= helper.ModContent.Load<Texture2D>("assets/ladders.png");

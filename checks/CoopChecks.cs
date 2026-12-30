@@ -18,6 +18,7 @@ internal sealed class CoopChecks
     private sealed record OpeningFixture(string Location,Vector2 Tile,int Xp,int DeepestMine,string Caldera,
         bool VisitedCaldera,Item[] Inventory,Dictionary<string,string> Markers,HashSet<string> Recipes);
     private bool collapseTravelTarget, targetCollapsed, blockedTravelVerified, lowRankMineStarted, lowRankMineObserved;
+    private bool remoteLowBlastRequested,remoteLowBlastSent,remoteHighBlastRequested,remoteHighBlastSent,deferredNoticeVerified;
     private Vector2 lowRankVeinTile;
     private int miningStep, expectedDeferredNotices;
     private bool contested;
@@ -251,6 +252,58 @@ internal sealed class CoopChecks
         }
     }
 
+    private static void CheckRemoteSupportBlast(Farmer host,Farmer actor,bool qualified)
+    {
+        // Actual native GameLocation.destroyObject runs on the host with the
+        // connected farmhand as bomb owner. Force the deferred world-blast
+        // route as well so credit follows the actor even after a queued hit.
+        var mineral=Enum.GetValues(Type.GetNestedType("Mineral",BindingFlags.NonPublic)!).GetValue(0)!;
+        var room=new GameLocation((string)Call("MapAsset",2,mineral)!,Id+"_L");
+        Call("Populate",room,2,mineral);
+        var layout=Call("LayoutOf",room)!;
+        var center=((Vector2[])layout.GetType().GetProperty("Centers")!.GetValue(layout)!)[0];
+        var rim=(Vector2[])Type.GetField("Rim",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+        string At(string key,Vector2 tile)=>Key+key+"/"+(int)tile.X+"/"+(int)tile.Y;
+        room.modData[Key+"Geology"]="0";
+        room.modData[At("Trait",center)]="Pristine";
+        room.modData[At("Kit",center+rim[0])]="2";
+        room.modData[At("Kit",center+rim[1])]="3";
+        var hostMarkers=new[]{"Notes/Mining/kit.Anchor","Notes/Mining/kit.Gold"};
+        var oldNotes=hostMarkers.Select(k=>host.modData.ContainsKey("NsTut.ValleySkills/"+k)).ToArray();
+        bool oldFuse=host.modData.ContainsKey(Key+"Done/Fuse");
+        room.modData[Key+"MiningTurn"]="deferred";
+        room.destroyObject(center,actor);
+        Check(room.objects.ContainsKey(center) && (int)Call("Stability",room)! == 100,"remote bomb did not defer");
+        room.modData.Remove(Key+"MiningTurn");
+        Call("UpdateTurns");
+        Check(!room.objects.ContainsKey(center) && !room.modData.ContainsKey(At("Kit",center+rim[0]))
+            && (int)Call("Stability",room)! == 99,"actual deferred remote fuse did not protect core");
+        Check(hostMarkers.Select(k=>host.modData.ContainsKey("NsTut.ValleySkills/"+k)).SequenceEqual(oldNotes)
+            && host.modData.ContainsKey(Key+"Done/Fuse")==oldFuse,"remote bomb credited the host");
+        string outcome=Key+"RemoteGearEffect/"+actor.UniqueMultiplayerID+"/";
+        Check(host.modData[outcome+"Fuse"]==(qualified?"2":"1") && host.modData[outcome+"Gold"]=="1",
+            "remote effect outcome incorrectly classified actor rank or bomb resonance");
+        // Replaying the same now-empty tile must not mint an additional credit.
+        room.destroyObject(center,actor);
+        Check(host.modData[outcome+"Fuse"]==(qualified?"2":"1"),"duplicate remote blast changed outcome");
+    }
+
+    private static void CompleteQualifiedGold(Farmer f)
+    {
+        var mineral=Enum.GetValues(Type.GetNestedType("Mineral",BindingFlags.NonPublic)!).GetValue(0)!;
+        var room=new GameLocation((string)Call("MapAsset",2,mineral)!,Id+"_L");
+        Call("Populate",room,2,mineral);
+        var layout=Call("LayoutOf",room)!;
+        var center=((Vector2[])layout.GetType().GetProperty("Centers")!.GetValue(layout)!)[0];
+        var rim=(Vector2[])Type.GetField("Rim",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+        room.modData[Key+"Geology"]="0";
+        room.modData[Key+"Trait/"+(int)center.X+"/"+(int)center.Y]="Pristine";
+        var support=center+rim[0];
+        room.modData[Key+"Kit/"+(int)support.X+"/"+(int)support.Y]="3";
+        Call("ResolveHit",room,center,-1,f,false);
+        Check(f.modData.ContainsKey(Key+"Done/Gold"),"qualified hand-mined resonance was not credited");
+    }
+
     private static void CheckEarlyAllyGearEffects(IModHelper helper,Farmer f)
     {
         // A remote ally can install high-rank supports. Trigger their actual
@@ -369,6 +422,20 @@ internal sealed class CoopChecks
                 if (f.currentLocation.Name == "Hospital" && f.stats.TimesUnconscious > 0) rescued[index] = true;
                 visited = rescued.All(r => r);
                 return;
+            }
+            if (host)
+            {
+                var actor=Game1.getOnlineFarmers().First(p=>p!=f);
+                if (remoteLowBlastRequested && !remoteLowBlastSent && actor.experiencePoints[3]==0)
+                {
+                    CheckRemoteSupportBlast(f,actor,false);
+                    remoteLowBlastSent=true;
+                }
+                if (remoteHighBlastRequested && !remoteHighBlastSent && actor.experiencePoints[3]>=69000)
+                {
+                    CheckRemoteSupportBlast(f,actor,true);
+                    remoteHighBlastSent=true;
+                }
             }
             if (host && collapseTravelTarget && !targetCollapsed && Game1.getLocationFromName(Id+"_L") is { } target)
             {
@@ -624,7 +691,26 @@ internal sealed class CoopChecks
                             f.Position=new Vector2(9,17)*64;
                             Check((string?)Call("Brace",f.currentLocation,new Vector2(9,18),f)=="Prospecting unlocks at Mining 12.",
                                 "farm unlock bypassed personal surveying gate");
-                            CheckEarlyAllyGearEffects(helper,f);
+                            if (!remoteLowBlastRequested)
+                            {
+                                CheckEarlyAllyGearEffects(helper,f);
+                                // Reset only these test discoveries to prove
+                                // the independent host-owned blast path can
+                                // discover them on the farmhand's actual screen.
+                                foreach(string note in new[]{"kit.Anchor","kit.Gold"})
+                                { f.modData.Remove(Notes+note); f.modData.Remove(Pending+note); }
+                                remoteLowBlastRequested=true;
+                                until[index]=ticks+90;
+                                return;
+                            }
+                            if (!remoteLowBlastSent || !f.modData.ContainsKey(Notes+"kit.Anchor")
+                                || !f.modData.ContainsKey(Notes+"kit.Gold")) return;
+                            foreach(string note in new[]{"kit.Anchor","kit.Gold"})
+                                Check(f.modData.ContainsKey(Pending+note) && !NoteVisible(helper,note),
+                                    "remote low-rank blast discovery not retained invisibly "+note);
+                            Check(f.modData[Key+"GearEffectAcknowledged/Fuse"]=="1"
+                                && f.modData[Key+"GearEffectAcknowledged/Gold"]=="1",
+                                "owning farmhand did not acknowledge host blast effects");
                             foreach (string lesson in new[]{"Open","Core","Fuse","Gold"})
                             {
                                 Call("Achieve",lesson);
@@ -710,38 +796,54 @@ internal sealed class CoopChecks
                     break;
                 case 3:
                     if(host) return;
-                    Check(f.modData.ContainsKey(Pending+"deep") && !f.modData.ContainsKey(Pending+"stability"), "rank gate");
-                    f.experiencePoints[3]=87500;
-                    Check(NoteVisible(helper,"kit.Anchor") && NoteVisible(helper,"kit.Gold"),
-                        "qualifying ranks did not reveal actual early ally support encounters");
-                    foreach (var (lesson,reward) in new[]{("Fuse",200),("Gold",300)})
+                    if (!remoteHighBlastRequested)
                     {
-                        Check(!f.modData.ContainsKey(Key+"Done/"+lesson), "early encounter lost reward "+lesson);
-                        f.addQuest(Prefix+lesson);
-                        Call("Achieve",lesson);
-                        CheckLessonReward(f,lesson,reward);
+                        Check(f.modData.ContainsKey(Pending+"deep") && !f.modData.ContainsKey(Pending+"stability"), "rank gate");
+                        f.experiencePoints[3]=87500;
+                        Check(NoteVisible(helper,"kit.Anchor") && NoteVisible(helper,"kit.Gold"),
+                            "qualifying ranks did not reveal actual early ally support encounters");
+                        foreach (string lesson in new[]{"Fuse","Gold"})
+                        {
+                            Check(!f.modData.ContainsKey(Key+"Done/"+lesson), "early encounter lost reward "+lesson);
+                            f.addQuest(Prefix+lesson);
+                        }
+                        expectedDeferredNotices=f.modData.Keys.Count(k=>k.StartsWith(Pending,StringComparison.Ordinal));
+                        Check(expectedDeferredNotices>0 && f.modData.ContainsKey(Pending+"deep"),
+                            "deep survey was not among deferred encounters");
+                        Game1.hudMessages.Clear();
+                        remoteHighBlastRequested=true;
+                        until[index]=ticks+90;
+                        return;
                     }
-                    // Valley Skills groups newly readable notes when several
-                    // are pending at the same rank promotion (e.g. Fuse/Gold).
-                    expectedDeferredNotices=f.modData.Keys.Count(k=>k.StartsWith(Pending,StringComparison.Ordinal));
-                    Check(expectedDeferredNotices>0 && f.modData.ContainsKey(Pending+"deep"),
-                        "deep survey was not among deferred encounters");
-                    Game1.hudMessages.Clear();
+                    if (!deferredNoticeVerified && !f.modData.ContainsKey(Pending+"deep"))
+                    {
+                        var miningNotices=Game1.hudMessages.Select(m=>m.message)
+                            .Where(m=>m!=null && m.Contains("(Mining)",StringComparison.Ordinal)).ToArray();
+                        bool announced=miningNotices.Any(m=>m!.Contains("Deep survey",StringComparison.Ordinal))
+                            || miningNotices.Any(m=>m!.Contains(" new field notes",StringComparison.Ordinal)
+                                && int.TryParse(m.Split(' ')[0],out int announcedCount)
+                                && announcedCount>=expectedDeferredNotices);
+                        Check(NoteVisible(helper,"deep") && announced,
+                            "deferred Mining notice expected "+expectedDeferredNotices+"; HUD="+string.Join(" | ",miningNotices));
+                        deferredNoticeVerified=true;
+                    }
+                    if (!remoteHighBlastSent || !f.modData.TryGetValue(Key+"GearEffectAcknowledged/Fuse",out string fuseAck)
+                        || fuseAck!="2" || !deferredNoticeVerified) return;
+                    CheckLessonReward(f,"Fuse",200);
+                    Check(!f.modData.ContainsKey(Key+"Done/Gold") && f.modData[Key+"GearEffectAcknowledged/Gold"]=="1",
+                        "remote bomb incorrectly awarded hand-mined gold lesson");
+                    Call("DeliverRemoteGearEffects");
+                    Check(f.questLog.Count(q=>q.id.Value==Prefix+"Fuse" && q.completed.Value)==1,
+                        "repeated remote effect delivered duplicate lesson");
+                    CompleteQualifiedGold(f);
+                    CheckLessonReward(f,"Gold",300);
                     shared=true;
                     f.Position=new Vector2(35,10)*64;
                     Next();
                     break;
                 case 4:
                     if(!f.currentLocation.modData.ContainsKey(Key+"Passages")) return;
-                    var miningNotices=Game1.hudMessages.Select(m=>m.message)
-                        .Where(m=>m!=null && m.Contains("(Mining)",StringComparison.Ordinal)).ToArray();
-                    bool announced=miningNotices.Any(m=>m!.Contains("Deep survey",StringComparison.Ordinal))
-                        || miningNotices.Any(m=>m!.Contains(" new field notes",StringComparison.Ordinal)
-                            && int.TryParse(m.Split(' ')[0],out int announcedCount)
-                            && announcedCount>=expectedDeferredNotices);
-                    Check(!f.modData.ContainsKey(Pending+"deep") && NoteVisible(helper,"deep") && announced,
-                        "deferred Mining notice expected "+expectedDeferredNotices+"; pending="+f.modData.ContainsKey(Pending+"deep")
-                            +"; HUD="+string.Join(" | ",miningNotices));
+                    Check(deferredNoticeVerified,"deferred notice was not verified");
                     Game1.hudMessages.Clear();
                     Call("Learn","deep");
                     Check(!f.modData.ContainsKey(Pending+"deep"),"duplicate discovery");

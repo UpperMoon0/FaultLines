@@ -59,6 +59,7 @@ internal sealed partial class UpperFaults
             if (!Context.IsWorldReady || !e.IsMultipleOf(6)) return;
             ProcessOpeningClaims();
             CompleteOpeningClaim();
+            DeliverRemoteGearEffects();
         };
         helper.Events.GameLoop.DayStarted += (_, _) =>
         {
@@ -69,6 +70,7 @@ internal sealed partial class UpperFaults
         helper.Events.GameLoop.SaveLoaded += (_, _) =>
         {
             CompleteOpeningClaim();
+            DeliverRemoteGearEffects();
             if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
         };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) => RefreshLessons();

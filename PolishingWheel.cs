@@ -29,6 +29,7 @@ internal static class PolishingWheel
         new("PrismaticPolish", "Prismatic Polish", "74 1 910 1", 20, 2, 4, "Gold to Iridium", 36, 6, 250)
     };
     private static readonly Dictionary<string,int> BasePrices = new();
+    private static readonly MachineData Discovery = new() { OutputRules = new(), ShowNextIndexWhileWorking = true };
 
     internal static void Register(Harmony harmony)
     {
@@ -50,6 +51,8 @@ internal static class PolishingWheel
                     OutputItem = new() { new() { ItemId = id, MinStack = 1, MaxStack = 1 } }
                 });
         }
+        Discovery.OutputRules = Steps[0].Machine.OutputRules.ToList();
+        Discovery.AdditionalConsumedItems = Steps.SelectMany(step => step.Machine.AdditionalConsumedItems).ToList();
         harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.PlaceInMachine)),
             prefix: new HarmonyMethod(typeof(PolishingWheel), nameof(SelectFinish)),
             postfix: new HarmonyMethod(typeof(PolishingWheel), nameof(FinishLoad)));
@@ -57,9 +60,9 @@ internal static class PolishingWheel
             prefix: new HarmonyMethod(typeof(PolishingWheel), nameof(PriceBeforeProfessions)));
     }
 
-    // Advertise all designs for hopper and pipe discovery. Resolve the actual
+    // Advertise all designs and tier consumables to filtered pipe discovery. Resolve the actual
     // consumable per input, without mutating the machine shared by other wheels.
-    internal static MachineData Machine => Steps[0].Machine;
+    internal static MachineData Machine => Discovery;
     internal static bool IsWheel(Placed obj) => obj.bigCraftable.Value && obj.ItemId == Id;
     internal static Finish? For(Item? item) => item != null && BasePrices.ContainsKey(item.QualifiedItemId)
         ? Steps.FirstOrDefault(s => s.From == item.Quality) : null;

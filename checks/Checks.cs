@@ -480,6 +480,44 @@ public sealed class Checks : Mod
                         Check(!Move(source,wheel) && source.Items[0].Quality==4 && source.Items[1].Stack==1,"iridium limit");
                     }
                     Polish(ItemRegistry.Create("(O)"+prefix+"MirrorHairpin"),275,275);
+                    // Two filtered, merged source routes contribute jewelry only. Logistics
+                    // may borrow locally stored catalyst based on MachineData discovery.
+                    // Native placement must still require only the exact input-quality tier.
+                    var supplyType=production.GetNestedType("Supply",BindingFlags.NonPublic)!;
+                    var together=production.GetMethod("LoadTogether",BindingFlags.NonPublic|BindingFlags.Static)!;
+                    for(int tier=0;tier<3;tier++)
+                    {
+                        var wheel=(StardewValley.Object)new CraftingRecipe(wheelId,false).createItem();
+                        var tile=f.Tile+Vector2.UnitX;
+                        Game1.currentLocation.objects[tile]=wheel;
+                        wheel.TileLocation=tile;wheel.Location=Game1.currentLocation;
+                        var firstChest=new StardewValley.Objects.Chest(true);
+                        var secondChest=new StardewValley.Objects.Chest(true);
+                        int quality=new[]{0,1,2}[tier], resultQuality=1<<tier;
+                        string id="(O)"+prefix+"MirrorHairpin", catalyst="(O)"+prefix+finishes[tier];
+                        string wrong="(O)"+prefix+finishes[(tier+1)%3];
+                        firstChest.addItem(ItemRegistry.Create(id,1,quality));
+                        secondChest.addItem(ItemRegistry.Create(id,1,quality));
+                        firstChest.addItem(ItemRegistry.Create(wrong));
+                        void LoadFiltered()
+                        {
+                            var routes=(System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(supplyType))!;
+                            routes.Add(Activator.CreateInstance(supplyType,firstChest,firstChest.Items[0],0)!);
+                            routes.Add(Activator.CreateInstance(supplyType,secondChest,secondChest.Items[0],1)!);
+                            together.Invoke(null,new object[]{wheel,routes,new Dictionary<int,string>()});
+                        }
+                        LoadFiltered();
+                        Check(wheel.heldObject.Value==null && firstChest.Items.CountId(id)==1 && secondChest.Items.CountId(id)==1
+                            && firstChest.Items.CountId(wrong)==1,"merged polish rejects other tier "+tier);
+                        firstChest.addItem(ItemRegistry.Create(catalyst));
+                        LoadFiltered();
+                        Check(wheel.heldObject.Value?.ItemId==prefix+"MirrorHairpin"
+                            && wheel.heldObject.Value.Quality==resultQuality
+                            && wheel.MinutesUntilReady==new[]{360,1080,3240}[tier]
+                            && firstChest.Items.CountId(id)==0 && secondChest.Items.CountId(id)==1
+                            && firstChest.Items.CountId(catalyst)==0 && firstChest.Items.CountId(wrong)==1,
+                            "merged filtered polish debits only matching tier "+tier);
+                    }
                     var previewWheel=(StardewValley.Object)new CraftingRecipe(wheelId,false).createItem();
                     var wheelTile=f.Tile+Vector2.UnitX;
                     Game1.currentLocation.objects[wheelTile]=previewWheel;

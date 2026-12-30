@@ -74,7 +74,7 @@ internal sealed partial class UpperFaults
         helper.Events.Input.ButtonPressed += Act;
         helper.Events.Display.RenderedHud += DrawHud;
         helper.Events.GameLoop.UpdateTicked += Tick;
-        helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;
+        RegisterTravel();
         helper.Events.Display.RenderingStep += DrawDeposits;
         RegisterTurns();
         RegisterDeposits(harmony);

@@ -42,7 +42,24 @@ internal sealed partial class UpperFaults
         helper.Events.Multiplayer.PeerDisconnected += (_, e) => Cancel(e.Peer.PlayerID);
         helper.Events.GameLoop.UpdateTicked += (_, _) => UpdateTurns();
         helper.Events.GameLoop.DayEnding += (_, _) => Mining.Value = new();
+        helper.Events.GameLoop.SaveLoaded += (_, _) =>
+        {
+            if (!Context.IsMainPlayer) return;
+            Utility.ForEachLocation(room =>
+            {
+                RecoverMiningTurn(room);
+                return true;
+            }, includeInteriors: true, includeGenerated: false);
+        };
         helper.Events.GameLoop.ReturnedToTitle += (_, _) => Mining.Value = new();
+    }
+
+    // Active grants are process-local. No grant survives loading a saved farm,
+    // even if the room itself still has today's data and Prepare keeps it.
+    private static void RecoverMiningTurn(GameLocation room)
+    {
+        if (Context.IsMainPlayer && InFaults(room) && room.modData.ContainsKey(TurnKey))
+            room.modData.Remove(TurnKey);
     }
 
     private static void Cancel(long player, string? id = null)

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Monsters;
 
@@ -14,6 +15,26 @@ internal sealed partial class UpperFaults
     private const string Visit = "VisitChamber";
     private const string Ready = "ChamberReady";
     private const string ModId = "NsTut.FaultLines";
+    private sealed record TravelRequest(string Id, string Room, int Day, int Side);
+    private sealed record TravelReply(TravelRequest Request, string Target);
+    private sealed class Journey
+    {
+        internal TravelRequest? Request;
+        internal TravelReply? Reply;
+        internal int Age;
+    }
+    private static readonly PerScreen<Journey> PendingTravel = new(() => new());
+    private static IModHelper travelHelper = null!;
+
+    private void RegisterTravel()
+    {
+        travelHelper = helper;
+        helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;
+        helper.Events.GameLoop.UpdateTicked += (_, _) => CompleteTravel();
+        helper.Events.GameLoop.DayEnding += (_, _) => PendingTravel.Value = new();
+        helper.Events.GameLoop.ReturnedToTitle += (_, _) => PendingTravel.Value = new();
+        helper.Events.Player.Warped += (_, e) => { if (e.IsLocalPlayer) PendingTravel.Value = new(); };
+    }
     private sealed record Layout(Vector2 Ladder, Vector2[] Centers, Vector2[] Exits, Vector2[] Guards);
     private static readonly Vector2 EntryLadder = new(12,8);
     private const string Loose = Key + "Loose";
@@ -244,7 +265,7 @@ internal sealed partial class UpperFaults
         Game1.currentLocation == cave && InFaults(cave) && Game1.player.health > 0 && !Game1.killScreen
         && !cave.modData.ContainsKey(Closed) && Stability(cave) > 0;
 
-    private void Travel(GameLocation from, int side)
+    private static void Travel(GameLocation from, int side)
     {
         if (side >= 0 && !from.modData.ContainsKey(Unlocked))
         {
@@ -252,7 +273,14 @@ internal sealed partial class UpperFaults
             return;
         }
         if (Context.IsMainPlayer) WarpRoom(Resolve(from, side));
-        else helper.Multiplayer.SendMessage(side, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+        else
+        {
+            var journey = PendingTravel.Value;
+            if (journey.Request != null) return;
+            journey.Request = new(Guid.NewGuid().ToString("N"), from.Name, Game1.Date.TotalDays, side);
+            journey.Age = 0;
+            travelHelper.Multiplayer.SendMessage(journey.Request, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+        }
     }
 
     private static void WarpRoom(GameLocation? room)
@@ -268,29 +296,70 @@ internal sealed partial class UpperFaults
     private static void WarpTo(string name, Vector2 ladder) =>
         Game1.warpFarmer(name, (int)ladder.X, (int)ladder.Y + 1, 2);
 
+    private static bool AtPassage(Farmer farmer, GameLocation from, int side)
+    {
+        if (side is < -1 or > 1) return false;
+        var layout = LayoutOf(from);
+        var tile = side < 0 ? layout.Ladder : layout.Exits[side];
+        return Utility.tileWithinRadiusOfPlayer((int)tile.X, (int)tile.Y, 1, farmer);
+    }
+
+    private static bool CurrentJourney(TravelRequest request) =>
+        Game1.Date.TotalDays == request.Day && Game1.currentLocation?.Name == request.Room
+        && CanDepart(Game1.currentLocation) && AtPassage(Game1.player, Game1.currentLocation, request.Side);
+
+    private static void CompleteTravel()
+    {
+        if (!Context.IsWorldReady) return;
+        var journey = PendingTravel.Value;
+        if (journey.Request is not { } request) return;
+        if (!CurrentJourney(request))
+        {
+            PendingTravel.Value = new();
+            return;
+        }
+        if (++journey.Age > 600)
+        {
+            PendingTravel.Value = new();
+            Game1.showRedMessage("The passage did not respond. Try again.");
+            return;
+        }
+        // Menus/dialogue can temporarily block input between request and reply.
+        // Retain the matching reply until movement is safe instead of losing it.
+        if (journey.Reply is not { } reply || !Context.IsPlayerFree) return;
+        PendingTravel.Value = new();
+        if (reply.Target == "") Game1.showGlobalMessage("The passage is blocked until tomorrow.");
+        else WarpTo(reply.Target, EntryLadder);
+    }
+
     private void ReceiveTravel(object? sender, ModMessageReceivedEventArgs e)
     {
         if (e.FromModID != ModId || !Context.IsWorldReady) return;
         if (Context.IsMainPlayer && e.Type == Visit)
         {
+            var request = e.ReadAs<TravelRequest>();
             var farmer = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
-            if (farmer?.currentLocation is not { } from || !InFaults(from)) return;
-            int side = e.ReadAs<int>();
-            if (side is < -1 or > 1) return;
-            var layout = LayoutOf(from);
-            if (Vector2.DistanceSquared(farmer.Tile, side < 0 ? layout.Ladder : layout.Exits[side]) > 2) return;
-            var target = Resolve(from, side);
-            string[] answer = target == null || target.modData.ContainsKey(Closed)
-                ? new[] { from.Name, "" } : new[] { from.Name, target.Name };
-            helper.Multiplayer.SendMessage(answer, Ready, new[] { ModId }, new[] { e.FromPlayerID });
+            if (request == null || farmer?.currentLocation is not { } from || !InFaults(from)
+                || request.Room != from.Name || request.Day != Game1.Date.TotalDays
+                || !farmer.modData.ContainsKey(Opened) || farmer.health <= 0
+                || !AtPassage(farmer, from, request.Side)) return;
+            var target = Resolve(from, request.Side);
+            string name = target == null || target.modData.ContainsKey(Closed) || Stability(target) == 0
+                ? "" : target.Name;
+            helper.Multiplayer.SendMessage(new TravelReply(request, name), Ready, new[] { ModId }, new[] { e.FromPlayerID });
         }
-        else if (e.Type == Ready && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID && Context.IsPlayerFree)
+        else if (e.Type == Ready && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID)
         {
-            string[] answer = e.ReadAs<string[]>();
-            if (answer.Length < 2 || Game1.currentLocation.Name != answer[0] || !CanDepart(Game1.currentLocation)) return;
-            if (answer[1] == "") Game1.showGlobalMessage("The passage is blocked until tomorrow.");
-            else WarpTo(answer[1], EntryLadder);
+            AcceptTravelReply(e.ReadAs<TravelReply>());
         }
+    }
+
+    private static bool AcceptTravelReply(TravelReply? reply)
+    {
+        var journey = PendingTravel.Value;
+        if (reply == null || journey.Request == null || reply.Request != journey.Request) return false;
+        journey.Reply = reply;
+        return true;
     }
 
     private void ReturnMenu(GameLocation cave)

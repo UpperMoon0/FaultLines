@@ -134,6 +134,13 @@ internal sealed class CoopChecks
                 until[index]=ticks+90;
                 return;
             }
+            if (!host && phase[index] == 5 && Game1.activeClickableMenu is DialogueBox travelDialog)
+            {
+                Check(f.currentLocation.Name == Id,"farmhand warped while menu open");
+                travelDialog.exitThisMenu();
+                until[index] = ticks + 90;
+                return;
+            }
             if (!Context.IsPlayerFree) return;
             void Next() { Log($"stage {phase[index]}"); phase[index]++; until[index]=ticks+90; }
             switch (phase[index])
@@ -157,6 +164,28 @@ internal sealed class CoopChecks
                         }
                         Place("JewelersBench",benchTile);
                         Place("OreGrinder",grinderTile);
+                        var oldBench = hand.currentLocation.objects[benchTile];
+                        oldBench.modData["NsTut.FaultLines/Reservation"] = "interrupted";
+                        Type.Assembly.GetType("FaultLines.BenchAccess")!
+                            .GetMethod("RecoverReservation",BindingFlags.Static|BindingFlags.NonPublic)!
+                            .Invoke(null,new object[]{oldBench});
+                        Check(!oldBench.modData.ContainsKey("NsTut.FaultLines/Reservation"),"stale reservation recovered");
+                        var oldGrinder = hand.currentLocation.objects[grinderTile];
+                        oldGrinder.MinutesUntilReady = 0;
+                        oldGrinder.heldObject.Value = (StardewValley.Object)ItemRegistry.Create("(O)388", 3);
+                        oldGrinder.readyForHarvest.Value = false;
+                        oldGrinder.modData["NsTut.FaultLines/Reservation"] = "interrupted";
+                        Type.Assembly.GetType("FaultLines.BenchAccess")!
+                            .GetMethod("RecoverReservation",BindingFlags.Static|BindingFlags.NonPublic)!
+                            .Invoke(null,new object[]{oldGrinder});
+                        Check(oldGrinder.readyForHarvest.Value && oldGrinder.heldObject.Value?.Stack == 3,
+                            "stale harvest reservation restored existing output");
+                        oldGrinder.heldObject.Value = null;
+                        oldGrinder.readyForHarvest.Value = false;
+                        var rootRoom = Game1.getLocationFromName(Id);
+                        rootRoom.modData[Key+"MiningTurn"] = "interrupted";
+                        Call("RecoverMiningTurn",rootRoom);
+                        Check(!rootRoom.modData.ContainsKey(Key+"MiningTurn"),"stale mining grant recovered");
                         Game1.warpFarmer(Id,12,9,2);
                     }
                     else
@@ -299,9 +328,19 @@ internal sealed class CoopChecks
                     Game1.hudMessages.Clear();
                     Call("Learn","deep");
                     Check(!f.modData.ContainsKey(Pending+"deep"),"duplicate discovery");
-                    var info=helper.ModRegistry.Get("NsTut.FaultLines")!;
-                    var mod=(IMod)info.GetType().GetProperty("Mod")!.GetValue(info)!;
-                    mod.Helper.Multiplayer.SendMessage(0,"VisitChamber",new[]{"NsTut.FaultLines"},new[]{Game1.MasterPlayer.UniqueMultiplayerID});
+                    Call("Travel", f.currentLocation, 0);
+                    var requestType = Type.GetNestedType("TravelRequest",BindingFlags.NonPublic)!;
+                    var replyType = Type.GetNestedType("TravelReply",BindingFlags.NonPublic)!;
+                    var stale = Activator.CreateInstance(requestType, Guid.NewGuid().ToString("N"),
+                        f.currentLocation.Name, Game1.Date.TotalDays - 1, 1)!;
+                    var wrongRoom = Activator.CreateInstance(requestType, Guid.NewGuid().ToString("N"),
+                        Id+"_R", Game1.Date.TotalDays, 0)!;
+                    Check(!(bool)Call("CurrentJourney",stale)! && !(bool)Call("CurrentJourney",wrongRoom)!,
+                        "stale room or day cannot complete a travel request");
+                    var staleReply = Activator.CreateInstance(replyType, stale, Id+"_R")!;
+                    Check(!(bool)Call("AcceptTravelReply",staleReply)!, "stale reply cannot replace active journey");
+                    // Simulate an intervening UI which makes Context.IsPlayerFree false.
+                    Game1.activeClickableMenu = new DialogueBox("Waiting for the chamber...");
                     Next();
                     break;
                 case 5:

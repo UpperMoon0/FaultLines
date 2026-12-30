@@ -207,7 +207,7 @@ Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, co
 | Geology and core traits | Visit a chamber with that condition or approach the relevant core. |
 | Pressure mining and Under strain | Experience 50 or less stability and find a pressure shard, respectively. |
 
-In co-op, each farmer keeps their own notes, Mining level, quest progress and notifications. Survey marks, reinforcements, routes, chamber stability and collapse are shared. A farmhand can study a friend's surveyed deposit by approaching it.
+In co-op, each farmer keeps their own notes, Mining level, quest progress and notifications. Survey marks, reinforcements, routes, chamber stability and collapse are shared. A farmhand can study a friend's surveyed deposit by approaching it. Passage travel waits for any intervening menu to close, and a delayed reply is discarded if the farmer leaves the passage or the day changes. Interrupted bench reservations and mining turns are cleared on save reload; completed machine output remains available.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 

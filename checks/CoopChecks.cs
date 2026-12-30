@@ -137,6 +137,27 @@ internal sealed class CoopChecks
             if (!host && phase[index] == 5 && Game1.activeClickableMenu is DialogueBox travelDialog)
             {
                 Check(f.currentLocation.Name == Id,"farmhand warped while menu open");
+                // Wait for the genuine host response, then exercise more than
+                // the reply timeout's worth of update ticks while UI is busy.
+                var pending = Type.GetField("PendingTravel",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+                var value = pending.GetType().GetProperty("Value")!;
+                var journey = value.GetValue(pending)!;
+                var replyField = journey.GetType().GetField("Reply",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                if (replyField.GetValue(journey) is not { } reply) return;
+                for (int i=0;i<650;i++) Call("CompleteTravel");
+                Check(ReferenceEquals(value.GetValue(pending),journey) && ReferenceEquals(replyField.GetValue(journey),reply),
+                    "accepted journey expired during a long menu");
+                Check(f.currentLocation.Name == Id,"farmhand warped during long menu");
+                var hypothetical = new GameLocation(f.currentLocation.mapPath.Value,Id+"_R");
+                hypothetical.modData[Key+"Day"]=Game1.Date.TotalDays.ToString();
+                Check(!(bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays)!,
+                    "fresh target was rejected");
+                hypothetical.modData[Key+"Change/Test"]="-100";
+                Check((bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays)! &&
+                    !(bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays+1)!,
+                    "known collapsed target or stale target day mishandled");
+                Check(!(bool)Call("KnownTargetClosed",null!,Game1.Date.TotalDays)!,
+                    "a branch not yet synchronized must not block a host-approved warp");
                 travelDialog.exitThisMenu();
                 until[index] = ticks + 90;
                 return;

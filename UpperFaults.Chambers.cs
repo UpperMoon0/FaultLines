@@ -306,7 +306,16 @@ internal sealed partial class UpperFaults
 
     private static bool CurrentJourney(TravelRequest request) =>
         Game1.Date.TotalDays == request.Day && Game1.currentLocation?.Name == request.Room
+        && Eligible && Game1.player.modData.ContainsKey(Opened)
         && CanDepart(Game1.currentLocation) && AtPassage(Game1.player, Game1.currentLocation, request.Side);
+
+    // A farmhand may not yet have a newly generated branch in its location
+    // lookup; do not mistake that for collapse or wait indefinitely for it.
+    // Only a known current-day target can invalidate an accepted reply.
+    private static bool KnownTargetClosed(GameLocation? target, int day) =>
+        target != null && target.modData.TryGetValue(Key + "Day", out var savedDay)
+        && int.TryParse(savedDay, out int targetDay) && targetDay == day
+        && (target.modData.ContainsKey(Closed) || Stability(target) == 0);
 
     private static void CompleteTravel()
     {
@@ -318,17 +327,22 @@ internal sealed partial class UpperFaults
             PendingTravel.Value = new();
             return;
         }
-        if (++journey.Age > 600)
+        if (journey.Reply is not { } reply)
         {
-            PendingTravel.Value = new();
-            Game1.showRedMessage("The passage did not respond. Try again.");
+            if (++journey.Age > 600)
+            {
+                PendingTravel.Value = new();
+                Game1.showRedMessage("The passage did not respond. Try again.");
+            }
             return;
         }
-        // Menus/dialogue can temporarily block input between request and reply.
-        // Retain the matching reply until movement is safe instead of losing it.
-        if (journey.Reply is not { } reply || !Context.IsPlayerFree) return;
+        // The response timeout ends when the matching reply arrives. Retain
+        // that reply through arbitrarily long menus until the journey becomes
+        // invalid or movement is safe.
+        if (!Context.IsPlayerFree) return;
         PendingTravel.Value = new();
-        if (reply.Target == "") Game1.showGlobalMessage("The passage is blocked until tomorrow.");
+        if (reply.Target == "" || KnownTargetClosed(Game1.getLocationFromName(reply.Target), request.Day))
+            Game1.showGlobalMessage("The passage is blocked until tomorrow.");
         else WarpTo(reply.Target, EntryLadder);
     }
 

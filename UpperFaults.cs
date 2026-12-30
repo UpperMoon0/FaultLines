@@ -66,7 +66,7 @@ internal sealed partial class UpperFaults
             hazard.Value = new Hazard();
             if (InFaults(e.NewLocation))
             {
-                if (!Eligible || !e.Player.modData.ContainsKey(Opened) || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
+                if (!Eligible || !e.Player.modData.ContainsKey(Opened) || e.NewLocation.modData.ContainsKey(Closed) || Stability(e.NewLocation) == 0) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
                 OnVisit(e.NewLocation);
             }

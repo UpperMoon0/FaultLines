@@ -15,7 +15,8 @@ internal sealed class PolishingMenu : IClickableMenu
     private readonly Placed[] pieces;
     private readonly PolishPlan[] plans;
     private int index, focus;
-    private bool navigation, details;
+    private Point? pointerAtNavigation;
+    private bool details;
     private float scale;
     private static readonly Color Ink=new(82,40,25), Green=new(32,101,78),
         Rim=new(192,119,54), Paper=new(255,232,181), Cream=new(255,248,204), Rust=new(151,59,34);
@@ -81,7 +82,7 @@ internal sealed class PolishingMenu : IClickableMenu
     {
         base.receiveLeftClick(x,y,playSound);
         if(pieces.Length==0) return;
-        navigation=false;
+        pointerAtNavigation=null;
         if(R(780,516,52,40).Contains(x,y)){details=!details;return;}
         for(int d=-1;d<=1;d+=2)
             if(Arrow(d).Contains(x,y)){focus=0;Change(d);return;}
@@ -102,11 +103,11 @@ internal sealed class PolishingMenu : IClickableMenu
     {
         for(int i=0;i<3;i++)
             if(Pad(i).Contains(Game1.getMouseX(),Game1.getMouseY()))
-            {focus=i+1;Change(Math.Sign(direction));return;}
+            {pointerAtNavigation=null;focus=i+1;Change(Math.Sign(direction));return;}
     }
     public override void receiveKeyPress(Keys key)
     {
-        navigation=true;
+        pointerAtNavigation=new Point(Game1.getMouseX(),Game1.getMouseY());
         switch(key)
         {
             case Keys.Up: focus=(focus+3)%4;break;
@@ -121,7 +122,7 @@ internal sealed class PolishingMenu : IClickableMenu
     }
     public override void receiveGamePadButton(Buttons button)
     {
-        navigation=true;
+        pointerAtNavigation=new Point(Game1.getMouseX(),Game1.getMouseY());
         switch(button)
         {
             case Buttons.DPadUp: focus=(focus+3)%4;break;
@@ -138,7 +139,11 @@ internal sealed class PolishingMenu : IClickableMenu
     {
         var atlas=Game1.content.Load<Texture2D>(Face);
         int mx=Game1.getMouseX(),my=Game1.getMouseY();
-        bool Hot(Rectangle r)=>r.Contains(mx,my);
+        // A parked pointer must not highlight a different pad from the one being adjusted.
+        if(pointerAtNavigation is Point parked && (parked.X!=mx || parked.Y!=my))
+            pointerAtNavigation=null;
+        bool navigation=pointerAtNavigation.HasValue;
+        bool Hot(Rectangle r)=>!navigation && r.Contains(mx,my);
         void Fill(int x,int y,int w,int h,Color c)=>b.Draw(Game1.staminaRect,R(x,y,w,h),c);
         void Panel(int x,int y,int w,int h,Color edge,Color color)
         {
@@ -265,16 +270,17 @@ internal sealed class PolishingMenu : IClickableMenu
                 }
             }
             ActionCard(false);ActionCard(true);
-            string hint=have==0?"Needs 1 "+step.Name:details?
+            string hint=details?
                 $"Net after polish     Steady {net:+0;-0;0}g     Rush avg. {expected:+0;-0;0}g":
                 Hot(R(780,516,52,40))?"Show earnings after polish at base prices.":
+                have==0?"Needs 1 "+step.Name:
                 Hot(R(544,306,288,194))?"A miss costs one polish. Your jewelry stays safe.":
                 Hot(R(544,168,288,126))?"Guaranteed upgrade. Matching all marks saves time.":
                 Hot(R(48,100,480,400)) && active<0 && Hot(R(224,244,128,128))?
                     item.DisplayName+"   "+(item.modData.TryGetValue("NsTut.FaultLines/GemGrade",out var grade)?grade+" cut   ":"")+step.Tier:
                 matched==3?"Balanced! Steady runs at full speed.":
                 "Line up the blue bars with the gold marks.";
-            Text(hint,408,536,710,have==0?Rust:matched==3?Green:Ink);
+            Text(hint,408,536,710,details || Hot(R(780,516,52,40))?Ink:have==0?Rust:matched==3?Green:Ink);
             Panel(780,516,52,40,details?Green:Rim,details?Cream:Paper);
             if(Game1.options.gamepadControls) Text("LB",806,535,44,Ink);
             else Icon(7,806,535,30);

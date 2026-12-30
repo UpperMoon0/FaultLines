@@ -68,7 +68,7 @@ internal sealed partial class UpperFaults
             if (hit == null || hit.Day != Game1.Date.TotalDays || shooter?.currentLocation is not { } cave
                 || !InFaults(cave) || cave.Name != hit.Room || !shooter.modData.ContainsKey(Opened)) return;
             var tile = new Vector2(hit.X, hit.Y);
-            if (IsNode(cave, tile, out _)) cave.destroyObject(tile, shooter);
+            if (NeedsMiningTurn(cave, tile)) cave.destroyObject(tile, shooter);
             return;
         }
         if (e.Type is not (RequestTurn or CancelTurn)) return;
@@ -152,7 +152,7 @@ internal sealed partial class UpperFaults
             foreach (var (tile, owner) in hits)
             {
                 if (Stability(room) == 0) break;
-                if (IsNode(room, tile, out _)) room.destroyObject(tile, owner);
+                if (NeedsMiningTurn(room, tile)) room.destroyObject(tile, owner);
             }
             SealIfCollapsed(room);
         }

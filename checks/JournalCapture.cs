@@ -182,12 +182,12 @@ internal static class JournalCapture
             }
             Strip("rings","525 521 888","(O)768:5 + (O)335:5 > (O)888","525 888 839");
             Strip("pin","334 + 68 > TopazCuff","334 + 68 (BC)275","(BC)275 > !JewelersBench > TopazCuff");
-            Strip("fine","66 > AmethystPendant > @Abigail","62 > AquamarineBrooch > @Emily","60 > EmeraldBrooch > @Penny");
+            Strip("fine","68 > TopazCuff > @Clint","80 > QuartzStuds > @Emily","86 > EarthCrystalSignet > @Dwarf");
             Strip("grinder","378:4 380:4 384:4","378:4 + 390 > !OreGrinder","378:4 > !OreGrinder > CopperDust:4");
             Strip("dust","CopperDust:4 + 382 > 334","IronDust:20 + 382:3 > (BC)HeavyFurnace","(BC)HeavyFurnace > 335:5 335:6");
             Strip("satchel","TimberProp + IronBrace > MinersSatchel","MinersSatchel > TimberProp IronBrace","MinersSatchel > TimberProp > 390");
             Strip("blast","287 > 390 378","288 > #deposit-cores,0,0,32 > 390:4","(T)Pickaxe > #deposit-cores,0,0,32 > 384");
-            Strip("descent","#deposit-cores,0,0,32 > #ladders,0,0,24 #ladders,3,0,24","(T)Pickaxe > 386 848","#ladders,0,0,24 #ladders,1,0,24 #ladders,2,0,24");
+            // The descent sequence comes from two live cave viewpoints.
             Strip("foundry","334 + 335 > Bronze","336 + 338 > Electrum","Bronze > !JewelersBench > RootSpiral");
             Strip("lapidary","80 > !Lapidary > StandardQuartz","ChippedQuartz > StandardQuartz FineQuartz","FineQuartz FineTopaz FlawlessTopaz");
             Strip("settings","68 + 334 > TopazCuff","ChippedTopaz StandardTopaz > TopazCuff","FineTopaz FlawlessTopaz > TopazCuff");
@@ -262,8 +262,12 @@ internal static class JournalCapture
             f.experiencePoints[3]=1300;
             var bench=Menu("StationMenu",placed,mod.GetType("FaultLines.Stations")!.GetProperty("Jeweler")!.GetValue(null)!);
             Shot(bench,"bench-0",new(36,32,600,270));
-            Shot(bench,"bench-1",new(36,285,600,270));
-            Shot(bench,"bench-2",new(36,306,600,270));
+            Shot(bench,"bench-1",new(36,306,600,270));
+            var selected=bench.GetType().GetProperty("Current",fields)!.GetValue(bench);
+            var stations=mod.GetType("FaultLines.Stations")!;
+            if (!(bool)stations.GetMethod("CraftOnce")!.Invoke(null,new[]{placed,selected})!)
+                throw new InvalidOperationException("Unable to demonstrate Craft once");
+            Frame("bench-2","68 > !JewelersBench > "+placed.heldObject.Value.QualifiedItemId);
             f.miningLevel.Value=10;
             f.experiencePoints[3]=100000;
             var wheel=Menu("PolishingMenu",Station("PolishingWheel"));

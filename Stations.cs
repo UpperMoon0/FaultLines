@@ -96,11 +96,15 @@ internal sealed class Station
     {
         var rewards=skill["Rewards"] as JsonObject;
         if(rewards==null) skill["Rewards"]=rewards=new JsonObject();
-        foreach(var r in Recipes.Where(r=>r.Mode!="Grind").DistinctBy(r=>r.Mode==""?r.Key:r.Mode))
+        foreach(var group in Recipes.Where(r=>r.Mode!="Grind").GroupBy(r=>r.Mode==""?r.Key:r.Mode))
         {
+            var r=group.First();
+            int shortest=group.Min(recipe=>recipe.Minutes), longest=group.Max(recipe=>recipe.Minutes);
+            string duration=Stations.Duration(shortest);
+            if(shortest!=longest) duration+="–"+Stations.Duration(longest);
             var key=r.Level.ToString();
             var entry=new JsonObject { ["Name"]=r.Gem==null?r.Name:r.Mode+" cut", ["Icon"]=r.Icon,
-                ["Description"]=Name+" · "+Stations.Duration(r.Minutes)+"\n"+r.Description };
+                ["Description"]=Name+" · "+duration+"\n"+r.Description };
             if(rewards[key] is JsonObject existing)
             {
                 if(existing["Extras"]==null) existing["Extras"]=new JsonArray();
@@ -204,22 +208,22 @@ internal static class Stations
         var count=recipe.Inputs[recipe.Primary];
         var stacks=Game1.player.Items.Where(i=>i?.QualifiedItemId==primary && i.Stack>0).ToArray();
         if(stacks.Sum(i=>i.Stack)<count) return false;
-        // Vanilla consumes the primary from a single slot. Consolidate only the
-        // matching grade needed for this batch, leaving every other gem alone.
-        var item=stacks.FirstOrDefault(i=>i.Stack>=count)??stacks[0];
-        if(item.Stack<count)
+        if(stacks.FirstOrDefault(i=>i.Stack>=count) is { } item)
+            return obj.PlaceInMachine(recipe.Machine,item,false,Game1.player,true,true);
+
+        // A cut is an item ID, independent of quality stars. Vanilla consumes
+        // one stack, so present a batch copy and only debit its source slots
+        // once the machine accepts it and charges the additional ingredients.
+        var batch=stacks[0].getOne();
+        batch.Stack=count;
+        if(!obj.PlaceInMachine(recipe.Machine,batch,false,Game1.player,true,true)) return false;
+        foreach(var source in stacks)
         {
-            var donors=stacks.Skip(1).Where(i=>item.canStackWith(i)).ToArray();
-            if(item.Stack+donors.Sum(i=>i.Stack)<count ||
-               !obj.PlaceInMachine(recipe.Machine,ItemRegistry.Create(primary,count),true,Game1.player,false,false)) return false;
-            foreach(var donor in donors)
-            {
-                int take=Math.Min(donor.Stack,count-item.Stack);
-                item.Stack+=take;
-                Placed.ConsumeInventoryItem(Game1.player,donor,take);
-                if(item.Stack==count) break;
-            }
+            int take=Math.Min(source.Stack,count);
+            Placed.ConsumeInventoryItem(Game1.player,source,take);
+            count-=take;
+            if(count==0) break;
         }
-        return obj.PlaceInMachine(recipe.Machine,item,false,Game1.player,true,true);
+        return true;
     }
 }

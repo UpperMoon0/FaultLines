@@ -60,6 +60,14 @@ internal sealed partial class UpperFaults
             { MinutesUntilReady = variant == 2 ? 7 : 5, Flipped = rng.Next(2) == 0 };
     }
 
+    // Loose veins share the chamber turn, but never count as deposit sockets.
+    private static bool IsVein(GameLocation cave, Vector2 tile) =>
+        cave.objects.TryGetValue(tile, out var rock) && rock.modData.ContainsKey(Loose)
+        && rock.ItemId.StartsWith(VeinPrefix, StringComparison.Ordinal);
+
+    private static bool NeedsMiningTurn(GameLocation cave, Vector2 tile) =>
+        IsNode(cave, tile, out _) || (InFaults(cave) && IsVein(cave, tile));
+
     private static bool HarvestVein(GameLocation cave, Vector2 tile, string stoneId, Farmer? who)
     {
         if (!stoneId.StartsWith(VeinPrefix, StringComparison.Ordinal)

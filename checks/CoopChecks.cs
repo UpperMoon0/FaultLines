@@ -11,6 +11,9 @@ internal sealed class CoopChecks
     private bool launched, benchChecked;
     private int miningStep;
     private bool contested;
+    private Vector2 veinTile, blastTile;
+    private int beforeVeinXp, beforeVeinStability;
+    private bool contestedVein;
     private const string Prefix = "NsTut.FaultLines_";
     private Vector2 benchTile, grinderTile;
     private static void OpenBench(StardewValley.Object obj) =>
@@ -148,7 +151,19 @@ internal sealed class CoopChecks
                             Call("InteractWithDeposit",f.currentLocation,new Vector2(10,18),false);
                             contested=true;
                         }
+                        if(!contestedVein && miningStep==5 && f.currentLocation.modData.ContainsKey(Key+"MiningTurn"))
+                        {
+                            // A host blast must wait for the farmhand's final hit, then find an empty tile.
+                            blastTile=f.currentLocation.objects.Pairs.First(p=>p.Value.ItemId==Prefix+"Vein_573").Key;
+                            f.currentLocation.destroyObject(veinTile,f);
+                            f.currentLocation.destroyObject(blastTile,f);
+                            Check(f.currentLocation.objects.ContainsKey(veinTile) && f.currentLocation.objects.ContainsKey(blastTile),
+                                "blast bypassed mineral turn");
+                            contestedVein=true;
+                        }
                         if(!shared) return;
+                        Check(contestedVein && !f.currentLocation.objects.ContainsKey(veinTile),"contested mineral removal");
+                        Check(!f.currentLocation.objects.ContainsKey(blastTile),"uncontested mineral blast lost");
                         Check(contested && f.Items[0]?.ItemId==Prefix+"IronBrace"
                             && f.currentLocation.modData[Key+"Kit/10/18"]=="0","competing host kept iron brace, farmhand installed timber");
                         Check(f.currentLocation.modData.ContainsKey(Key+"Passages"),"farmhand core shared");
@@ -189,12 +204,24 @@ internal sealed class CoopChecks
                                 f.Position=rim*64;
                                 for(int i=0;i<4;i++) f.CurrentTool.DoFunction(room,9*64+32,19*64+32,1,f);
                                 break;
-                            default:
+                            case 4:
                                 Check(room.modData.ContainsKey(Key+"Passages"),"farmhand core");
                                 Check(!room.modData.ContainsKey(Key+"MiningTurn"),"turn released");
+                                veinTile=room.objects.Pairs.First(p=>p.Value.ItemId==Prefix+"Vein_559").Key;
+                                f.Position=(veinTile-Vector2.UnitY)*64;
+                                beforeVeinXp=f.experiencePoints[3];
+                                beforeVeinStability=(int)Call("Stability",room)!;
+                                for(int i=0;i<2;i++)
+                                    f.CurrentTool.DoFunction(room,(int)veinTile.X*64+32,(int)veinTile.Y*64+32,1,f);
+                                Check(room.objects.ContainsKey(veinTile),"farmhand bypassed mineral turn");
+                                break;
+                            default:
+                                Check(contestedVein && !room.objects.ContainsKey(veinTile)
+                                    && f.experiencePoints[3]==beforeVeinXp+20,"single farmhand mineral payout");
+                                Check((int)Call("Stability",room)! ==beforeVeinStability,"loose mineral stress");
                                 break;
                         }
-                        if(miningStep++ < 4) { until[index]=ticks+90; return; }
+                        if(miningStep++ < 5) { until[index]=ticks+90; return; }
                     }
                     Next();
                     break;

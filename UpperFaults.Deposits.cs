@@ -152,9 +152,10 @@ internal sealed partial class UpperFaults
 
     private static bool Blast(GameLocation __instance, Vector2 tileLocation, Farmer who)
     {
-        if (!IsNode(__instance, tileLocation, out string kind)) return true;
+        if (!NeedsMiningTurn(__instance, tileLocation)) return true;
         if (DeferBlast(__instance, tileLocation, who ?? Game1.player)) return false;
         if (Installed(__instance, tileLocation) != null || Stability(__instance) == 0) return false;
+        if (!IsNode(__instance, tileLocation, out string kind)) return true;
         if (CoreAt(__instance, tileLocation, out var origin))
         {
             Extract(__instance, origin, tileLocation, who ?? Game1.player, true);

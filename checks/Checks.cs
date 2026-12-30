@@ -593,6 +593,20 @@ public sealed class Checks : Mod
                     f.Items[4]=ItemRegistry.Create("(O)"+prefix+"FineQuartz",2);
                     Check(Act("CraftOnce",split,"LaceCollar") && split.heldObject.Value.Price==945 &&
                         f.Items[1].Stack==1 && f.Items.Count(i=>i!=null)==1,"split quartz batch");
+                    var mixedQuartz=Bench();
+                    f.Items[0]=ItemRegistry.Create("(O)334",3);
+                    f.Items[1]=ItemRegistry.Create("(O)80",2);
+                    f.Items[2]=ItemRegistry.Create("(O)881",3);
+                    f.Items[3]=ItemRegistry.Create("(O)80",5,2);
+                    f.Items[4]=ItemRegistry.Create("(O)"+prefix+"FineQuartz",6);
+                    Check(!Act("CraftOnce",mixedQuartz,"LaceCollar") && mixedQuartz.heldObject.Value==null &&
+                        f.Items[0].Stack==3 && f.Items[1].Stack==2 && f.Items[2].Stack==3 &&
+                        f.Items[3].Stack==5 && f.Items[3].Quality==2 && f.Items[4].Stack==6,"missing bone preserves mixed stacks");
+                    f.Items[2].Stack++;
+                    Check(Act("CraftOnce",mixedQuartz,"LaceCollar") && mixedQuartz.heldObject.Value is {Price:630,Quality:0} collar &&
+                        collar.modData["NsTut.FaultLines/GemGrade"]=="Raw" &&
+                        f.Items[3].Stack==1 && f.Items[3].Quality==2 && f.Items[4].Stack==6 &&
+                        f.Items.Count(i=>i!=null)==2,"mixed quality pays once and preserves other cuts");
                     var manual=Bench();
                     for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
                     f.Items[0]=ItemRegistry.Create("(O)334",2);
@@ -617,6 +631,16 @@ public sealed class Checks : Mod
                     foreach(string name in new[]{"Foundry","Lapidary"})
                     {
                         var book=def.GetProperty(name)!.GetValue(null)!;
+                        if(name=="Lapidary")
+                        {
+                            var skillInfo=new System.Text.Json.Nodes.JsonObject();
+                            book.GetType().GetMethod("AddUnlocks")!.Invoke(book,new object[]{skillInfo});
+                            var rewards=skillInfo["Rewards"]!;
+                            Check(rewards["13"]!["Description"]!.ToString().Contains("20 min–4 h") &&
+                                rewards["16"]!["Description"]!.ToString().Contains("40 min–8 h") &&
+                                rewards["16"]!["Extras"]![0]!["Description"]!.ToString().Contains("10 min–2 h 40 min"),
+                                "lapidary unlock timer ranges");
+                        }
                         string id=(string)book.GetType().GetProperty("Id")!.GetValue(book)!;
                         Check(f.craftingRecipes.ContainsKey(id),"missing "+id);
                         var entries=(Array)book.GetType().GetProperty("Recipes")!.GetValue(book)!;

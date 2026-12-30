@@ -23,15 +23,19 @@ public sealed class ModEntry : Mod
         {
             var api = helper.ModRegistry.GetApi<IValleySkills>("NsTut.ValleySkills")
                 ?? throw new InvalidOperationException("Valley Skills API unavailable.");
-            Stations.Load(helper.DirectoryPath);
+            Stations.Load(helper.DirectoryPath,api);
             var skills = JsonNode.Parse(File.ReadAllText(Path.Combine(helper.DirectoryPath, "skills.json")))!.AsArray();
             foreach (var skill in skills)
             {
-                if(skill!["Id"]!.GetValue<string>()=="Mining") Stations.Jeweler.AddUnlocks(skill.AsObject());
+                if(skill!["Id"]!.GetValue<string>()=="Mining") foreach(var station in Stations.All) station.AddUnlocks(skill.AsObject());
                 api.RegisterSkill(skill.ToJsonString(), ModManifest.Name);
             }
             var harmony=new Harmony(ModManifest.UniqueID);
             JewelryCategories.Register(harmony);
+            GemSettings.Register(harmony);
+            PolishingWheel.Register(harmony);
+            harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.PlaceInMachine)),
+                postfix:new HarmonyMethod(typeof(Workshops),nameof(Workshops.FinishLoad)));
             new UpperFaults(helper,api).Register(harmony);
             BenchAccess.Register(helper,ModManifest.UniqueID);
             harmony.Patch(AccessTools.Method(typeof(Placed),nameof(Placed.performObjectDropInAction)),
@@ -54,7 +58,7 @@ public sealed class ModEntry : Mod
             helper.Events.GameLoop.DayStarted += (_,_) => Production.LearnRecipes(Game1.player);
             helper.Events.GameLoop.OneSecondUpdateTicked += (_,_) =>
             {
-                if(Context.IsWorldReady && !Game1.player.craftingRecipes.ContainsKey(Stations.Jeweler.Id))
+                if(Context.IsWorldReady)
                     Production.LearnRecipes(Game1.player);
             };
             helper.Events.Input.ButtonPressed += OnAction;
@@ -69,7 +73,7 @@ public sealed class ModEntry : Mod
     {
         if (!Context.IsPlayerFree || !e.Button.IsActionButton() || Helper.Input.IsSuppressed(e.Button)
             || !Game1.currentLocation.objects.TryGetValue(e.Cursor.GrabTile,out var obj)
-            || Stations.For(obj)==null) return;
+            || !BenchAccess.Managed(obj)) return;
         if(RingDesigns.Pending(obj) || obj.readyForHarvest.Value)
         {
             if(!RingDesigns.InReach(obj)) return;
@@ -79,7 +83,7 @@ public sealed class ModEntry : Mod
             return;
         }
         if(Stations.CanApplyFairyDust(obj,Game1.player.ActiveObject)) return;
-        if (!Stations.CanUse(obj))
+        if (PolishingWheel.IsWheel(obj) ? !Stations.Idle(obj) || !RingDesigns.InReach(obj) : !Stations.CanUse(obj))
         {
             if(obj.heldObject.Value!=null && Utility.tileWithinRadiusOfPlayer((int)obj.TileLocation.X,(int)obj.TileLocation.Y,1,Game1.player))
             {

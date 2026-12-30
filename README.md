@@ -6,9 +6,78 @@ Fault Lines removes Transmute (Fe) and Transmute (Au) from crafting and Mining u
 
 Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Mining 11 starts Clint's investigation into the Upper Faults. Later levels unlock surveying, copper links, pressure mining and stronger supports.
 
+## Foundry
+
+At Mining 12, build a Foundry with 80 Stone, 5 Iron Bars, 3 Gold Bars and 10 Coal. Ship finished alloys or save them for advanced jewelry. Each batch takes one of each listed ingredient.
+
+| Mining | Alloy | Materials | Minutes | Sale |
+|---|---|---|---:|---:|
+| 12 | Bronze | Copper Bar, Iron Bar | 100 | 275g |
+| 12 | Electrum | Gold Bar, Refined Quartz | 140 | 425g |
+| 14 | Damascus Steel | Iron Bar, Coal, Fire Quartz | 170 | 450g |
+| 16 | Embersteel | Gold Bar, Cinder Shard | 200 | 550g |
+| 19 | Starfall Alloy | Iridium Bar, Gold Bar, Cinder Shard | 360 | 1700g |
+| 20 | Prismatic Alloy | Iridium Bar, Prismatic Shard | 600 | 3800g |
+
+## Lapidary
+
+At Mining 13, build one with 40 Wood, 3 Iron Bars, 5 Refined Quartz and a Diamond. Cut Topaz, Amethyst, Aquamarine, Jade, Emerald, Ruby, Diamond, Quartz, Earth Crystal, Frozen Tear, Fire Quartz, Opal, Obsidian or Tigerseye. The menu shows the odds. Hover over the selected cut for base prices.
+
+| Cut at unlock | Chipped | Standard | Fine | Flawless |
+|---|---:|---:|---:|---:|
+| Standard (Mining 13) | 15% | 55% | 25% | 5% |
+| Careful (Mining 16) | 0% | 49% | 43% | 8% |
+| Bold (Mining 16) | 32% | 33% | 23% | 12% |
+
+Each level above 13 adds one percentage point to the Fine chance through Mining 20. A Bold cut works faster but risks more chipped stones. Grind one chipped stone into four Abrasive Powder in ten minutes. A Careful cut consumes one powder and takes twice the standard time.
+
+| Grade | Stone sale value | Finished jewelry value |
+|---|---:|---:|
+| Raw | 100% | 100% |
+| Chipped | 80% | 90% |
+| Standard | 120% | 125% |
+| Fine | 160% | 150% |
+| Flawless | 250% | 200% |
+
+Click the gem or press **G** to switch among available grades in the same design. A fixed recipe accepts any matching grade. Supply only the grade you want for automatic loading. For multiple stones, use a matching grade. Finished pieces keep their setting in the tooltip, with a small inventory mark for cut stones. Different cuts stack separately. Quality stars show craftsmanship.
+
+## Mining Field Notes
+
+Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**). Pause or step through the illustrations without using materials. A silhouette and `???` remain until you have both the Mining level and the encounter. Each farmer keeps discoveries independently, including finds made early.
+
+| Subject | How to discover it |
+|---|---|
+| Bench, Foundry, Lapidary, Ore Grinder and Polishing Wheel | Carry the machine or walk within two tiles of it. A placed station on a shared farm counts. |
+| Wearable rings | Learn a supported ring recipe. The journal starts at Mining 1 even if you learned the ring earlier. |
+| Fine Jewelry, smelting dust and gem settings | Carry the finished jewelry, metal dust or cut gem respectively. |
+| Set recipe and sorting cuts | Find a recipe station, then carry a cut gem to learn about automatic grade selection. |
+| Wheel controls, Steady and Rush, polish recipes and automatic polishing | Find a wheel. Carry a polish to learn about earnings. |
+| Satchel, rockfalls, blasting and routes | Carry a satchel, approach a core, bring a bomb into the Faults or descend one chamber. |
+| Mineral nodes | Visit each of the four chamber types to reveal its three local minerals. |
+
+## Polishing Wheel
+
+At Mining 15, craft the wheel with 50 Wood, 3 Iron Bars, 1 Gold Bar, 5 Refined Quartz and 1 Battery Pack. Right-click it with Fine Jewelry in your backpack. Switch pieces with the arrows beside the name. The gem cut stays with the piece. Wearable rings and fully polished pieces are excluded.
+
+| Current quality | Polish | Batch ingredients | Uses | Balanced Steady | Rush |
+|---|---|---|---:|---:|---:|
+| Normal | Polishing Compound | 1 Refined Quartz and 5 Slime | 5 | 4h | 2h |
+| Silver | Diamond Abrasive | 1 Diamond and 4 Abrasive Powder | 10 | 12h | 6h |
+| Gold | Prismatic Polish | 1 Prismatic Shard and 1 Radioactive Bar | 20 | 36h | 18h |
+
+Click the arrows or a notch on any pad, or scroll over it. Follow the brass tracks to see which two gauges it moves. A green check means a match. Match the three gold marks for the shortest **Steady** run and best **Rush** success rate. The targets vary by day, wheel, design and star tier. Closing the menu costs nothing.
+
+- **Steady** adds one tier. A poor match can take up to twice as long.
+- **Rush** at a perfect match gives a Normal or Silver piece a 70% chance of gaining one tier, 15% of gaining two and 15% of staying unchanged. Raising a pad one click past a perfect match increases the two-tier chance to 26%, but raises the miss chance to 31%. A Gold piece can only reach Iridium. Each attempt spends one polish, even on a miss.
+- **Automation** through a hopper or Simple Logistics uses one matching polish and guarantees one tier in 6, 18 or 54 in-game hours. Supply polish and jewelry together. Route the finished piece back to the input for another pass.
+
+Click the coin, press Tab or use the left shoulder button to compare earnings. The net estimate subtracts the material value per charge at standard prices. Silver, Gold and Iridium add 25%, 50% and 100% of the original design price to its gem-adjusted value. A Flawless Diamond Diadem sells for 5,600g before polishing and 8,400g at Iridium. A cheap piece may be worth selling early.
+
+Keyboard controls use Up and Down to select a row, Left and Right to adjust, Enter for Steady and Space for Rush. On a controller use the D-pad, X for Steady and Y for Rush.
+
 ## Jeweler's Bench
 
-Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. Each of the 13 Fine Jewelry designs uses one bar and one other material. Processing takes 1 hour 50 minutes to 14 hours of in-game time. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
+Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. The 27 Fine Jewelry designs take between 1 hour 50 minutes and 18 hours of in-game time. Later designs combine several bars, stones and other cave finds. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
 Choose **All**, **Fine Jewelry** or **Rings**. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
 
@@ -52,20 +121,34 @@ Fine Jewelry is made for sale or gifting. These pieces cannot be equipped. Look 
 | 8 | Ember Torc | Gold | Fire Quartz | 270 | 350g | 560g | 210g |
 | 9 | Emerald Brooch | Gold | Emerald | 320 | 500g | 800g | 300g |
 | 10 | Diamond Diadem | Iridium | Diamond | 840 | 1,750g | 2,800g | 1,050g |
+| 11 | Lace Collar | 3 × Copper Bar | 6 × Quartz, 4 × Bone Fragment | 240 | 378g | 630g | 252g |
+| 12 | Root Spiral | 1 × Bronze | 3 × Earth Crystal, 10 × Slime | 270 | 475g | 790g | 315g |
+| 12 | Sunwheel Pin | 1 × Bronze | 3 × Topaz, 2 × Solar Essence | 300 | 595g | 950g | 355g |
+| 13 | Icicle Drops | 1 × Electrum | 3 × Frozen Tear, 2 × Refined Quartz | 350 | 750g | 1200g | 450g |
+| 14 | Nightwing Clasp | 1 × Damascus Steel | 1 × Obsidian, 6 × Bat Wing | 360 | 740g | 1250g | 510g |
+| 15 | Violet Cascade | 5 × Copper Bar | 5 × Amethyst, 3 × Refined Quartz | 400 | 950g | 1520g | 570g |
+| 15 | Opal Fan | 2 × Electrum | 1 × Opal, 10 × Bone Fragment | 440 | 1120g | 1700g | 580g |
+| 16 | Caldera Crown | 2 × Embersteel | 4 × Fire Quartz, 6 × Cinder Shard | 540 | 1800g | 2580g | 780g |
+| 17 | Watchful Eye | 2 × Damascus Steel | 1 × Tigerseye, 5 × Void Essence | 480 | 1425g | 2160g | 735g |
+| 17 | Jade Scales | 3 × Bronze | 4 × Jade, 20 × Slime | 550 | 1725g | 2600g | 875g |
+| 18 | Aurora Torque | 1 × Radioactive Bar | 2 × Emerald, 5 × Refined Quartz | 740 | 3750g | 4950g | 1200g |
+| 19 | Comet Chain | 1 × Starfall Alloy | 3 × Ruby, 6 × Solar Essence | 690 | 2690g | 3800g | 1110g |
+| 20 | Eclipse Locket | 1 × Radioactive Bar | 3 × Obsidian, 10 × Void Essence | 860 | 4100g | 5600g | 1500g |
+| 20 | Prism Butterfly | 1 × Prismatic Alloy | 2 × Diamond, 10 × Cinder Shard | 1080 | 5800g | 7800g | 2000g |
 
 <details>
 <summary>Villagers who love or like Fine Jewelry</summary>
 
 | Villager | Loves | Likes |
 |---|---|---|
-| Abigail | Amethyst Pendant |  |
-| Caroline |  | Jade Bangle |
-| Clint |  | Topaz Cuff, Ember Torc |
-| Dwarf |  | Earth Crystal Signet |
-| Emily | Aquamarine Brooch | Ruby Pendant, Quartz Studs |
-| Haley |  | Diamond Diadem, Mirror Hairpin |
-| Penny | Emerald Brooch | Carved Bone Comb |
-| Sebastian | Frostfall Earring |  |
+| Abigail | Amethyst Pendant | Nightwing Clasp, Prism Butterfly |
+| Caroline |  | Jade Bangle, Jade Scales |
+| Clint |  | Topaz Cuff, Ember Torc, Caldera Crown |
+| Dwarf |  | Earth Crystal Signet, Root Spiral, Watchful Eye |
+| Emily | Aquamarine Brooch | Ruby Pendant, Quartz Studs, Violet Cascade, Aurora Torque |
+| Haley |  | Diamond Diadem, Mirror Hairpin, Sunwheel Pin, Opal Fan |
+| Penny | Emerald Brooch | Carved Bone Comb, Lace Collar, Comet Chain |
+| Sebastian | Frostfall Earring | Icicle Drops, Eclipse Locket |
 
 </details>
 
@@ -112,7 +195,7 @@ The passage stays open for that farmer. Previously opened entrances stay unlocke
 
 The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
-Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Each page requires **both** its Mining level and a personal encounter. The order does not matter. If you find something early, the journal remembers it. A HUD message announces new pages when they become readable.
+Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples from the workshops and Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Each page requires **both** its Mining level and a personal encounter. The order does not matter. If you find something early, the journal remembers it. A HUD message announces new pages when they become readable.
 
 | Field note | What to do |
 |---|---|
@@ -157,6 +240,17 @@ Each ladder leads to a different chamber. Target it at close range. The ladder l
 You start in a Metallic chamber. The first visit keeps the lesson landmarks in place. After that, each day brings a new layout for each branch. Metallic galleries follow long parallel veins, Crystalline pockets radiate from a central geode, Volcanic tunnels wind around bends, and Ancient halls surround a pillared court.
 
 Metallic galleries have fallen timber and bands of rubble. Frost stones and rings of mineral chips mark Crystalline pockets. Volcanic chambers have basalt and winding seams, while Ancient halls have weathered stone and worn paving. Look for loose ore, crates and barrels in all four. Clearing these obstacles costs no stability. The eight rocks touching each seam belong to the deposit and still cost stability.
+
+Mine colored crystals in loose rock to get minerals directly. The first two minerals in each row appear in every new chamber of that type. The third is a rarer find.
+
+| Route | Regular finds | Rare find |
+| --- | --- | --- |
+| Metallic | Pyrite, Hematite | Tigerseye |
+| Crystalline | Opal, Fluorapatite | Ghost Crystal |
+| Volcanic | Obsidian, Basalt | Fire Opal |
+| Ancient | Petrified Slime, Fairy Stone | Star Shards |
+
+There are three mineral nodes at depth 1, four at depth 2 and five from depth 3 onward. Beyond the two regular finds, each node has a 20% chance of the rare mineral. Geologist and Mining Mastery can increase the yield.
 
 The first chamber always offers an Ancient route. Serpents join the guards at depths 3 and 6.
 
@@ -255,10 +349,12 @@ Run `dotnet build -c Release -p:GamePath="path to Stardew Valley with SMAPI"`. T
 
 ## Station data and checks
 
-Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and two qualified input IDs. The first entry is the primary input and the second is the additional cost. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
+Each design in `jewelry.json` has a stable key, sprite index, unlock level, processing time in minutes, price and qualified input IDs with quantities. A compatible gemstone is the primary input when present. Otherwise, the first entry is primary. Remaining entries are additional costs. WorkshopArt selects the workshop atlas. Keep keys stable for saved benches and inventory items. The same data feeds the bench, Valley Skills unlocks and automatic machine rules.
 
-The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
+The `checks` project is for a disposable SMAPI sandbox only. Build it with the same GamePath, then place its DLL and manifest in a separate check folder alongside Fault Lines, Valley Skills and Simple Logistics in an isolated mods directory. Add a file named `run-in-sandbox` to the check folder to opt in. Launch SMAPI with that mods directory. The checks start an unsaved farm, test XP, gem grades, recipe availability, ring exclusivity, shipping eligibility, individual crafts, pipe transfers, the grinder and furnaces, write `result.txt` and exit.
 
 For a two-player split-screen test, add the `run-coop` marker in the disposable checks folder alongside `run-in-sandbox`. Read `coop.txt` for the result. Remove the marker before running other suites.
+
+For workshop illustration capture, add `capture-journal` in the disposable checks directory. This renders the lesson cards and menu details there. Inspect them before copying the pages into `assets/notes` and the icon strip into `assets`.
 
 For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. Add a marker called `capture-notes` to save the in-game field notes screen. The suite tests the guided chamber, quests, one-time supplies, notes discovery, cost previews, entrance thresholds, walkable routes and scattered obstacles across four themes and five seeds each, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.

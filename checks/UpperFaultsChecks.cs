@@ -54,6 +54,7 @@ internal sealed class UpperFaultsChecks
             {
                 case 0:
                     Check(Nodes(cave) == 36 && cave.characters.Count == 0, "population");
+                    Check(cave.objects.Pairs.Count(p => p.Value.ItemId.StartsWith("NsTut.FaultLines_Vein_")) == 3, "first chamber minerals");
                     void Validate(GameLocation room)
                     {
                         const string prefix = "NsTut.FaultLines/Upper/";
@@ -171,6 +172,31 @@ internal sealed class UpperFaultsChecks
                         Check(scenery.Count(o => stones.Contains(o.ItemId) && o.IsBreakableStone()) > 30
                             && scenery.Any(o => o.IsTwig()) == ((int)route == 0), "themed rubble " + asset);
                         Validate(room);
+                        string[] drops = (int)route switch
+                        {
+                            0 => new[] { "559","573","562" },
+                            1 => new[] { "564","545","561" },
+                            2 => new[] { "575","570","565" },
+                            _ => new[] { "557","577","578" }
+                        };
+                        const string veinPrefix = "NsTut.FaultLines_Vein_";
+                        var veins = room.objects.Pairs.Where(p => p.Value.ItemId.StartsWith(veinPrefix)).ToArray();
+                        Check(veins.Length == 5 && drops.Take(2).All(d => veins.Any(p => p.Value.ItemId == veinPrefix + d)), "signature minerals " + asset);
+                        foreach (var p in veins)
+                            Check(drops.Contains(p.Value.ItemId.Substring(veinPrefix.Length)) && p.Value.modData.ContainsKey(k + "Loose"), "wrong mineral route");
+                        foreach (string drop in drops)
+                        {
+                            var tileForBlast = veins[0].Key;
+                            var mineralRock = new StardewValley.Object(veinPrefix + drop, 1);
+                            mineralRock.modData[k + "Loose"] = "1";
+                            room.objects[tileForBlast] = mineralRock;
+                            var sprite = ItemRegistry.GetDataOrErrorItem(mineralRock.QualifiedItemId);
+                            Check(mineralRock.IsBreakableStone() && !mineralRock.isPassable()
+                                && sprite.GetTexture().Bounds.Contains(sprite.GetSourceRect()), "invalid mineral node " + drop);
+                            int priorBlast = room.debris.Count;
+                            room.destroyObject(tileForBlast, f);
+                            Check(!room.objects.ContainsKey(tileForBlast) && room.debris.Skip(priorBlast).Any(d => d.itemId.Value == "(O)" + drop), "blast payout " + drop);
+                        }
                         if (i == 2 && (int)route == 0)
                         {
                             // This room is deliberately not the host's current location.
@@ -359,6 +385,13 @@ internal sealed class UpperFaultsChecks
                     Hit(loose);
                     Check(cave.debris.Skip(beforeStone).Any(d => d.itemId.Value == "(O)390"), "themed stone payout");
                     Check(!cave.objects.ContainsKey(loose) && Stability() == 100, "ordinary stone should use native mining");
+                    var pyrite = cave.objects.Pairs.First(p => p.Value.ItemId == "NsTut.FaultLines_Vein_559").Key;
+                    f.Position = (pyrite - Vector2.UnitY) * 64;
+                    int beforePyrite = cave.debris.Count;
+                    Hit(pyrite);
+                    Check(!cave.objects.ContainsKey(pyrite) && Stability() == 100
+                        && cave.debris.Skip(beforePyrite).Any(d => d.itemId.Value == "(O)559"), "pyrite pickaxe payout");
+                    f.Position = (loose - Vector2.UnitY) * 64;
                     var control = cave.objects[core];
                     control.modData.Remove(k + "Node");
                     try { Check(Blocked(core), "ordinary rock should block movement"); }
@@ -498,15 +531,15 @@ internal sealed class UpperFaultsChecks
                     var titles = pages.Cast<object>().Select(n => (string)n.GetType().GetProperty("Id")!.GetValue(n)!).ToArray();
                     object Page(string name) => pages.GetValue(Array.IndexOf(titles, name))!;
                     object Field(object n, string prop) => n.GetType().GetProperty(prop)!.GetValue(n)!;
-                    Check(titles.Length == 26 && (string)Field(Page("stability"), "Title") == "Stability", "discovered page");
-                    foreach (string locked in new[]{"pressure","shard"})
+                    Check(titles.Length == 50 && (string)Field(Page("stability"), "Title") == "Stability", "discovered page");
+                    foreach (string locked in new[]{"pressure","shard","wheel","autopolish","foundry","earnings"})
                         Check((string)Field(Page(locked),"Title") == "???" && (string)Field(Page(locked),"Text") == ""
                             && ((Array)Field(Page(locked),"Frames")).Length == 0, "masked " + locked);
                     const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
                     var framework = page.GetType().GetField("mod", instance)!.GetValue(page)!;
                     var catalog = (System.Collections.IDictionary)framework.GetType().GetField("Notes", instance)!.GetValue(framework)!;
                     var miningNotes = (Array)catalog["Mining"]!;
-                    Check(miningNotes.Length == 26, "complete mining journal");
+                    Check(miningNotes.Length == 50, "complete mining journal");
                     var scenePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     var icons = new HashSet<(string, int)>();
                     foreach (var note in miningNotes)

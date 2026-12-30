@@ -14,7 +14,7 @@ internal static class JewelryCategories
 
     internal static void Register(Harmony harmony)
     {
-        Pieces.UnionWith(Stations.Jeweler.Recipes.Select(r => "(O)" + r.OutputId));
+        Pieces.UnionWith(Stations.Jeweler.Recipes.Where(r=>r.Result==null).Select(r => "(O)" + r.OutputId));
         harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.getCategoryName), Type.EmptyTypes),
             postfix: new HarmonyMethod(typeof(JewelryCategories), nameof(Label)));
         harmony.Patch(AccessTools.Method(typeof(Placed), nameof(Placed.getCategoryColor), Type.EmptyTypes),
@@ -27,7 +27,7 @@ internal static class JewelryCategories
     {
         // Personal taste rows alternate dialogue with lists of unqualified item IDs.
         // Preserve existing opinions, localized dialogue and any extra fields.
-        foreach (var design in Stations.Jeweler.Recipes)
+        foreach (var design in Stations.Jeweler.Recipes.Where(r=>r.Result==null))
         {
             foreach (var npc in design.LovedBy) Add(npc, 1, design.OutputId);
             foreach (var npc in design.LikedBy) Add(npc, 3, design.OutputId);

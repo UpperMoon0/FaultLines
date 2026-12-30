@@ -170,6 +170,7 @@ internal sealed partial class UpperFaults
     {
         if (!InFaults(__instance)) return true;
         Vector2 tile = new(x, y);
+        if (HarvestVein(__instance, tile, stoneId, who)) return false;
         // MineShaft normally supplies these stones' drops. Faults are plain
         // GameLocations, so use the same native stone payout as 668/670.
         if (stoneId is "32" or "34" or "36" or "38" or "40" or "42" or "48" or "50" or "52" or "54"

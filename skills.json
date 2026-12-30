@@ -42,13 +42,29 @@
       "12": {
         "Name": "Prospecting",
         "Icon": "(T)Pickaxe",
-        "Description": "Interact with a pickaxe to reveal stability risks and mineral pockets for 5 energy."
+        "Description": "Interact with a pickaxe to reveal stability risks and mineral pockets for 5 energy.",
+        "Extras": [
+          {
+            "Name": "Foundry",
+            "Icon": "(BC)NsTut.FaultLines_Foundry",
+            "Description": "Combine metals and minerals into alloys for sale.",
+            "Recipe": "NsTut.FaultLines_Foundry"
+          }
+        ]
       },
       "13": {
         "Name": "Copper Link",
         "Icon": "(O)NsTut.FaultLines_CopperLink",
         "Description": "Connect two installed supports to protect the short arc and core.",
-        "Recipe": "NsTut.FaultLines_CopperLink"
+        "Recipe": "NsTut.FaultLines_CopperLink",
+        "Extras": [
+          {
+            "Name": "Lapidary",
+            "Icon": "(BC)NsTut.FaultLines_Lapidary",
+            "Description": "Cut gemstones for sale or set them in higher quality jewelry.",
+            "Recipe": "NsTut.FaultLines_Lapidary"
+          }
+        ]
       },
       "14": {
         "Name": "Pressure mining",
@@ -57,6 +73,28 @@
       },
       "15": {
         "Name": "Fault specialist",
+        "Extras": [
+          {
+            "Name": "Polishing Wheel",
+            "Icon": "(BC)NsTut.FaultLines_PolishingWheel",
+            "Description": "Polish Fine Jewelry one tier at a time. The gem cut stays the same."
+          },
+          {
+            "Name": "Polishing Compound",
+            "Icon": "(O)NsTut.FaultLines_PolishingCompound",
+            "Description": "Normal to Silver in 4 hours."
+          },
+          {
+            "Name": "Diamond Abrasive",
+            "Icon": "(O)NsTut.FaultLines_DiamondAbrasive",
+            "Description": "Silver to Gold in 12 hours."
+          },
+          {
+            "Name": "Prismatic Polish",
+            "Icon": "(O)NsTut.FaultLines_PrismaticPolish",
+            "Description": "Gold to Iridium in 36 hours."
+          }
+        ],
         "Icon": "(O)NsTut.FaultLines_IronBrace",
         "Description": "Engineer saves 1 more stability per brace. Seam Hunter adds 20% loot chance at 50 stability or less.",
         "Choices": {

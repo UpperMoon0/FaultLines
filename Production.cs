@@ -27,7 +27,17 @@ internal static class Production
     internal static void Edit(object? sender, AssetRequestedEventArgs e)
     {
         var name = e.NameWithoutLocale;
-        if (name.IsEquivalentTo(Stations.Jeweler.Texture))
+        if (name.IsEquivalentTo(PolishingMenu.Face))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/wheel-face.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(PolishingWheel.Texture))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/polishing.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(Workshops.Texture))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/workshop.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(Stations.Foundry.Texture))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/foundry.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(Stations.Lapidary.Texture))
+            e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/lapidary.png", AssetLoadPriority.Exclusive);
+        else if (name.IsEquivalentTo(Stations.Jeweler.Texture))
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/bench.png", AssetLoadPriority.Exclusive);
         else if (name.IsEquivalentTo(ItemsTexture))
             e.LoadFromModFile<Microsoft.Xna.Framework.Graphics.Texture2D>("assets/items.png", AssetLoadPriority.Exclusive);
@@ -39,12 +49,14 @@ internal static class Production
             e.Edit(a =>
             {
                 var objects = a.AsDictionary<string,ObjectData>().Data;
-                foreach (var d in Stations.Jeweler.Recipes)
+                Workshops.Register(objects);
+                PolishingWheel.Objects(objects);
+                foreach (var d in Stations.Jeweler.Recipes.Where(d=>d.Result==null))
                     objects[d.OutputId] = new ObjectData
                     {
                         Name=Prefix+d.Key, DisplayName=d.Name, Type="Basic", Category=JewelryCategories.Jewelry,
                         Description=d.Description+" Ship it or give it as a gift.", Price=d.Price,
-                        Texture=ItemsTexture, SpriteIndex=d.Sprite, ExcludeFromRandomSale=true,
+                        Texture=d.WorkshopArt?Workshops.Texture:ItemsTexture, SpriteIndex=d.Sprite, ExcludeFromRandomSale=true,
                         ExcludeFromShippingCollection=true
                     };
                 foreach (var m in Metals)
@@ -58,7 +70,13 @@ internal static class Production
             });
         else if (name.IsEquivalentTo("Data/BigCraftables"))
         {
-            e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Stations.Jeweler.Id] = Stations.Jeweler.Data);
+            e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[PolishingWheel.Id] = new BigCraftableData
+            {
+                Name=PolishingWheel.Id, DisplayName="Polishing Wheel", Texture=PolishingWheel.Texture, SpriteIndex=0,
+                Description=PolishingWheel.Hint, CanBePlacedIndoors=true, CanBePlacedOutdoors=true
+            });
+            foreach(var station in Stations.All)
+                e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[station.Id] = station.Data);
             e.Edit(a => a.AsDictionary<string,BigCraftableData>().Data[Grinder] = new BigCraftableData
             {
                 Name=Grinder, DisplayName="Ore Grinder", Texture=GrinderTexture, SpriteIndex=0,
@@ -70,10 +88,13 @@ internal static class Production
             e.Edit(a =>
             {
                 var recipes = a.AsDictionary<string,string>().Data;
+                PolishingWheel.Recipes(recipes);
                 recipes.Remove("Transmute (Fe)");
                 recipes.Remove("Transmute (Au)");
                 var bench=Stations.Jeweler;
                 recipes[bench.Id] = $"388 30 334 2 335 1/Home/{bench.Id}/true/s Mining {bench.Level}/{bench.Name}";
+                recipes[Stations.Foundry.Id]=$"390 80 335 5 336 3 382 10/Home/{Stations.Foundry.Id}/true/null/Foundry";
+                recipes[Stations.Lapidary.Id]=$"388 40 335 3 338 5 72 1/Home/{Stations.Lapidary.Id}/true/null/Lapidary";
                 recipes[Grinder] = $"390 50 335 3 334 2/Home/{Grinder}/true/s Mining 7/Ore Grinder";
             }, AssetEditPriority.Late);
         else if (name.IsEquivalentTo("Data/Machines"))
@@ -86,12 +107,20 @@ internal static class Production
         int level = farmer.GetUnmodifiedSkillLevel(Farmer.miningSkill);
         var bench=Stations.Jeweler;
         if (!farmer.craftingRecipes.ContainsKey(bench.Id) && (level >= bench.Level || RingDesigns.HasDesign(farmer))) farmer.craftingRecipes.TryAdd(bench.Id,0);
+        if(level>=10)
+        {
+            int mining=Stations.Mining;
+            if(mining >= PolishingWheel.Level) PolishingWheel.Learn(farmer);
+            foreach(var station in Stations.All)
+                if(mining>=station.Level) farmer.craftingRecipes.TryAdd(station.Id,0);
+        }
         if (level >= 7) farmer.craftingRecipes.TryAdd(Grinder,0);
     }
 
     private static void Machines(IDictionary<string,MachineData> machines)
     {
-        machines["(BC)"+Stations.Jeweler.Id] = Stations.Jeweler.Manual;
+        foreach(var station in Stations.All) machines["(BC)"+station.Id] = station.Manual;
+        machines["(BC)"+PolishingWheel.Id] = PolishingWheel.Machine;
         var grinder = new MachineData
         {
             OutputRules=new(), ShowNextIndexWhileWorking=true,

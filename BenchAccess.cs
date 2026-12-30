@@ -24,7 +24,7 @@ internal sealed class BenchAccess
     private readonly Dictionary<Placed,int> hopperRetries=new(ReferenceEqualityComparer.Instance);
     private static readonly ConditionalWeakTable<Placed,object> watched=new();
     private Lease? waiting;
-    private StationMenu? menu;
+    private StardewValley.Menus.IClickableMenu? menu;
     private Lease? editing;
     private uint ticks;
 
@@ -48,6 +48,9 @@ internal sealed class BenchAccess
         bench.readyForHarvest.Value?bench.heldObject.Value?.QualifiedItemId:null);
     private static void Send(Ticket ticket,string type,long peer)=>
         helper.Multiplayer.SendMessage(ticket,type,new[]{modId},new[]{peer});
+
+    internal static bool Managed(Placed bench)=>Stations.For(bench)!=null || PolishingWheel.IsWheel(bench);
+    private static bool CanReload(Placed bench)=>PolishingWheel.IsWheel(bench) || Stations.Fixed(bench)!=null;
 
     internal static bool Reserved(Placed bench)=>Game1.IsMasterGame
         ? Screens.Value.leases.ContainsKey(bench) : bench.modData.ContainsKey(Token);
@@ -109,7 +112,7 @@ internal sealed class BenchAccess
         }
         var player=Game1.GetPlayer(e.FromPlayerID,onlyOnline:true);
         if(player?.currentLocation is { } location && location.NameOrUniqueName==ticket.Location &&
-           location.objects.TryGetValue(new Vector2(ticket.X,ticket.Y),out var bench) && Stations.For(bench)!=null)
+           location.objects.TryGetValue(new Vector2(ticket.X,ticket.Y),out var bench) && Managed(bench))
         {
             if(e.Type==Reload)
             {
@@ -155,7 +158,8 @@ internal sealed class BenchAccess
             }
             else
             {
-                menu=new StationMenu(lease.Bench,Stations.Jeweler);
+                menu=PolishingWheel.IsWheel(lease.Bench) ? new PolishingMenu(lease.Bench)
+                    : new StationMenu(lease.Bench,Stations.For(lease.Bench)!);
                 Game1.activeClickableMenu=menu;
                 editing=lease;
             }
@@ -166,7 +170,7 @@ internal sealed class BenchAccess
     internal static bool CanEdit(Placed bench)=>Screens.Value.editing is { } lease &&
         ReferenceEquals(lease.Bench,bench) && Owns(lease);
 
-    internal static void Finish(StationMenu closed)
+    internal static void Finish(StardewValley.Menus.IClickableMenu closed)
     {
         var screen=Screens.Value;
         if(screen.menu!=closed || screen.editing is not { } active) return;
@@ -228,14 +232,14 @@ internal sealed class BenchAccess
 
     // A zero-minute machine with an output normally becomes ready again on
     // every clock tick. Don't re-expose a reserved output to pipes.
-    internal static bool CanAdvance(Placed __instance)=>__instance.ItemId!=Stations.Jeweler.Id ||
+    internal static bool CanAdvance(Placed __instance)=>!Managed(__instance) ||
         __instance.heldObject.Value==null || __instance.MinutesUntilReady>0 || !Reserved(__instance);
 
     // Held buttons and controller repeats can enter native collection without
     // another SMAPI ButtonPressed event. Route those through the same grant.
     internal static bool MachineAction(Placed __instance,Farmer __0,bool __1,ref bool __result)
     {
-        if(__1 || !__instance.readyForHarvest.Value || Stations.For(__instance)==null) return true;
+        if(__1 || !__instance.readyForHarvest.Value || !Managed(__instance)) return true;
         if(__0.IsLocalPlayer && Context.IsPlayerFree && RingDesigns.InReach(__instance)) Interact(__instance);
         __result=true;
         return false;
@@ -250,7 +254,7 @@ internal sealed class BenchAccess
         watched.GetValue(bench,static machine=>{
             machine.readyForHarvest.fieldChangeVisibleEvent+=(_,wasReady,ready)=>{
                 if(wasReady && !ready && Game1.IsMasterGame && machine.heldObject.Value==null &&
-                   !Reserved(machine) && Stations.Fixed(machine)!=null)
+                   !Reserved(machine) && CanReload(machine))
                     Screens.Value.hopperRetries[machine]=180;
             };
             return new object();
@@ -275,7 +279,7 @@ internal sealed class BenchAccess
 
     private static void ReloadHopper(Placed bench)
     {
-        if(!Reserved(bench) && Stations.Idle(bench) && Stations.Fixed(bench)!=null && PlacedAtTile(bench))
+        if(!Reserved(bench) && Stations.Idle(bench) && CanReload(bench) && PlacedAtTile(bench))
             _=bench.AttemptAutoLoad(Game1.player);
     }
 
@@ -283,7 +287,7 @@ internal sealed class BenchAccess
     // host-side admission check as pipe loading and manual operations.
     internal static bool AutoLoad(Placed __instance,ref Task<bool> __result)
     {
-        if(Stations.For(__instance)==null || (Game1.IsMasterGame && !Reserved(__instance))) return true;
+        if(!Managed(__instance) || (Game1.IsMasterGame && !Reserved(__instance))) return true;
         if(!Game1.IsMasterGame && __instance.Location!=null)
             Send(Describe(__instance),Reload,Game1.MasterPlayer.UniqueMultiplayerID);
         __result=Task.FromResult(false);

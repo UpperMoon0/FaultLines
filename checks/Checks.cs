@@ -66,7 +66,7 @@ public sealed class Checks : Mod
                     var all=CraftingRecipe.craftingRecipes;
                     Check(!all.Keys.Any(n=>n.StartsWith("Transmute")),"transmutation");
                     var keys=all.Keys.Where(k=>k.StartsWith(prefix)).ToArray();
-                    Check(keys.Length==8,"recipes "+keys.Length);
+                    Check(keys.Length==15,"recipes "+keys.Length);
                     var learn=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("FaultLines.Production")).First(t=>t!=null)!.GetMethod("LearnRecipes",BindingFlags.Static|BindingFlags.NonPublic)!;
                     foreach(int rank in new[]{3,4,6,7}){
                         f.miningLevel.Value=rank;
@@ -125,7 +125,7 @@ public sealed class Checks : Mod
                     Check(Reserved(b) && Game1.activeClickableMenu?.GetType().Name=="StationMenu","bench menu");
                     Game1.activeClickableMenu!.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Space);
                     Check(!Reserved(b) && Game1.activeClickableMenu==null && def.GetMethod("Fixed")!.Invoke(null,new object[]{b})!=null,"menu pin");
-                    Check(b.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","fixed input");
+                    Check(b.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)334","fixed input");
                     Check(!Move(chest,b) && chest.Items[0].Stack==3,"substitution");
                     chest.addItem(ItemRegistry.Create("(O)68",2));
                     Interact(b);
@@ -204,7 +204,7 @@ public sealed class Checks : Mod
                         ("EmeraldBrooch",9,"(O)336","(O)60",320,800),
                         ("DiamondDiadem",10,"(O)337","(O)72",840,2800),
                     };
-                    Check(designs.Count==cases.Length,"complete bench catalog");
+                    Check(designs.Count==cases.Length+14,"complete bench catalog");
                     foreach(var (key,level,bar,material,minutes,price) in cases){
                         var obj=Bench();
                         f.miningLevel.Value=level-1;
@@ -221,7 +221,7 @@ public sealed class Checks : Mod
                         Check(Move(supply,automatic) && automatic.heldObject.Value?.ItemId==prefix+key &&
                             automatic.MinutesUntilReady==minutes && !supply.Items.Any(it=>it!=null),"pipe batch "+key);
                         obj=Bench();
-                        Check(Act("Pin",obj,key) && obj.GetMachineData().AdditionalConsumedItems.Single().ItemId==material,"pin "+key);
+                        Check(Act("Pin",obj,key) && obj.GetMachineData().AdditionalConsumedItems.Single().ItemId==(new[]{"(O)68","(O)66","(O)62","(O)70","(O)60","(O)64","(O)72","(O)80","(O)86","(O)84","(O)82"}.Contains(material)?bar:material),"pin "+key);
                         f.Items[1]=null;
                         Check(!Act("CraftOnce",obj,key) && f.Items[0]?.Stack==1,"missing secondary "+key);
                         f.Items[1]=ItemRegistry.Create(material);
@@ -404,7 +404,7 @@ public sealed class Checks : Mod
                         hopper.addItem(ItemRegistry.Create("(O)68"));
                         Game1.currentLocation.objects[hopperTile]=hopper;
                         Interact(workbench);
-                        Check(!Reserved(workbench) && workbench.lastInputItem.Value==null && !Collect() && workbench.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)68","pickup "+key);
+                        Check(!Reserved(workbench) && workbench.lastInputItem.Value==null && !Collect() && workbench.GetMachineData().AdditionalConsumedItems[0].ItemId=="(O)334","pickup "+key);
                         hopper.GetMutex().Update(Game1.getOnlineFarmers());
                         Check(workbench.heldObject.Value?.ItemId==prefix+"TopazCuff" && !hopper.Items.Any(i=>i!=null),"hopper resumes "+key);
                         Game1.currentLocation.objects.Remove(hopperTile);
@@ -425,7 +425,328 @@ public sealed class Checks : Mod
                         f.experiencePoints[3]--;
                         if(api.GetLevel("Mining")!=level-1) throw new Exception("Before "+level);
                     }
+                    f.miningLevel.Value=10;
+                    f.experiencePoints[3]=25499;
+                    learn.Invoke(null,new object[]{f});
+                    Check(!f.craftingRecipes.ContainsKey(prefix+"Foundry"),"early foundry");
+                    f.experiencePoints[3]=25500;
+                    learn.Invoke(null,new object[]{f});
+                    Check(f.craftingRecipes.ContainsKey(prefix+"Foundry") &&
+                        !f.craftingRecipes.ContainsKey(prefix+"Lapidary"),"foundry unlock");
+                    f.experiencePoints[3]=31500;
+                    learn.Invoke(null,new object[]{f});
+                    Check(f.craftingRecipes.ContainsKey(prefix+"Lapidary"),"lapidary unlock");
+                    string wheelId=prefix+"PolishingWheel";
+                    string[] finishes={"PolishingCompound","DiamondAbrasive","PrismaticPolish"};
+                    f.experiencePoints[3]=44999;
+                    learn.Invoke(null,new object[]{f});
+                    Check(!f.craftingRecipes.ContainsKey(wheelId) && finishes.All(t=>!f.craftingRecipes.ContainsKey(prefix+t)),"early polishing");
+                    f.experiencePoints[3]=45000;
+                    learn.Invoke(null,new object[]{f});
+                    Check(f.craftingRecipes.ContainsKey(wheelId) && finishes.All(t=>f.craftingRecipes.ContainsKey(prefix+t)),"polishing unlock");
+                    for(int j=0;j<3;j++)
+                    {
+                        var polish=new CraftingRecipe(prefix+finishes[j],false).createItem();
+                        var data=ItemRegistry.GetDataOrErrorItem(polish.QualifiedItemId);
+                        Check(polish.Stack==(5<<j) && !data.IsErrorItem && data.GetTexture().Bounds.Contains(data.GetSourceRect()),"polish recipe "+j);
+                    }
+                    void Polish(Item item,int baseValue,int cutValue)
+                    {
+                        var wheel=(StardewValley.Object)new CraftingRecipe(wheelId,false).createItem();
+                        var pos=f.Tile+Vector2.UnitX;
+                        Game1.currentLocation.objects.Remove(pos);
+                        Game1.currentLocation.objects.Add(pos,wheel);
+                        wheel.TileLocation=pos;wheel.Location=Game1.currentLocation;
+                        string cutKey="NsTut.FaultLines/GemGrade";
+                        string? cut=item.modData.TryGetValue(cutKey,out var gradeName)?gradeName:null;
+                        var source=new StardewValley.Objects.Chest(true);
+                        source.addItem(item.getOne());
+                        for(int j=0;j<3;j++)
+                        {
+                            int quality=1<<j, duration=new[]{360,1080,3240}[j];
+                            Check(!Move(source,wheel) && source.Items[0].Stack==1,"unpaid polish");
+                            source.addItem(ItemRegistry.Create("(O)"+prefix+finishes[j]));
+                            Check(Move(source,wheel) && !source.Items.Any(i=>i!=null),"wheel automation "+j);
+                            Check(wheel.MinutesUntilReady==duration && !wheel.readyForHarvest.Value,"polish duration "+j);
+                            wheel.minutesElapsed(duration);
+                            Check(Move(wheel,source),"wheel collection "+j);
+                            var result=source.Items[0];
+                            Check(result.QualifiedItemId==item.QualifiedItemId && result.Stack==1 && result.Quality==quality &&
+                                (result.modData.TryGetValue(cutKey,out var afterCut)?afterCut:null)==cut &&
+                                result.sellToStorePrice()==cutValue+baseValue*quality/4 && !item.canStackWith(result),
+                                "polish result "+item.Name+" "+j+" price "+result.sellToStorePrice());
+                        }
+                        source.addItem(ItemRegistry.Create("(O)"+prefix+finishes[0]));
+                        Check(!Move(source,wheel) && source.Items[0].Quality==4 && source.Items[1].Stack==1,"iridium limit");
+                    }
+                    Polish(ItemRegistry.Create("(O)"+prefix+"MirrorHairpin"),275,275);
+                    var previewWheel=(StardewValley.Object)new CraftingRecipe(wheelId,false).createItem();
+                    var wheelTile=f.Tile+Vector2.UnitX;
+                    Game1.currentLocation.objects[wheelTile]=previewWheel;
+                    previewWheel.TileLocation=wheelTile;previewWheel.Location=Game1.currentLocation;
+                    for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
+                    f.Items[0]=ItemRegistry.Create("(O)"+prefix+"DiamondDiadem",2);
+                    f.Items[1]=ItemRegistry.Create("(O)"+prefix+finishes[0],2);
+                    Interact(previewWheel);
+                    var polishing=Game1.activeClickableMenu!;
+                    Check(polishing?.GetType().Name=="PolishingMenu" && Reserved(previewWheel),"wheel menu");
+                    var plans=(Array)polishing!.GetType().GetField("plans",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(polishing)!;
+                    var plan=plans.GetValue(0)!;
+                    int Read(string name,int i)=>(int)plan.GetType().GetMethod(name)!.Invoke(plan,new object[]{i})!;
+                    var padBox=(Rectangle)polishing.GetType().GetMethod("Pad",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(polishing,new object[]{2})!;
+                    polishing.receiveLeftClick(padBox.Right-10,padBox.Center.Y);
+                    Check(Read("Pad",2)==3 && Read("Pressure",0)==4 && Read("Pressure",1)==5 &&
+                        Read("Pressure",2)==5,"wheel controls link neighboring gauges");
+                    polishing.receiveLeftClick(padBox.Center.X,padBox.Center.Y);
+                    Check(Read("Pad",2)==2,"wheel notch");
+                    polishing.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Down);
+                    int total=(Read("Target",0)+Read("Target",1)+Read("Target",2))/2;
+                    for(int pad=0;pad<3;pad++)
+                    {
+                        int delta=total-Read("Target",(pad+1)%3)-2;
+                        polishing.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Down);
+                        for(int pos=0;pos<Math.Abs(delta);pos++) polishing.receiveKeyPress(delta>0?
+                            Microsoft.Xna.Framework.Input.Keys.Right:Microsoft.Xna.Framework.Input.Keys.Left);
+                    }
+                    Check(Enumerable.Range(0,3).All(i=>Read("Pressure",i)==Read("Target",i)),"wheel puzzle");
+                    int Roll(int roll)=>(int)plan.GetType().GetMethod("Result")!.Invoke(plan,new object[]{0,1,roll})!;
+                    Check(Roll(14)==2 && Roll(15)==1 && Roll(84)==1 && Roll(85)==0,"rush boundaries");
+                    int freePad=Enumerable.Range(0,3).First(p=>Read("Pad",p)<4);
+                    var adjust=plan.GetType().GetMethod("Adjust")!;
+                    adjust.Invoke(plan,new object[]{freePad,1});
+                    Check(Roll(25)==2 && Roll(26)==1 && Roll(69)==0,"overpressure tradeoff");
+                    adjust.Invoke(plan,new object[]{freePad,-1});
+                    polishing.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Enter);
+                    Check(previewWheel.MinutesUntilReady==240 && previewWheel.heldObject.Value?.Quality==1
+                        && f.Items[0].Stack==1 && f.Items[1].Stack==1 && !Reserved(previewWheel),"manual polish");
+                    previewWheel.minutesElapsed(240);
+                    var picked=new StardewValley.Objects.Chest(true);
+                    Check(Move(previewWheel,picked),"polishing pickup");
+                    Interact(previewWheel);
+                    Game1.activeClickableMenu!.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Space);
+                    Check(previewWheel.MinutesUntilReady==120 && previewWheel.heldObject.Value?.Stack==1
+                        && f.Items[0]==null && f.Items[1]==null,"rush consumes once");
+                    f.experiencePoints[3]=100000;
+                    learn.Invoke(null,new object[]{f});
+                    foreach(var (key,design) in designs)
+                    {
+                        var fields=design.GetType();
+                        var gems=(string[])fields.GetProperty("GemInputs")!.GetValue(design)!;
+                        if(gems.Length==0){Check(key=="MirrorHairpin" || key=="CarvedBoneComb","missing gem "+key);continue;}
+                        int price=(int)fields.GetProperty("Price")!.GetValue(design)!;
+                        int minutes=(int)fields.GetProperty("Minutes")!.GetValue(design)!;
+                        int level=(int)fields.GetProperty("Level")!.GetValue(design)!;
+                        var costs=(Dictionary<string,int>)fields.GetProperty("Inputs")!.GetValue(design)!;
+                        string raw=gems.First();
+                        int quantity=costs[raw];
+                        Check(gems.Length==5 && costs.ContainsKey(raw),"cut options "+key);
+                        if(level>10)
+                        {
+                            f.experiencePoints[3]=thresholds[level]-1;
+                            Check(!Act("Pin",Bench(),key),"early jewelry "+key);
+                            f.experiencePoints[3]++;
+                        }
+                        var settings=new StardewValley.Objects.Chest(true);
+                        foreach(var (grade,multiplier) in new[]{("Raw",100),("Chipped",90),("Standard",125),("Fine",150),("Flawless",200)})
+                        {
+                            string input=grade=="Raw"?raw:gems.Single(id=>id.StartsWith("(O)"+prefix+grade));
+                            var machine=Bench();
+                            var ingredients=new StardewValley.Objects.Chest(true);
+                            ingredients.addItem(ItemRegistry.Create(input,quantity));
+                            Check(!ItemRegistry.GetDataOrErrorItem(input).IsErrorItem,"bad mineral "+input);
+                            Check(Act("Pin",machine,key) && !Move(ingredients,machine),"needs bar "+key);
+                            foreach(var part in costs.Where(p=>p.Key!=raw))
+                            {
+                                Check(!ItemRegistry.GetDataOrErrorItem(part.Key).IsErrorItem,"bad ingredient "+part.Key);
+                                ingredients.addItem(ItemRegistry.Create(part.Key,part.Value));
+                            }
+                            int expense=ingredients.Items.Sum(i=>i.sellToStorePrice()*i.Stack);
+                            if(quantity>1)
+                            {
+                                ingredients.Items[0].Stack--;
+                                Check(!Move(ingredients,machine) && ingredients.Items[0].Stack==quantity-1,"short batch "+key+grade);
+                                ingredients.Items[0].Stack++;
+                            }
+                            Check(Move(ingredients,machine) && !ingredients.Items.Any(i=>i!=null),"setting "+key+grade);
+                            var piece=machine.heldObject.Value;
+                            var sprite=ItemRegistry.GetDataOrErrorItem(piece.QualifiedItemId);
+                            Check(sprite.GetTexture().Bounds.Contains(sprite.GetSourceRect()),"jewelry sprite "+key);
+                            Check(piece.sellToStorePrice()>expense && piece.canBeShipped() && Group(piece)==ShippingMenu.mining_category,
+                                "margin "+key+grade+" "+expense+" vs "+piece.sellToStorePrice());
+                            Check(piece.Quality==0 && piece.modData["NsTut.FaultLines/GemGrade"]==grade &&
+                                piece.sellToStorePrice()==price*multiplier/100 && piece.getDescription().Contains(grade),"price "+key+grade);
+                            machine.minutesElapsed(minutes);
+                            Check(Move(machine,settings),"harvest "+key+grade);
+                            var copy=settings.Items.Last(i=>i!=null);
+                            Check(copy.canStackWith(copy.getOne()) && copy.modData["NsTut.FaultLines/GemGrade"]==grade &&
+                                copy.sellToStorePrice()==price*multiplier/100,"copy "+key+grade);
+                            Polish(copy,price,price*multiplier/100);
+                        }
+                        Check(settings.Items.Count(i=>i!=null)==5,"grade stacks "+key);
+                    }
+                    var split=Bench();
+                    for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
+                    f.Items[0]=ItemRegistry.Create("(O)334",3);
+                    f.Items[1]=ItemRegistry.Create("(O)80",1);
+                    f.Items[2]=ItemRegistry.Create("(O)881",4);
+                    f.Items[3]=ItemRegistry.Create("(O)"+prefix+"FineQuartz",4);
+                    f.Items[4]=ItemRegistry.Create("(O)"+prefix+"FineQuartz",2);
+                    Check(Act("CraftOnce",split,"LaceCollar") && split.heldObject.Value.Price==945 &&
+                        f.Items[1].Stack==1 && f.Items.Count(i=>i!=null)==1,"split quartz batch");
+                    var manual=Bench();
+                    for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
+                    f.Items[0]=ItemRegistry.Create("(O)334",2);
+                    f.Items[1]=ItemRegistry.Create("(O)68");
+                    f.Items[2]=ItemRegistry.Create("(O)"+prefix+"FineTopaz");
+                    f.Items[3]=ItemRegistry.Create("(O)"+prefix+"FlawlessRuby");
+                    Interact(manual);
+                    Game1.activeClickableMenu!.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.G);
+                    Game1.activeClickableMenu!.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Enter);
+                    Check(manual.heldObject.Value?.sellToStorePrice()==337 && f.Items[0].Stack==1 &&
+                        f.Items[1]!=null && f.Items[2]==null && f.Items[3]!=null,"manual grade selection");
+                    var crusher=(StardewValley.Object)new CraftingRecipe("Geode Crusher",false).createItem();
+                    crusher.Location=Game1.currentLocation;
+                    crusher.TileLocation=f.Tile+new Vector2(1,0);
+                    Game1.currentLocation.objects[crusher.TileLocation]=crusher;
+                    var geodes=new StardewValley.Objects.Chest(true);
+                    geodes.addItem(ItemRegistry.Create("(O)535"));
+                    Check(Move(geodes,crusher) && crusher.heldObject.Value!=null,"vanilla geode load");
+                    crusher.minutesElapsed(1440);
+                    var receiver=new StardewValley.Objects.Chest(true);
+                    Check(Move(crusher,receiver) && crusher.heldObject.Value==null,"vanilla geode collection");
+                    foreach(string name in new[]{"Foundry","Lapidary"})
+                    {
+                        var book=def.GetProperty(name)!.GetValue(null)!;
+                        string id=(string)book.GetType().GetProperty("Id")!.GetValue(book)!;
+                        Check(f.craftingRecipes.ContainsKey(id),"missing "+id);
+                        var entries=(Array)book.GetType().GetProperty("Recipes")!.GetValue(book)!;
+                        Check(entries.Length==(name=="Foundry"?6:56),"workshop catalog "+name);
+                        foreach(object entry in entries)
+                        {
+                            var type=entry.GetType();
+                            string key=(string)type.GetProperty("Key")!.GetValue(entry)!;
+
+                            designs[key]=entry;
+                            var tile=f.Tile+new Vector2(1,0);
+                            var obj=(StardewValley.Object)new CraftingRecipe(id,false).createItem();
+                            Game1.currentLocation.objects[tile]=obj;
+                            obj.TileLocation=tile;obj.Location=Game1.currentLocation;
+                            var source=new StardewValley.Objects.Chest(true);
+                            foreach(var pair in (Dictionary<string,int>)type.GetProperty("Inputs")!.GetValue(entry)!)
+                                source.addItem(ItemRegistry.Create(pair.Key,pair.Value));
+                            f.experiencePoints[3]=thresholds[(int)type.GetProperty("Level")!.GetValue(entry)!]-1;
+                            Check(!Act("Pin",obj,key),"early pin "+key);
+                            f.experiencePoints[3]++;
+                            Check(Act("Pin",obj,key) && Move(source,obj) && !source.Items.Any(i=>i!=null),"load "+key);
+                            var output=obj.heldObject.Value;
+                            var gem=(string?)type.GetProperty("Gem")!.GetValue(entry);
+                            Check(output!=null && (gem==null?output.QualifiedItemId==(string)type.GetProperty("Icon")!.GetValue(entry)!:
+                                output.ItemId.EndsWith(gem)) && output.Quality==0,"result "+key);
+                            Check(!ItemRegistry.GetDataOrErrorItem(output!.QualifiedItemId).IsErrorItem && output.Price>0,"item "+key);
+                            var spriteData=ItemRegistry.GetDataOrErrorItem(output.QualifiedItemId);
+                            Check(spriteData.GetTexture().Bounds.Contains(spriteData.GetSourceRect()),"art "+key);
+                            Check(output.Stack==(int)type.GetProperty("Yield")!.GetValue(entry)!,"yield "+key);
+                            Check(output.canBeShipped() && Group(output)==ShippingMenu.mining_category,"shipping "+key);
+                            obj.minutesElapsed(1440);
+                            var dest=new StardewValley.Objects.Chest(true);
+                            Check(Move(obj,dest) && dest.Items[0].QualifiedItemId==output.QualifiedItemId &&
+                                dest.Items[0].Quality==output.Quality && obj.heldObject.Value==null,"collect "+key);
+                        }
+                    }
+                    f.experiencePoints[3]=100000;
+                    const string notePrefix="NsTut.ValleySkills/Notes/Mining/";
+                    var journalType=def.Assembly.GetType("FaultLines.UpperFaults")!;
+                    var observe=journalType.GetMethod("Observe",BindingFlags.NonPublic|BindingFlags.Static)!;
+                    void ReadNotes()=>observe.Invoke(null,new object[]{f});
+                    bool Seen(string id)=>f.modData.ContainsKey(notePrefix+id);
+                    Check(!Seen("wheel") && !Seen("earnings"),"rank alone disclosed a workshop");
+                    f.experiencePoints[3]=1300;
+                    var spot=f.Tile+new Vector2(-2,0);
+                    var old=Game1.currentLocation.objects.TryGetValue(spot,out var previousStation);
+                    Game1.currentLocation.objects[spot]=(StardewValley.Object)ItemRegistry.Create("(BC)"+prefix+"PolishingWheel");
+                    ReadNotes();
+                    Check(Seen("wheel") && Seen("autopolish") && Seen("charges") && Seen("rush")
+                        && !Seen("earnings"),"nearby wheel and separate polish discovery");
+                    if(old) Game1.currentLocation.objects[spot]=previousStation!;
+                    else Game1.currentLocation.objects.Remove(spot);
+                    f.experiencePoints[3]=100000;
+                    foreach(var (part,entry) in new[]{("!JewelersBench","bench"),("!OreGrinder","grinder"),
+                        ("!Foundry","foundry"),("!Lapidary","lapidary"),("FineQuartz","settings"),
+                        ("GoldDust","dust"),("QuartzStuds","fine"),("PolishingCompound","earnings"),("MinersSatchel","satchel")})
+                    {
+                        f.Items[0]=ItemRegistry.Create((part.StartsWith("!")?"(BC)":"(O)")+prefix+part.TrimStart('!'));
+                        ReadNotes();
+                        Check(Seen(entry),"journal encounter "+entry);
+                    }
+                    Check(Seen("pin") && Seen("cuts") && Seen("feed") && Seen("wheel"),"related pages and retained encounters");
+                    if(File.Exists(Path.Combine(helper.DirectoryPath,"capture-journal")))
+                        JournalCapture.Render(helper.DirectoryPath,def.Assembly);
                     File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),"PASS "+string.Join(",",ids));
+                    if(File.Exists(Path.Combine(helper.DirectoryPath,"capture-notes")))
+                    {
+                        Game1.hudMessages.Clear();
+                        Game1.activeClickableMenu = new GameMenu(GameMenu.skillsTab);
+                        int ticks=0;
+                        helper.Events.Display.Rendered+=(_,_)=>{
+                            if(++ticks==25)
+                            {
+                                using var file=File.Create(Path.Combine(helper.DirectoryPath,"workshop-page.png"));
+                                var screen=Game1.game1.uiScreen;
+                                screen.SaveAsPng(file,screen.Width,screen.Height);
+                                Game1.game1.Exit();
+                                return;
+                            }
+                            if(ticks!=5) return;
+                            var page=((GameMenu)Game1.activeClickableMenu).GetCurrentPage();
+                            page.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Down);
+                            page.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Enter);
+                            page.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.N);
+                            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+                            var pages=(Array)page.GetType().GetField("pages",flags)!.GetValue(page)!;
+                            var target=Array.FindIndex(pages.Cast<object>().ToArray(),p=>
+                                (string)p.GetType().GetProperty("Id")!.GetValue(p)! == "autopolish");
+                            page.GetType().GetMethod("ChangeNote",flags)!.Invoke(page,new object[]{target});
+                        };
+                        return;
+                    }
+                    if(File.Exists(Path.Combine(helper.DirectoryPath,"capture-workshops")))
+                    {
+                        Game1.hudMessages.Clear();
+                        f.Items[0]=ItemRegistry.Create("(O)334",5);
+                        f.Items[1]=ItemRegistry.Create("(O)335",4);
+                        f.Items[2]=ItemRegistry.Create("(O)68",3);
+                        f.Items[3]=ItemRegistry.Create("(O)"+prefix+"FineTopaz");
+                        f.Items[4]=ItemRegistry.Create("(O)910");
+                        f.Items[5]=ItemRegistry.Create("(O)"+prefix+"FineEmerald",2);
+                        f.Items[6]=ItemRegistry.Create("(O)338",5);
+                        int frame=0;
+                        f.Items[7]=ItemRegistry.Create("(O)"+prefix+"DiamondDiadem");
+                        f.Items[8]=ItemRegistry.Create("(O)"+prefix+"PolishingCompound",5);
+                        f.Items[9]=ItemRegistry.Create("(O)"+prefix+"CarvedBoneComb",1,1);
+                        string[] stations={"Foundry","Lapidary","JewelersBench","PolishingWheel"};
+                        helper.Events.Display.Rendered+=(_,_)=>{
+                            int index=frame/20;
+                            if(index==stations.Length){Game1.game1.Exit();return;}
+                            if(frame%20==0)
+                            {
+                                var id=prefix+stations[index];
+                                var obj=(StardewValley.Object)new CraftingRecipe(id,false).createItem();
+                                var tile=f.Tile+new Vector2(1,0);
+                                Game1.currentLocation.objects[tile]=obj;
+                                obj.TileLocation=tile;obj.Location=Game1.currentLocation;
+                                if(index==2) Act("Pin",obj,"AuroraTorque");
+                                Interact(obj);
+                            }
+                            if(frame%20==10 && Game1.game1.uiScreen is {} screen)
+                            {
+                                using var file=File.Create(Path.Combine(helper.DirectoryPath,stations[index]+".png"));
+                                screen.SaveAsPng(file,screen.Width,screen.Height);
+                            }
+                            if(frame%20==18) Game1.exitActiveMenu();
+                            frame++;
+                        };
+                        return;
+                    }
                 }catch(Exception ex){File.WriteAllText(Path.Combine(helper.DirectoryPath,"result.txt"),ex.ToString());}
                 Game1.game1.Exit();
             }

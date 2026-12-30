@@ -195,7 +195,7 @@ The first farmer who completes the Mining 11 investigation opens the passage per
 
 ### Your first expedition
 
-The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
+The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer at Mining 11 or higher can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
 Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples from the workshops and Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Each page requires **both** its Mining level and a personal encounter. The order does not matter. If you find something early, the journal remembers it. A HUD message announces new pages when they become readable.
 

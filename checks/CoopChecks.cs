@@ -88,6 +88,22 @@ internal sealed class CoopChecks
             Restore(hand, rank20, previous[3]);
         }
     }
+    // Valley Skills 0.1.1 stores discoveries at any level; PendingNotes
+    // defers the notification, while FieldNote.Visible is the actual rank gate.
+    private static bool NoteVisible(IModHelper helper, string id)
+    {
+        var info=helper.ModRegistry.Get("NsTut.ValleySkills")!;
+        var mod=(IMod)info.GetType().GetProperty("Mod")!.GetValue(info)!;
+        var notes=(System.Collections.IDictionary)mod.GetType()
+            .GetField("Notes",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(mod)!;
+        var note=((Array)notes["Mining"]!).Cast<object>().Single(n =>
+            (string)n.GetType().GetProperty("Id")!.GetValue(n)! == id);
+        var api=mod.GetApi()!;
+        int rank=(int)api.GetType().GetMethod("GetLevel")!.Invoke(api,new object[]{"Mining"})!;
+        return (bool)note.GetType().GetMethod("Visible",BindingFlags.Instance|BindingFlags.NonPublic)!
+            .Invoke(note,new object[]{"Mining",rank})!;
+    }
+
     private static void CheckUnusedCommission(Farmer f)
     {
         var original = f.Items.ToArray();
@@ -209,12 +225,14 @@ internal sealed class CoopChecks
                 Check(f.currentLocation.Name == Id,"farmhand warped during long menu");
                 var hypothetical = new GameLocation(f.currentLocation.mapPath.Value,Id+"_R");
                 hypothetical.modData[Key+"Day"]=Game1.Date.TotalDays.ToString();
-                Check(!(bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays)!,
-                    "fresh target was rejected");
+                Check(!(bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays)! &&
+                    (bool)Call("EntryAvailable",hypothetical)!,"fresh target was rejected");
                 hypothetical.modData[Key+"Change/Test"]="-100";
                 Check((bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays)! &&
                     !(bool)Call("KnownTargetClosed",hypothetical,Game1.Date.TotalDays+1)!,
                     "known collapsed target or stale target day mishandled");
+                Check(!(bool)Call("EntryAvailable",hypothetical)!,
+                    "zero-stability entrance accepted before host seal");
                 Check(!(bool)Call("KnownTargetClosed",null!,Game1.Date.TotalDays)!,
                     "a branch not yet synchronized must not block a host-approved warp");
                 if (!targetCollapsed)
@@ -404,8 +422,19 @@ internal sealed class CoopChecks
                         {
                             Check(f.currentLocation.Name==Id && !f.modData.ContainsKey(Key+"Opened") && f.experiencePoints[3]==0,
                                 "low-skilled guest could not enter shared cave");
-                            Check(!f.modData.ContainsKey(Notes+"stability"),"shared access awarded rank-gated note");
-                            Check(f.modData.ContainsKey(Pending+"stability"),"personal encounter not retained for later rank");
+                            Check(f.modData.ContainsKey(Notes+"stability") && f.modData.ContainsKey(Pending+"stability"),
+                                "personal encounter not retained for later rank");
+                            Check(!NoteVisible(helper,"stability"),"shared access exposed the rank-gated note");
+                            int props=f.Items.CountId("(O)"+Prefix+"TimberProp");
+                            f.Position=new Vector2(29,27)*64;
+                            Call("TakeSupplies",f.currentLocation);
+                            Call("Struggle","Collapse","Brace",2);
+                            Call("Struggle","Collapse","Brace",2);
+                            Check(f.Items.CountId("(O)"+Prefix+"TimberProp")==props
+                                && !f.modData.ContainsKey(Key+"Done/Supplies")
+                                && !f.modData.ContainsKey(Key+"Done/Collapse")
+                                && !f.hasOrWillReceiveMail(Prefix+"Collapse"),
+                                "under-ranked guest received personal tutorial supplies");
                             // Personal abilities must still require their own
                             // ranks, even with the shared infrastructure open.
                             f.Items[0]=new StardewValley.Tools.Pickaxe();
@@ -420,8 +449,22 @@ internal sealed class CoopChecks
                                     "under-ranked shared encounter consumed personal lesson "+lesson);
                             }
                             f.experiencePoints[3]=30500;
-                            Call("OfferLessons");
-                            Check(f.hasQuest(Prefix+"Open"),"personal entry lesson not offered at rank 11");
+                            // Model an already-qualified guest whose invitation
+                            // and rank were recorded before another farmer opens.
+                            f.modData[Key+"Done/Invitation"]="1";
+                            f.modData[Key+"Done/Rank12"]="1";
+                            Call("RefreshLessons");
+                            Check(f.hasQuest(Prefix+"Open"),"already-qualified guest did not receive shared entry lesson");
+                            Check(NoteVisible(helper,"stability"),"rank qualification did not reveal retained encounter");
+                            f.Position=new Vector2(29,27)*64;
+                            Call("TakeSupplies",f.currentLocation);
+                            Call("Struggle","Collapse","Brace",2);
+                            Call("Struggle","Collapse","Brace",2);
+                            Check(f.Items.CountId("(O)"+Prefix+"TimberProp")==props+1
+                                && f.modData.ContainsKey(Key+"Done/Supplies") && f.hasOrWillReceiveMail(Prefix+"Collapse"),
+                                "qualified personal tutorial rewards not available later");
+                            Call("TakeSupplies",f.currentLocation);
+                            Check(f.Items.CountId("(O)"+Prefix+"TimberProp")==props+1,"starter supply duplicated");
                             Call("Achieve","Open");
                             Check(f.hasQuest(Prefix+"Core"),"core lesson not available after reaching rank");
                             guestPromoted=true;

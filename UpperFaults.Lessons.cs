@@ -63,18 +63,22 @@ internal sealed partial class UpperFaults
         {
             if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
         };
-        helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) =>
-        {
-            if (!Context.IsWorldReady) return;
-            Observe(Game1.player);
-            // Shared opening also retires orders/mail for a player who is no
-            // longer eligible or reconnects with a partly returned commission.
-            if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
-            if (!Eligible) return;
-            CheckOrder();
-            if (!SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
-            if (!Done("Invitation") || !Done("Rank" + skills.GetLevel("Mining"))) OfferLessons();
-        };
+        helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) => RefreshLessons();
+    }
+
+    private static void RefreshLessons()
+    {
+        if (!Context.IsWorldReady) return;
+        Observe(Game1.player);
+        // Shared opening also retires orders/mail for a player who is no
+        // longer eligible or reconnects with a partly returned commission.
+        bool sharedOpen = SharedEntranceOpen;
+        if (sharedOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
+        if (!Eligible) return;
+        CheckOrder();
+        if (!sharedOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
+        if (!Done("Invitation") || !Done("Rank" + skills.GetLevel("Mining"))
+            || sharedOpen && !Done("SharedLessons")) OfferLessons();
     }
 
     private static bool Done(string id) => Game1.player.modData.ContainsKey(Key + "Done/" + id);
@@ -107,6 +111,7 @@ internal sealed partial class UpperFaults
         int level = skills.GetLevel("Mining");
         Record("Rank" + level);
         if (!SharedEntranceOpen) return;
+        Record("SharedLessons");
         foreach (var t in Tasks)
         {
             if (level < t.Level || Done(t.Id)) continue;
@@ -131,6 +136,7 @@ internal sealed partial class UpperFaults
     }
     private static void Struggle(string id, string? solved, int limit)
     {
+        if (id == "Collapse" && !Eligible) return;
         if (Done(id) || (solved != null && Done(solved))) return;
         var data = Game1.player.modData;
         var key = Key + "Attempts/" + id;
@@ -173,6 +179,7 @@ internal sealed partial class UpperFaults
     private static void TakeSupplies(GameLocation c)
     {
         if (!HasCrate(c) || !Near(Crate)) return;
+        if (!Eligible) { Game1.showRedMessage("Mining 11 unlocks Clint's starter support."); return; }
         var prop = ItemRegistry.Create(Kits[0].Item);
         if (!Game1.player.couldInventoryAcceptThisItem(prop)) { Game1.showRedMessage("Inventory full."); return; }
         Game1.player.addItemToInventory(prop);

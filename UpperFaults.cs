@@ -115,6 +115,9 @@ internal sealed partial class UpperFaults
 
     private static void Leave() => Game1.enterMine(120);
 
+    private static bool EntryAvailable(GameLocation? cave) =>
+        cave != null && !cave.modData.ContainsKey(Closed) && Stability(cave) > 0;
+
     private static void Enter()
     {
         if (!Entrance(Game1.currentLocation) || !Near(Fissure)) return;
@@ -122,7 +125,7 @@ internal sealed partial class UpperFaults
         {
             if (Eligible) InspectSeal();
         }
-        else if (Game1.getLocationFromName(Id) is not { } cave || cave.modData.ContainsKey(Closed))
+        else if (!EntryAvailable(Game1.getLocationFromName(Id)))
             Game1.showGlobalMessage("The passage is blocked until tomorrow.");
         else Game1.warpFarmer(Id, (int)EntryLadder.X, (int)EntryLadder.Y + 1, 2);
     }

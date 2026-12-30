@@ -9,6 +9,7 @@ namespace FaultLinesChecks;
 internal sealed class CoopChecks
 {
     private bool launched, benchChecked, guestEntered, guestPromoted, hostEntered;
+    private bool arbitrationStarted, guestAckVerified, arbitrationRestored;
     private bool collapseTravelTarget, targetCollapsed, blockedTravelVerified, lowRankMineStarted, lowRankMineObserved;
     private Vector2 lowRankVeinTile;
     private int miningStep, expectedDeferredNotices;
@@ -104,6 +105,58 @@ internal sealed class CoopChecks
             .Invoke(note,new object[]{"Mining",rank})!;
     }
 
+    private static void CheckOpeningArbitration(Farmer host, Farmer guest)
+    {
+        // Both farmer snapshots have valid paid orders and final notes. The
+        // host must choose one request, even when both arrive before either
+        // farmer has observed the opening.
+        var mine = new StardewValley.Locations.MineShaft(120,null);
+        int day=Game1.Date.TotalDays;
+        string[] keys={"OpeningClaim","ForkDay","Pitch","Done/Listen","Opened"};
+        var farmers=new[]{host,guest};
+        var snapshots=farmers.Select(f => (
+            Farmer:f, Location:f.currentLocation, Position:f.Position, Xp:f.experiencePoints[3],
+            Values:keys.ToDictionary(k=>k,k=>f.modData.TryGetValue(Key+k,out var v)?v:null))).ToArray();
+        string hostToken=Guid.NewGuid().ToString("N"), guestToken=Guid.NewGuid().ToString("N");
+        try
+        {
+            foreach(var f in farmers)
+            {
+                f.currentLocation=mine;
+                f.Position=new Vector2(13,6)*64;
+                f.experiencePoints[3]=20000;
+                f.modData.Remove(Key+"Opened");
+                f.modData[Key+"ForkDay"]=(day-1).ToString();
+                f.modData[Key+"Pitch"]="2";
+                f.modData[Key+"Done/Listen"]="1";
+            }
+            host.modData[Key+"OpeningClaim"]=(day-1)+"/"+hostToken;
+            Check(!(bool)Call("AcceptOpeningClaim",host)! && !host.modData.ContainsKey(Key+"FarmOpened"),
+                "host accepted stale final claim");
+            host.modData[Key+"OpeningClaim"]=day+"/"+hostToken;
+            guest.modData[Key+"OpeningClaim"]=day+"/"+guestToken;
+            Check((bool)Call("AcceptOpeningClaim",guest)!, "host rejected valid farmhand final claim");
+            Check(!(bool)Call("AcceptOpeningClaim",host)!, "second simultaneous final claim won");
+            Check((bool)Call("ConfirmedOpener",guest)! && !(bool)Call("ConfirmedOpener",host)!
+                && host.modData[Key+"FarmOpened"]==guest.UniqueMultiplayerID+"/"+guestToken,
+                "host winner correlation changed");
+            Check(!host.modData.ContainsKey(Key+"Opened") && !guest.modData.ContainsKey(Key+"Opened"),
+                "host wrote a personal proof before owning farmer acknowledgment");
+        }
+        finally
+        {
+            foreach(var snapshot in snapshots)
+            {
+                snapshot.Farmer.currentLocation=snapshot.Location;
+                snapshot.Farmer.Position=snapshot.Position;
+                snapshot.Farmer.experiencePoints[3]=snapshot.Xp;
+                foreach(var (key,value) in snapshot.Values)
+                    if(value==null) snapshot.Farmer.modData.Remove(Key+key);
+                    else snapshot.Farmer.modData[Key+key]=value;
+            }
+        }
+    }
+
     private static void CheckUnusedCommission(Farmer f)
     {
         var original = f.Items.ToArray();
@@ -186,6 +239,33 @@ internal sealed class CoopChecks
                 f.isCustomized.Value=true;
                 Game1.exitActiveMenu();
                 f.CanMove=true;
+            }
+            if (!arbitrationRestored)
+            {
+                if (host)
+                {
+                    var hand=Game1.getOnlineFarmers().First(p=>p!=f);
+                    if (!arbitrationStarted)
+                    {
+                        CheckOpeningArbitration(f,hand);
+                        arbitrationStarted=true;
+                        return;
+                    }
+                    if (!guestAckVerified || !hand.modData.ContainsKey(Key+"Opened")) return;
+                    // Reset the test fixture to a legacy-world opening so this
+                    // same farmhand can exercise unqualified guest access next.
+                    f.modData[Key+"FarmOpened"]="1";
+                    arbitrationRestored=true;
+                }
+                else
+                {
+                    if (!arbitrationStarted || !(bool)Call("ConfirmedOpener",f)!) return;
+                    Call("CompleteOpeningClaim");
+                    Check(f.modData.ContainsKey(Key+"Opened") && !f.modData.ContainsKey(Key+"OpeningClaim"),
+                        "actual farmhand did not acknowledge authoritative winner");
+                    guestAckVerified=true;
+                    return;
+                }
             }
             if (collapse)
             {
@@ -273,7 +353,11 @@ internal sealed class CoopChecks
                             "farm access survives absent legacy marker");
                         f.modData[Key+"Opened"]="1";
                     }
-                    else f.modData.Remove(Key+"Opened");
+                    else
+                    {
+                        if (!Game1.MasterPlayer.modData.TryGetValue(Key+"FarmOpened",out var marker) || marker!="1") return;
+                        f.modData.Remove(Key+"Opened");
+                    }
                     if(host)
                     {
                         var hand=Game1.getOnlineFarmers().First(p=>p!=f);

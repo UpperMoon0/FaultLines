@@ -54,13 +54,21 @@ internal sealed partial class UpperFaults
         };
         helper.GameContent.InvalidateCache("Data/mail");
         helper.GameContent.InvalidateCache("Data/Quests");
+        helper.Events.GameLoop.UpdateTicked += (_, e) =>
+        {
+            if (!Context.IsWorldReady || !e.IsMultipleOf(6)) return;
+            ProcessOpeningClaims();
+            CompleteOpeningClaim();
+        };
         helper.Events.GameLoop.DayStarted += (_, _) =>
         {
+            CompleteOpeningClaim();
             if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
             OfferLessons();
         };
         helper.Events.GameLoop.SaveLoaded += (_, _) =>
         {
+            CompleteOpeningClaim();
             if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
         };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) => RefreshLessons();
@@ -69,6 +77,7 @@ internal sealed partial class UpperFaults
     private static void RefreshLessons()
     {
         if (!Context.IsWorldReady) return;
+        CompleteOpeningClaim();
         Observe(Game1.player);
         // Shared opening also retires orders/mail for a player who is no
         // longer eligible or reconnects with a partly returned commission.

@@ -42,8 +42,8 @@ internal sealed partial class UpperFaults
         }
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
-            "On floor 120, use your pickaxe on the turquoise crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
-            "Strike the turquoise crack with your pickaxe.",
+            "Inspect the turquoise crack on floor 120. Follow Clint's journal quests, then return with his tuning fork to open the passage.", false,
+            "Listen at the crack just right of the ladder.",
             "Mine the glowing core to open both ladders.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,

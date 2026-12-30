@@ -24,6 +24,16 @@ internal sealed class UpperFaultsChecks
             var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("FaultLines.UpperFaults")).First(t => t != null)!;
             object? Call(string method, params object[] args) => type.GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, args);
             void Check(bool ok, string message) { if (!ok) throw new Exception(message); }
+            string? Clue() => (string?)Call("NextClue",f);
+            void Answer(string choice)
+            {
+                var callback = Game1.currentLocation.afterQuestion ?? throw new Exception("Missing question " + choice);
+                Game1.currentLocation.afterQuestion = null;
+                Game1.exitActiveMenu();
+                Game1.dialogueUp=false;
+                f.CanMove=true;
+                callback(f,choice);
+            }
             int Stability() => (int)Call("Stability", cave)!;
             var core = new Vector2(9, 19);
             const string k = "NsTut.FaultLines/Upper/";
@@ -182,8 +192,63 @@ internal sealed class UpperFaultsChecks
                     Check(!f.modData.ContainsKey("NsTut.FaultLines/Upper/Opened"), "early entry");
                     f.experiencePoints[3] = 20000;
                     Hit(wall);
-                    Check(f.modData.ContainsKey("NsTut.FaultLines/Upper/Opened"), "entry");
-                    f.Position = new Vector2(13, 6) * 64;
+                    Check(Clue() == "Listen", "pick cannot open seal");
+                    f.addQuest("NsTut.FaultLines_Open");
+                    Call("OfferLessons");
+                    Check(f.hasQuest("NsTut.FaultLines_Listen") && !f.hasQuest("NsTut.FaultLines_Open"), "replace legacy invitation");
+                    f.modData[k+"Opened"]="1";
+                    Check(Clue()==null,"legacy entry");
+                    f.modData.Remove(k+"Opened");
+                    Call("Enter");
+                    Game1.exitActiveMenu();
+                    Game1.dialogueUp=false;
+                    f.CanMove=true;
+                    f.deepestMineLevel=219;
+                    Check(Clue()=="Desert" && f.hasQuest("NsTut.FaultLines_Desert"),"Skull 99");
+                    var caldera = Game1.locations.OfType<StardewValley.Locations.Caldera>().Single().Name;
+                    f.locationsVisited.Add(caldera);
+                    Check(Clue()=="Desert","caldera first");
+                    f.deepestMineLevel=220;
+                    Check(Clue()=="Order","existing cave visits " + caldera);
+                    f.locationsVisited.Remove(caldera);
+                    Call("SyncInvestigation");
+                    Check(Clue()=="Summit" && f.hasQuest("NsTut.FaultLines_Summit"), "Skull 100 only");
+                    f.locationsVisited.Add(caldera);
+                    Call("SyncInvestigation");
+                    Check(f.hasQuest("NsTut.FaultLines_Order"), "shop objective");
+                    f.Items[0]=ItemRegistry.Create("(O)337",2);
+                    f.Items[1]=ItemRegistry.Create("(O)848",4);
+                    Check(!(bool)Call("Commission",f,"forge")!, "wrong location");
+                    step=50;
+                    Game1.warpFarmer("Blacksmith",3,12,0);
+                    return;
+                case 50:
+                    Check(f.currentLocation.Name=="Blacksmith","shop warp");
+                    Check(!(bool)Call("Commission",f,"forge")! && f.Items[0].Stack==2, "missing shards");
+                    f.Items[1].Stack=6;
+                    Check(!(bool)Call("Commission",f,"later")! && f.Items[1].Stack==6, "decline");
+                    Call("CheckOrder");
+                    Answer("forge");
+                    Check(Clue()=="Temper" && f.Items[0].Stack==1 && f.Items[1].Stack==1, "pay once");
+                    Check(!(bool)Call("Commission",f,"forge")! && f.hasOrWillReceiveMail("NsTut.FaultLines_Fork"),"no duplicate");
+                    step=51;
+                    Game1.enterMine(120);
+                    return;
+                case 51:
+                    f.Position = new Vector2(13,6)*64;
+                    Call("AnswerEcho",f,0,"low");
+                    Check(!f.modData.ContainsKey(k+"Pitch"),"same day gate");
+                    f.modData[k+"ForkDay"]=(Game1.Date.TotalDays-1).ToString();
+                    Call("SyncInvestigation");
+                    Check(Clue()=="Tune" && f.hasQuest("NsTut.FaultLines_Tune"), "ready after night");
+                    Call("Enter"); Answer("low");
+                    Call("Enter"); Answer("stop");
+                    Check(f.modData[k+"Pitch"]=="1","resume");
+                    Call("Enter"); Answer("middle");
+                    Check(!f.modData.ContainsKey(k+"Pitch") && Clue()=="Tune","retry free");
+                    foreach (string note in new[]{"low","high","middle"}) { Call("Enter"); Answer(note); }
+                    Check(f.modData.ContainsKey(k+"Opened") && f.hasQuest("NsTut.FaultLines_Open"), "tuned entry");
+                    step=2;
                     Call("Enter");
                     return;
                 case 2:

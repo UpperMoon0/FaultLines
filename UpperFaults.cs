@@ -58,10 +58,11 @@ internal sealed partial class UpperFaults
         helper.Events.Player.Warped += (_, e) =>
         {
             if (!e.IsLocalPlayer) return;
+            askedThisVisit.Value = false;
             hazard.Value = new Hazard();
             if (InFaults(e.NewLocation))
             {
-                if (!Eligible || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
+                if (!Eligible || !e.Player.modData.ContainsKey(Opened) || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
                 OnVisit(e.NewLocation);
             }
@@ -85,10 +86,7 @@ internal sealed partial class UpperFaults
     {
         if (who != Game1.player || new Vector2(x / 64, y / 64) != Fissure || !Entrance(location)
             || !Near(Fissure) || who.modData.ContainsKey(Opened)) return;
-        who.modData[Opened] = "1";
-        location.playSound("boulderBreak");
-        Game1.createRadialDebris(location, 14, 13, 5, 8, false);
-        Game1.showGlobalMessage("A passage opens!");
+        Game1.showGlobalMessage("The stone rings but won't break. Inspect it up close.");
     }
 
     private static void Leave() => Game1.enterMine(120);
@@ -97,7 +95,7 @@ internal sealed partial class UpperFaults
     {
         if (!Entrance(Game1.currentLocation) || !Near(Fissure)) return;
         if (!Game1.player.modData.ContainsKey(Opened))
-            Game1.showGlobalMessage("The wall is cracked. Try your pickaxe.");
+            InspectSeal();
         else if (Game1.getLocationFromName(Id) is not { } cave || cave.modData.ContainsKey(Closed))
             Game1.showGlobalMessage("The passage is blocked until tomorrow.");
         else Game1.warpFarmer(Id, 12, 9, 2);

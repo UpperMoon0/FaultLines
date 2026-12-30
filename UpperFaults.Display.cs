@@ -84,7 +84,7 @@ internal sealed partial class UpperFaults
         if (Entrance(location))
         {
             if (Near(Fissure))
-                Label(b, Fissure - Vector2.UnitY, Game1.player.modData.ContainsKey(Opened) ? "Upper Faults" : "Cracked wall");
+                Label(b, Fissure - Vector2.UnitY, Game1.player.modData.ContainsKey(Opened) ? "Upper Faults" : NextClue(Game1.player) == "Tune" ? "Use tuning fork" : "Inspect seam");
             return;
         }
         if (!InFaults(location)) return;

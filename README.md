@@ -4,7 +4,7 @@ Fault Lines is a Stardew Valley SMAPI mod for [Valley Skills](https://github.com
 
 Fault Lines removes Transmute (Fe) and Transmute (Au) from crafting and Mining unlocks while installed. Smelting and existing metal bars are unchanged. The mod leaves saved recipe counts intact.
 
-Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Mining 11 opens the Upper Faults. Later levels unlock surveying, copper links, pressure mining and stronger supports.
+Mining levels 1–10 use vanilla XP and professions. Level 11 costs 5,000 XP. Each following level costs 500 XP more, reaching 9,500 XP for level 20. That brings the total to 87,500 Mining XP. Mining 11 starts Clint's investigation into the Upper Faults. Later levels unlock surveying, copper links, pressure mining and stronger supports.
 
 ## Jeweler's Bench
 
@@ -98,11 +98,19 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 ## Mining 11 — Upper Faults
 
-On floor 120, find the turquoise crack in the north wall just right of the ladder. Strike it with your pickaxe, then interact with the tunnel to enter the Upper Faults. The entrance stays unlocked.
+At Mining 11, Clint sends a letter about a sound behind the north wall of the Mines. Follow the quest in your journal.
+
+1. On floor 120, interact with the turquoise crack just right of the ladder.
+2. Reach floor 100 of Skull Cavern and visit the Volcano Caldera on Ginger Island. Either order works. Each farmer gets credit for their own previous visits.
+3. Enter the Blacksmith with **1 Iridium Bar and 5 Cinder Shards**. Confirm the order to leave them for Clint. If you decline, leave and come back to order later.
+4. The next morning, Clint sends a tuning fork. It works automatically at the crack and takes no backpack space.
+5. Listen at the crack three times and match each echo to a note. The journal and written clues let you play without sound. A wrong note restarts the sequence for free. Interact with the opened passage to enter.
+
+The passage stays open for that farmer. Previously opened entrances stay unlocked when you update.
 
 ### Your first expedition
 
-Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
+The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
 Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 

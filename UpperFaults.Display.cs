@@ -31,7 +31,7 @@ internal sealed partial class UpperFaults
                 if (IntroRoom(cave) && !Game1.MasterPlayer.modData.ContainsKey(Visited)) Game1.MasterPlayer.modData[Visited] = "1";
                 if (cave.modData.ContainsKey(Closed) || Stability(cave) != 0) continue;
                 cave.modData[Closed] = "1";
-                foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node)).ToArray())
+                foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node) || p.Value.modData.ContainsKey(Loose)).ToArray())
                     cave.objects.Remove(pair.Key);
             }
         }

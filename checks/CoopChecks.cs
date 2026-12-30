@@ -188,7 +188,7 @@ internal sealed class CoopChecks
                     Next();
                     break;
                 case 5:
-                    Check(f.currentLocation.Name==Id+"_L" && f.currentLocation.objects.Count()==36, "branch " + f.currentLocation.Name);
+                    Check(f.currentLocation.Name==Id+"_L" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey("NsTut.FaultLines/Upper/Node"))==36, "branch " + f.currentLocation.Name);
                     Game1.warpFarmer(Id,12,9,2);
                     Next();
                     break;

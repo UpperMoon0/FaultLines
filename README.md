@@ -152,9 +152,13 @@ At depth 7, extracting all three cores gives an extra 9 Iridium Ore and 9 Cinder
 
 Each chamber has three deposits and two locked ladders leading down. The **core** is the large glowing rock in the middle of a deposit. Mine the core until it breaks. This unlocks both ladders.
 
-Each ladder leads to a different chamber. Target it at close range. The HUD shows one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
+Each ladder leads to a different chamber. Target it at close range. The ladder label tells you what all three deposits on the next floor contain. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
 
-The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
+You start in a Metallic chamber. The first visit keeps the lesson landmarks in place. After that, each day brings a new layout for each branch. Metallic galleries follow long parallel veins, Crystalline pockets radiate from a central geode, Volcanic tunnels wind around bends, and Ancient halls surround a pillared court.
+
+Look for ordinary rocks, loose ore, fallen branches, crates and barrels along the way. Breaking these costs no stability. The eight rocks touching each seam belong to the deposit and still cost stability.
+
+The first chamber always offers an Ancient route. Serpents join the guards at depths 3 and 6.
 
 Each descent has a gate until you break a core. Look at the crown above the ladder or aim at the open ladder from beside it to read its destination in the HUD. The return ladder climbs the wall and stays open.
 
@@ -257,4 +261,4 @@ The `checks` project is for a disposable SMAPI sandbox only. Build it with the s
 
 For a two-player split-screen test, add the `run-coop` marker in the disposable checks folder alongside `run-in-sandbox`. Read `coop.txt` for the result. Remove the marker before running other suites.
 
-For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. Add a marker called `capture-notes` to save the in-game field notes screen. The suite tests the guided chamber, quests, one-time supplies, notes discovery, cost previews, entrance thresholds, walkable routes on five layouts, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.
+For a separate Upper Faults run, add a second marker named 'run-upper-faults' next to 'run-in-sandbox' in the disposable checks folder. This replaces the production checks for that run. Add a marker called `capture-notes` to save the in-game field notes screen. The suite tests the guided chamber, quests, one-time supplies, notes discovery, cost previews, entrance thresholds, walkable routes and scattered obstacles across four themes and five seeds each, mineral composition, shared core damage and payment, loot, descent, backtracking, blasting, rockfall damage, collapse, lockout, deep branch generation and daily cleanup.

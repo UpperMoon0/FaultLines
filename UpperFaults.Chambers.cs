@@ -15,24 +15,53 @@ internal sealed partial class UpperFaults
     private const string Ready = "ChamberReady";
     private const string ModId = "NsTut.FaultLines";
     private sealed record Layout(Vector2 Ladder, Vector2[] Centers, Vector2[] Exits, Vector2[] Guards);
-    // All points are in map tiles. Each footprint reserves its four sides for the rim.
-    private static readonly Layout[] Layouts =
+    private static readonly Vector2 EntryLadder = new(12,8);
+    private const string Loose = Key + "Loose";
+    private const string Theme = Key + "Theme";
+    private static int FloorSeed(string name)
     {
-        new(new(12,8), new Vector2[]{new(9,19),new(32,10),new(31,29)},
-            new Vector2[]{new(35,9),new(34,29)}, new Vector2[]{new(6,15),new(14,22),new(29,13),new(35,11),new(27,27),new(34,31)}),
-        new(new(12,5), new Vector2[]{new(8,11),new(27,12),new(9,26)},
-            new Vector2[]{new(30,11),new(6,28)}, new Vector2[]{new(4,11),new(12,13),new(23,14),new(30,14),new(13,26),new(6,24)}),
-        new(new(30,4), new Vector2[]{new(28,10),new(6,16),new(26,29)},
-            new Vector2[]{new(5,8),new(31,30)}, new Vector2[]{new(32,10),new(23,13),new(5,11),new(8,22),new(21,29),new(30,31)}),
-        new(new(33,19), new Vector2[]{new(25,26),new(10,12),new(18,30)},
-            new Vector2[]{new(6,10),new(28,32)}, new Vector2[]{new(31,25),new(22,22),new(6,14),new(15,10),new(14,33),new(22,31)}),
-        new(new(4,4), new Vector2[]{new(6,19),new(16,11),new(36,13)},
-            new Vector2[]{new(20,9),new(38,8)}, new Vector2[]{new(4,14),new(9,21),new(13,12),new(20,14),new(35,17),new(39,10)})
-    };
+        int hash = 17423;
+        foreach (char c in name) hash = unchecked(hash * 31 + c);
+        return Utility.CreateDaySaveRandom(hash).Next(1, int.MaxValue);
+    }
+
+    // The host transmits the seed in both the map name and the synchronized floor state.
+    // Negative seeds preserve the first lesson's landmarks while varying its passages.
+    private static Layout Plan(int seed, Mineral route)
+    {
+        Vector2 ladder = EntryLadder;
+        if (seed <= 0)
+            return new(ladder, new Vector2[]{new(9,19),new(32,10),new(31,29)},
+                new Vector2[]{new(35,9),new(34,29)}, new Vector2[]{new(6,15),new(14,22),new(29,13),new(35,11),new(27,27),new(34,31)});
+        var rng = new Random(seed);
+        Vector2 Jitter(int x, int y) => new(x + rng.Next(-3,4), y + rng.Next(-3,4));
+        Vector2[] centers = route switch
+        {
+            Mineral.Metallic => new[] { Jitter(19,20), Jitter(50,17), Jitter(33,41) },
+            Mineral.Crystalline => new[] { Jitter(13,34), Jitter(40,13), Jitter(51,38) },
+            Mineral.Volcanic => new[] { Jitter(47,14), Jitter(15,28), Jitter(46,42) },
+            _ => new[] { Jitter(34,16), Jitter(15,39), Jitter(51,39) }
+        };
+        var exits = centers.Skip(1).Select(c => c + new Vector2(c.X < 32 ? -6 : 6, rng.Next(-2,3))).ToArray();
+        var guards = centers.SelectMany(c => new[] { c + new Vector2(-3,-3), c + new Vector2(3,3) }).ToArray();
+        return new(ladder, centers, exits, guards);
+    }
+
+    private sealed record CachedPlan(string? Seed, string? Route, Layout Layout);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameLocation, CachedPlan> Plans = new();
+    private static Layout LayoutOf(GameLocation cave)
+    {
+        cave.modData.TryGetValue(RoomMap, out string seed);
+        cave.modData.TryGetValue(Theme, out string route);
+        if (Plans.TryGetValue(cave, out var cached) && cached.Seed == seed && cached.Route == route)
+            return cached.Layout;
+        var layout = Plan(int.TryParse(seed, out int i) ? i : 0, Enum.TryParse(route, out Mineral m) ? m : Mineral.Metallic);
+        Plans.AddOrUpdate(cave, new(seed, route, layout));
+        return layout;
+    }
+
     private static bool InFaults(GameLocation? location) =>
         location?.Name is string name && (name == Id || name.StartsWith(Branch, StringComparison.Ordinal));
-    private static Layout LayoutOf(GameLocation cave) =>
-        cave.modData.TryGetValue(RoomMap, out string raw) ? Layouts[int.Parse(raw)] : Layouts[0];
     // Shared breakpoints for combat, rockfall and hand-mined core bonuses.
     private static int DangerTier(GameLocation cave) => Depth(cave) switch { >= 7 => 3, >= 3 => 2, >= 2 => 1, _ => 0 };
     private static int Depth(GameLocation cave) => cave.Name == Id ? 1 : cave.Name.Length - Branch.Length + 1;
@@ -40,31 +69,79 @@ internal sealed partial class UpperFaults
         (cave.Name == Id ? Branch : cave.Name) + (side == 0 ? "L" : "R");
     private static Mineral Destination(GameLocation cave, int side) => (Mineral)int.Parse(cave.modData[Key + "Exit" + side]);
 
+    // Keep normal mine debris independent of the deposit puzzle. Requiring a free
+    // ring of eight tiles gives every blocked path a walkable detour.
+    private static void Scatter(GameLocation cave, Layout layout, Mineral route, Random rng)
+    {
+        var reserved = layout.Guards.Concat(layout.Exits).Concat(cave.characters.Select(m => m.Tile))
+            .Append(layout.Ladder).Append(Crate).ToArray();
+        var back = cave.Map.GetLayer("Back");
+        var choices = new List<Vector2>();
+        for (int y = 2; y < back.LayerHeight - 2; y++)
+        for (int x = 2; x < back.LayerWidth - 2; x++)
+        {
+            var tile = new Vector2(x,y);
+            if (!cave.isTilePassable(tile) || reserved.Any(t => Vector2.DistanceSquared(t,tile) <= 9)
+                || layout.Centers.Any(t => Vector2.DistanceSquared(t + new Vector2(.5f),tile) < 25)) continue;
+            choices.Add(tile);
+        }
+        string[] ores = route switch
+        {
+            Mineral.Crystalline => new[] { "2","4","8","10","12","290" },
+            Mineral.Volcanic => new[] { "VolcanoCoalNode0","843","VolcanoGoldNode" },
+            Mineral.Ancient => new[] { "75","76","77","764" },
+            _ => new[] { "751","290","290","764" }
+        };
+        int placed = 0, target = Math.Clamp(choices.Count / 12, 64, 105);
+        foreach (var tile in choices.OrderBy(_ => rng.Next()))
+        {
+            bool clear = true;
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                var t = tile + new Vector2(dx,dy);
+                if (!cave.isTilePassable(t) || cave.objects.ContainsKey(t)) clear = false;
+            }
+            if (!clear) continue;
+            StardewValley.Object obj;
+            if (placed < 4)
+            {
+                string id = route switch { Mineral.Volcanic => "174", Mineral.Ancient => "124",
+                    Mineral.Crystalline => "120", _ => "118" };
+                obj = id == "174" ? new StardewValley.Objects.BreakableContainer(tile,id,4,14,"clank","boulderBreak")
+                    : new StardewValley.Objects.BreakableContainer(tile,id);
+                obj.showNextIndex.Value = placed % 2 == 0;
+            }
+            else if (placed % 9 == 0)
+                obj = new StardewValley.Object(rng.Next(2) == 0 ? "294" : "295", 1);
+            else
+            {
+                string id = placed % 7 == 0 ? ores[rng.Next(ores.Length)] : rng.Next(2) == 0 ? "668" : "670";
+                obj = new StardewValley.Object(id,1) { MinutesUntilReady = id switch
+                    { "668" or "670" => 2, "764" or "VolcanoGoldNode" => 8, _ => 5 } };
+            }
+            obj.modData[Loose] = "1";
+            cave.objects.Add(tile, obj);
+            if (++placed == target) break;
+        }
+    }
+
     private static void Populate(GameLocation cave, int index, Mineral first)
     {
-        var layout = Layouts[index];
-        int seed = 17423;
-        foreach (char c in cave.Name) seed = unchecked(seed * 31 + c);
-        var rng = Utility.CreateDaySaveRandom(seed);
+        cave.modData[Theme] = first.ToString();
         cave.modData[RoomMap] = index.ToString();
+        var layout = LayoutOf(cave);
+        var rng = new Random(index ^ 0x411c);
         Illuminate(cave, layout.Ladder, false);
         int depth = Depth(cave);
         int left = depth == 1 ? (int)Mineral.Ancient : rng.Next(4);
         cave.modData[Key + "Exit0"] = left.ToString();
         cave.modData[Key + "Exit1"] = ((left + rng.Next(1, 4)) % 4).ToString();
         RollChamber(cave, rng);
-        var other = Enum.GetValues<Mineral>().Where(m => m != first).ToList();
-        for (int i = 0; i < layout.Centers.Length; i++)
+        foreach (var center in layout.Centers)
         {
-            var mineral = first;
-            if (i > 0)
-            {
-                int choice = depth == 1 ? 0 : rng.Next(other.Count);
-                mineral = other[choice];
-                other.RemoveAt(choice);
-            }
-            SpawnDeposit(cave, layout.Centers[i], mineral, rng);
-            Illuminate(cave, layout.Centers[i], true);
+            SpawnDeposit(cave, center, first, rng);
+            Illuminate(cave, center, true);
         }
         if (depth == 1 && !Game1.MasterPlayer.modData.ContainsKey(Visited))
             StartLesson(cave);
@@ -79,6 +156,7 @@ internal sealed partial class UpperFaults
         }
         if (depth >= 3) Add(new Serpent(Nearby(layout.Guards[3]) * 64));
         if (depth >= 6) Add(new Serpent(Nearby(layout.Guards[4]) * 64));
+        Scatter(cave, layout, first, rng);
         cave.modData[Key + "Day"] = Game1.Date.TotalDays.ToString();
 
         Vector2 Nearby(Vector2 guard)
@@ -132,7 +210,7 @@ internal sealed partial class UpperFaults
         string name = Child(from, side);
         if (Game1.getLocationFromName(name) is { } existing) return existing;
         // Create only the selected edge. The other subtree costs no maps or monster updates.
-        int index = (int.Parse(from.modData[RoomMap]) + 1 + (int)Destination(from, side)) % Layouts.Length;
+        int index = FloorSeed(name);
         var cave = new GameLocation(MapAsset(index, Destination(from, side)), name);
         Populate(cave, index, Destination(from, side));
         Game1.locations.Add(cave);
@@ -190,15 +268,15 @@ internal sealed partial class UpperFaults
             if (Vector2.DistanceSquared(farmer.Tile, side < 0 ? layout.Ladder : layout.Exits[side]) > 2) return;
             var target = Resolve(from, side);
             string[] answer = target == null || target.modData.ContainsKey(Closed)
-                ? new[] { from.Name, "", "" } : new[] { from.Name, target.Name, target.modData[RoomMap] };
+                ? new[] { from.Name, "" } : new[] { from.Name, target.Name };
             helper.Multiplayer.SendMessage(answer, Ready, new[] { ModId }, new[] { e.FromPlayerID });
         }
         else if (e.Type == Ready && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID && Context.IsPlayerFree)
         {
             string[] answer = e.ReadAs<string[]>();
-            if (Game1.currentLocation.Name != answer[0] || !CanDepart(Game1.currentLocation)) return;
+            if (answer.Length < 2 || Game1.currentLocation.Name != answer[0] || !CanDepart(Game1.currentLocation)) return;
             if (answer[1] == "") Game1.showGlobalMessage("The passage is blocked until tomorrow.");
-            else WarpTo(answer[1], Layouts[int.Parse(answer[2])].Ladder);
+            else WarpTo(answer[1], EntryLadder);
         }
     }
 

@@ -19,7 +19,7 @@ function Paint-Cell([int]$cell,[int]$left,[int]$top,[string]$pattern){
     }
 }
 $size=16
-$atlas=[Drawing.Bitmap]::new(256,16)
+$atlas=[Drawing.Bitmap]::new(304,16)
 # A split pine header with iron straps, two knee braces and stone shoes.
 Paint-Cell 0 0 0 '..xxxxxxxxxxxx../.xdeeegekddedcx./xkigddigcccdgijx/xjgcbcggbbbcgigx/.xdbazzzzzzzbcx./.xecdax..xabdcx./.xdaxdaxxabxbcx./.xcax.zxxz.xdcx./.xdax......xccx./.xcbx......xbcx./.xdax......xcax./.xkix......xjix./xljkgx....xkjigx/xigghx....xigghx/.xxxx......xxxx.'
 # Forged iron with overlapping plates and brass rivets.
@@ -33,7 +33,11 @@ Paint-Cell 4 0 0 '....xx.xx.xx..../...xvkxwwxkvx.../..xlwuvvvvuvkx../.xkjjigkkgi
 # Wire eyelet, amber bearing plate, fresh fracture and mineral glint.
 Paint-Cell 5 3 9 '..xxxxxx../.xeffecdx./xedxxxxccx/xcbx..xabx/.xcdddcax./..xxxxxx..'
 Paint-Cell 6 3 0 '..xxxxxx../.xdettdcx./xgccedbbgx/.xgxtsxgx./....xbx...'
-Paint-Cell 7 2 2 '.........xx/........xrx/.......xsx/..x...xrx/...xxxrsx/....xsrxx/...xrx..xx/..xrx....x/.xrx/xx'
+# Ruptured stone, two offshoots and a separate cool, hollow lip.
+Paint-Cell 7 2 2 '......ix/.....ixj/....gxk...x/.x..xrxxxg/..xxxsxj/...gxtx/...xrxixx/..ixzx..ix/.gxxi/...xi/...x'
+Paint-Cell 16 2 2 '..x/..xxj/...xxi....x/...grx..xx/...ixsxxx/.xxxxtx/x...ixrx/.....gxxxi/......x..x/......xi/.....x'
+Paint-Cell 17 2 2 '.......x/..x...ix/..xx..xx/..ixxxrx/....xtsxxxi/...xrx...jx/.xxxzx/x..ix/....xx/.....x'
+Paint-Cell 18 2 3 '.....x/...xxxgg/..gxhhxxi/.ixhxxhhxg/gxhxgihhxx/.gxxhhxxi/..ikggkj/....jj'
 Paint-Cell 8 2 0 '....p....../...xqx....p/...pqp...pfp/.xpqfqp...p/..xpqp...../...xqx...../....p......'
 Paint-Cell 9 1 1 '....xxxxxx/...xkjllkkxx/..xkgigijkkjx/...xxdbxxxjkix/....xedx..xigx/...xedx....xgx/..xedx......x/.xdcx/xdcx/xax'
 # Broken basalt with iridium points.

@@ -78,8 +78,8 @@ internal sealed partial class UpperFaults
                 {
                     if (Mark(c, "Cracked", t) || surveyed && Mark(c, "Void", t))
                     {
-                        Stamp(b, 7, t);
-                        if (clock % 12 < 6) Pixel(b, t, 5 + clock % 3, 9 + clock % 6, 1, 1, Color.Bisque * .8f);
+                        int fracture = ((int)t.X + 2 * (int)t.Y) % 3;
+                        Stamp(b, !Mark(c, "Cracked", t) ? 18 : fracture == 0 ? 7 : 15 + fracture, t);
                     }
                     if (surveyed && Mark(c, "Pocket", t)) Stamp(b, 8, t, clock % 10 < 5 ? 1 : .6f, -8);
                     if (Mark(c, "Load", t)) Stamp(b, 6, t, 1, -6);

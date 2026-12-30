@@ -45,6 +45,7 @@ internal sealed class UpperFaultsChecks
                 return (int)impact.GetType().GetProperty("Cost")!.GetValue(impact)!;
             }
             var pick = new StardewValley.Tools.Pickaxe { UpgradeLevel = 4 };
+            int Nodes(GameLocation room) => room.objects.Pairs.Count(p => p.Value.modData.ContainsKey("NsTut.FaultLines/Upper/Node"));
             void Hit(Vector2 tile) => pick.DoFunction(Game1.currentLocation, (int)tile.X * 64 + 32, (int)tile.Y * 64 + 32, 1, f);
             if (step == 0) File.WriteAllText(path, "Starting\n");
             File.AppendAllText(path, $"{step} {Game1.currentLocation.Name} {f.Tile} {cave.objects.Count()} {cave.characters.Count} {Stability()}\n");
@@ -52,7 +53,7 @@ internal sealed class UpperFaultsChecks
             switch (step++)
             {
                 case 0:
-                    Check(cave.objects.Count() == 36 && cave.characters.Count == 0, "population");
+                    Check(Nodes(cave) == 36 && cave.characters.Count == 0, "population");
                     void Validate(GameLocation room)
                     {
                         const string prefix = "NsTut.FaultLines/Upper/";
@@ -102,12 +103,25 @@ internal sealed class UpperFaultsChecks
                             if (!room.isTileOnMap(t) || !room.isTilePassable(t) || room.objects.ContainsKey(t) || !seen.Add(t)) continue;
                             foreach (var d in new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY }) queue.Enqueue(t + d);
                         }
+                        Check(seen.Count > 800 && room.objects.Pairs.Count(p => p.Value.modData.ContainsKey(prefix + "Loose")) >= 60
+                            && room.objects.Pairs.Count(p => p.Value is StardewValley.Objects.BreakableContainer) == 4, "scenery " + map);
+                        if (File.Exists(Path.Combine(helper.DirectoryPath, "capture-layouts")))
+                        {
+                            using var output = new StreamWriter(Path.Combine(helper.DirectoryPath, room.Name + ".map"));
+                            for (int y = 0; y < ground.LayerHeight; y++)
+                                output.WriteLine(string.Join(",", Enumerable.Range(0, ground.LayerWidth)
+                                    .Select(x => (walls.Tiles[x,y] ?? ground.Tiles[x,y]).TileIndex)));
+                            foreach (var p in room.objects.Pairs.Where(p => p.Value.modData.ContainsKey(prefix + "Loose")))
+                                output.WriteLine($"{p.Key.X},{p.Key.Y},{p.Value.ItemId}");
+                            foreach (var t in Points("Centers")) output.WriteLine($"{t.X},{t.Y},core");
+                            foreach (var t in Points("Exits")) output.WriteLine($"{t.X},{t.Y},exit");
+                        }
                         Check(Points("Exits").All(seen.Contains), "routes " + map);
                         Check(Points("Guards").All(seen.Contains), "guard spawns " + map);
                         Check(seen.All(t => t.X > 0 && t.Y > 0 && t.X < room.Map.Layers[0].LayerWidth - 1 &&
                             t.Y < room.Map.Layers[0].LayerHeight - 1), "sealed boundary " + map);
                         if (room == cave) Check(seen.Contains(new Vector2(29,28)), "supply crate access");
-                        Check(room.objects.Count() == 36 && room.objects.Pairs.All(p => p.Value.IsBreakableStone() && room.isTilePassable(p.Key)), "stones " + map);
+                        Check(Nodes(room) == 36 && room.objects.Pairs.Where(p => p.Value.modData.ContainsKey(prefix + "Node")).All(p => p.Value.IsBreakableStone() && room.isTilePassable(p.Key)), "stones " + map);
                         foreach (var node in room.objects.Pairs)
                             Check(room.Map.GetLayer("Front").Tiles[(int)node.Key.X, (int)node.Key.Y] == null, "obscured " + map + " " + node.Key);
                         Check(room.characters.All(m => seen.Contains(m.Tile)), "guards " + map);
@@ -128,13 +142,14 @@ internal sealed class UpperFaultsChecks
                     }
                     Validate(cave);
                     Check(Call("Resolve", cave, 0) == null, "premature passage");
-                    for (int i = 0; i < 5; i++)
+                    for (int i = 1; i <= 5; i++)
                     foreach (var route in Enum.GetValues(type.GetNestedType("Mineral", BindingFlags.NonPublic)!))
                     {
                         string asset = (string)Call("MapAsset", i, route)!;
                         var room = new GameLocation(asset, id + "_Test" + i + route);
                         Call("Populate", room, i, route);
                         Check(room.Map.TileSheets.Single().ImageSource.Contains("cave-" + route, StringComparison.OrdinalIgnoreCase), "terrain " + asset);
+                        Check(room.modData.Pairs.Where(p => p.Key.StartsWith("NsTut.FaultLines/Upper/Type/")).All(p => int.Parse(p.Value) == (int)route), "route deposits");
                         Validate(room);
                     }
                     Game1.enterMine(120);
@@ -269,7 +284,11 @@ internal sealed class UpperFaultsChecks
                     bool Blocked(Vector2 t) => cave.isCollidingPosition(
                         new Rectangle((int)t.X * 64 + 4, (int)t.Y * 64 + 8, 56, 32), Game1.viewport, true, 0, false, f);
                     foreach (var tile in cave.objects.Keys.ToArray())
-                        Check(Blocked(tile) == (cave.objects[tile].modData[k + "Node"] != "core"), "unexpected collision " + tile);
+                        Check(Blocked(tile) == !(cave.objects[tile].modData.TryGetValue(k + "Node", out string role) && role == "core"), "unexpected collision " + tile);
+                    var loose = cave.objects.Pairs.First(p => p.Value.modData.ContainsKey(k + "Loose") && p.Value.ItemId == "668").Key;
+                    f.Position = (loose - Vector2.UnitY) * 64;
+                    Hit(loose);
+                    Check(!cave.objects.ContainsKey(loose) && Stability() == 100, "ordinary stone should use native mining");
                     var control = cave.objects[core];
                     control.modData.Remove(k + "Node");
                     try { Check(Blocked(core), "ordinary rock should block movement"); }
@@ -387,7 +406,7 @@ internal sealed class UpperFaultsChecks
                     Hit(core + Vector2.UnitX);
                     Hit(core);
                     Hit(core + Vector2.UnitX);
-                    Check(Stability() == 83 && cave.objects.Count() == 31 && !cave.objects.ContainsKey(core + Vector2.One), "core removal");
+                    Check(Stability() == 83 && Nodes(cave) == 31 && !cave.objects.ContainsKey(core + Vector2.One), "core removal");
                     int Loot(string id) => cave.debris.Skip(dropsBefore).Count(d => d.itemId.Value == "(O)" + id);
                     Check(Loot("380") == 4 && Loot("384") == 4 && Loot("386") == 2, "metal payout");
                     var left = (GameLocation)Call("Resolve", cave, 0)!;
@@ -467,16 +486,19 @@ internal sealed class UpperFaultsChecks
                 case 3:
                     var first = Game1.currentLocation;
                     Check(first.Name == id + "_L", "branch warp");
-                    Check(first.objects.Count() == 36 && (int)Call("Stability", first)! == 100, "fresh chamber");
-                    Check(first.modData["NsTut.FaultLines/Upper/Type/6/19"] == "3", "ancient affinity");
-                    first.modData[k + "Trait/6/19"] = "Delicate";
+                    Check(Nodes(first) == 36 && (int)Call("Stability", first)! == 100, "fresh chamber");
+                    var plan = Call("LayoutOf", first)!;
+                    var origin = ((Vector2[])plan.GetType().GetProperty("Centers")!.GetValue(plan)!)[0];
+                    string coords = $"/{(int)origin.X}/{(int)origin.Y}";
+                    Check(first.modData[k + "Type" + coords] == "3", "ancient affinity");
+                    first.modData[k + "Trait" + coords] = "Delicate";
                     foreach (var delta in new[] { Vector2.Zero, Vector2.One, Vector2.UnitX, Vector2.UnitY })
-                        first.objects[new Vector2(6, 19) + delta].MinutesUntilReady = 20;
-                    f.Position = new Vector2(6, 17) * 64;
-                    Hit(new Vector2(6, 18));
-                    for (int i = 0; i < 4 && first.objects.ContainsKey(new Vector2(6, 18)); i++) Hit(new Vector2(6, 18));
-                    f.Position = new Vector2(6, 18) * 64;
-                    for (int i = 0; i < 4; i++) Hit(new Vector2(6, 19));
+                        first.objects[origin + delta].MinutesUntilReady = 20;
+                    f.Position = (origin - 2 * Vector2.UnitY) * 64;
+                    Hit((origin - Vector2.UnitY));
+                    for (int i = 0; i < 4 && first.objects.ContainsKey((origin - Vector2.UnitY)); i++) Hit((origin - Vector2.UnitY));
+                    f.Position = (origin - Vector2.UnitY) * 64;
+                    for (int i = 0; i < 4; i++) Hit(origin);
                     Check(first.debris.Any(d => d.itemId.Value == "(O)848"), "depth two cinder bonus");
                     var deeper = (GameLocation)Call("Resolve", first, 1)!;
                     Check(deeper.Name == id + "_LR" && ReferenceEquals(first, Call("Resolve", deeper, -1)), "descent");
@@ -487,7 +509,7 @@ internal sealed class UpperFaultsChecks
                     Call("WarpRoom", Call("Resolve", Game1.currentLocation, -1)!);
                     return;
                 case 5:
-                    Check(Game1.currentLocation.objects.Count() == 31, "backtrack persistence");
+                    Check(Nodes(Game1.currentLocation) == 31, "backtrack persistence");
                     Call("WarpRoom", Call("Resolve", Game1.currentLocation, -1)!);
                     return;
                 case 6:
@@ -500,38 +522,42 @@ internal sealed class UpperFaultsChecks
                     Call("Enter");
                     return;
                 case 8:
-                    Check(Stability() == 83 && cave.objects.Count() == 31, "re-entry");
+                    Check(Stability() == 83 && Nodes(cave) == 31, "re-entry");
                     Check(cave.modData.ContainsKey(k + "Kit/10/18"), "persist support");
                     f.Position = new Vector2(32, 8) * 64;
                     var edge2 = new Vector2(32, 9);
                     var other = new Vector2(32, 10);
+                    // The tutorial now has only metal. Install a gem fixture for the blast test.
+                    foreach (var tile in cave.objects.Keys.Where(t => Vector2.DistanceSquared(t, other + new Vector2(.5f)) < 3).ToArray())
+                        cave.objects.Remove(tile);
+                    Call("SpawnDeposit", cave, other, Enum.Parse(type.GetNestedType("Mineral", BindingFlags.NonPublic)!, "Crystalline"), new Random(10));
                     f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_TopazFuse");
                     Call("Brace", cave, edge2, f);
                     Check(f.Items[0] != null, "early topaz");
                     f.experiencePoints[3] = 90000;
                     Call("Brace", cave, edge2, f);
                     Check(f.Items[0] == null && Cost(other, -1) == 1, "fuse forecast");
-                    // Compare high-level effects on the untouched volcanic deposit.
-                    var volcanic = new Vector2(31, 29);
-                    var rim = volcanic - Vector2.UnitY;
+                    // Compare high-level effects on the untouched third deposit.
+                    var thirdDeposit = new Vector2(31, 29);
+                    var rim = thirdDeposit - Vector2.UnitY;
                     f.Position = new Vector2(31, 27) * 64;
                     cave.modData[k + "Trait/31/29"] = "Twin";
                     cave.modData.Remove(k + "Load/31/28");
                     f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_GoldResonator");
                     Call("Brace", cave, rim, f);
-                    Check(Cost(volcanic, -1) == 22, "gold stress");
+                    Check(Cost(thirdDeposit, -1) == 22, "gold stress");
                     Call("Brace", cave, rim, f);
                     f.Position = new Vector2(32, 27) * 64;
                     cave.modData.Remove(k + "Load/32/28");
                     f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_IridiumPillar");
                     Call("Brace", cave, rim + Vector2.UnitX, f);
-                    Check(Cost(volcanic, -1) == 9, "pillar");
+                    Check(Cost(thirdDeposit, -1) == 9, "pillar");
                     f.modData["NsTut.ValleySkills/Mining/15"] = "fault.engineer";
-                    Check(Cost(volcanic, -1) == 8, "engineer");
+                    Check(Cost(thirdDeposit, -1) == 8, "engineer");
                     f.modData.Remove("NsTut.ValleySkills/Mining/15");
                     Call("Brace", cave, rim + Vector2.UnitX, f);
                     f.modData["NsTut.ValleySkills/Mining/20"] = "fault.warden";
-                    Check(Cost(volcanic, -1) == 14, "warden");
+                    Check(Cost(thirdDeposit, -1) == 14, "warden");
                     f.modData.Remove("NsTut.ValleySkills/Mining/20");
                     cave.modData[k + "Geology"] = "8";
                     cave.modData[k + "Period"] = "3";
@@ -545,6 +571,8 @@ internal sealed class UpperFaultsChecks
                     foreach (var name in cave.modData.Keys.Where(n => n.StartsWith(k + "Load/") || n.StartsWith(k + "Void/")).ToArray())
                         cave.modData.Remove(name);
                     f.Position = new Vector2(14, 22) * 64;
+                    // A guard on the previous floor may have granted temporary hit immunity.
+                    f.temporarilyInvincible = false;
                     f.health = f.maxHealth;
                     int prior = cave.debris.Count;
                     cave.explode(other, 3, f, false);
@@ -604,7 +632,7 @@ internal sealed class UpperFaultsChecks
                     Check(Game1.getLocationFromName(id + "_L") == null, "branch cleanup");
                     Call("ClearExpedition", cave);
                     Call("Prepare");
-                    Check(cave.objects.Count() == 36 && Stability() == 100 && cave.characters.Count == 8 && !cave.modData.ContainsKey(k + "Lesson"), "refresh");
+                    Check(Nodes(cave) == 36 && Stability() == 100 && cave.characters.Count == 8 && !cave.modData.ContainsKey(k + "Lesson"), "refresh");
                     File.AppendAllText(path, "PASS");
                     break;
             }

@@ -53,7 +53,10 @@ internal sealed partial class UpperFaults
         {
             CleanupBranches();
             if (Context.IsMainPlayer && Game1.getLocationFromName(Id) is { } cave)
+            {
                 ClearExpedition(cave);
+                cave.mapPath.Value = MapAsset(0, Mineral.Metallic);
+            }
         };
         helper.Events.Player.Warped += (_, e) =>
         {
@@ -98,7 +101,7 @@ internal sealed partial class UpperFaults
             InspectSeal();
         else if (Game1.getLocationFromName(Id) is not { } cave || cave.modData.ContainsKey(Closed))
             Game1.showGlobalMessage("The passage is blocked until tomorrow.");
-        else Game1.warpFarmer(Id, 12, 9, 2);
+        else Game1.warpFarmer(Id, (int)EntryLadder.X, (int)EntryLadder.Y + 1, 2);
     }
 
     private void Act(object? sender, ButtonPressedEventArgs e)
@@ -147,7 +150,7 @@ internal sealed partial class UpperFaults
 
     private static void ClearExpedition(GameLocation cave)
     {
-        foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node)).ToArray())
+        foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node) || p.Value.modData.ContainsKey(Loose)).ToArray())
             cave.objects.Remove(pair.Key);
         foreach (var monster in cave.characters.OfType<Monster>().Where(m => m.modData.ContainsKey(Node)).ToArray())
             cave.characters.Remove(monster);
@@ -160,16 +163,17 @@ internal sealed partial class UpperFaults
     private static void Prepare()
     {
         if (!Context.IsMainPlayer || Game1.getLocationFromName(Id) is not { } cave) return;
-        string root = MapAsset(0, Mineral.Metallic);
+        string day = Game1.Date.TotalDays.ToString();
+        if (cave.modData.TryGetValue(Key + "Day", out string old) && old == day) return;
+        int seed = FloorSeed(Id) * (Game1.MasterPlayer.modData.ContainsKey(Visited) ? 1 : -1);
+        string root = MapAsset(seed, Mineral.Metallic);
         if (cave.mapPath.Value != root)
         {
             cave.mapPath.Value = root;
             cave.reloadMap();
         }
-        string day = Game1.Date.TotalDays.ToString();
-        if (cave.modData.TryGetValue(Key + "Day", out string old) && old == day) return;
         ClearExpedition(cave);
-        Populate(cave, 0, Mineral.Metallic);
+        Populate(cave, seed, Mineral.Metallic);
     }
 
     private static bool IsNode(GameLocation cave, Vector2 tile, out string kind)

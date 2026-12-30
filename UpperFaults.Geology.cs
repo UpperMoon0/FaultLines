@@ -22,7 +22,9 @@ internal sealed partial class UpperFaults
         int depth = Depth(c);
         int count = depth >= 7 ? 3 : depth >= 3 ? 2 : 1;
         int mask = 0;
-        foreach (var condition in Enum.GetValues<Condition>().Take(depth == 1 ? 3 : 7).OrderBy(_ => rng.Next()).Take(count))
+        foreach (var condition in Enum.GetValues<Condition>().Take(depth == 1 ? 3 : 7)
+            .Where(effect => effect != Condition.Resonance || c.modData[Theme] == nameof(Mineral.Crystalline))
+            .OrderBy(_ => rng.Next()).Take(count))
             mask |= 1 << (int)condition;
         c.modData[Weather] = mask.ToString();
         c.modData[Key + "Period"] = rng.Next(6, 10).ToString();

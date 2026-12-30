@@ -15,23 +15,19 @@ internal sealed partial class UpperFaults
     private void LoadChamberMap(object? sender, AssetRequestedEventArgs e)
     {
         if (!e.NameWithoutLocale.StartsWith(MapRoot)) return;
-        foreach (var route in Enum.GetValues<Mineral>())
-        for (int i = 0; i < Layouts.Length; i++)
-        {
-            if (!e.NameWithoutLocale.IsEquivalentTo(MapAsset(i, route))) continue;
-            int layout = i;
-            string texture = helper.ModContent.GetInternalAssetName($"assets/cave-{route}.png").BaseName;
-            e.LoadFrom(() => BuildChamber(layout, route, texture), AssetLoadPriority.Exclusive);
-            return;
-        }
+        string[] parts = e.NameWithoutLocale.BaseName[MapRoot.Length..].Split('_');
+        if (parts.Length != 2 || !Enum.TryParse(parts[0], true, out Mineral route)
+            || !int.TryParse(parts[1], out int layout) || !e.NameWithoutLocale.IsEquivalentTo(MapAsset(layout, route))) return;
+        string texture = helper.ModContent.GetInternalAssetName($"assets/cave-{route}.png").BaseName;
+        e.LoadFrom(() => BuildChamber(layout, route, texture), AssetLoadPriority.Exclusive);
     }
 
     // Only the terrain is shared by rooms with the same route and layout. Exits,
     // deposits and supports stay location-specific and never mutate a cached map.
     private static Map BuildChamber(int index, Mineral route, string texture)
     {
-        const int width = 46, height = 41;
-        var layout = Layouts[index];
+        const int width = 66, height = 54;
+        var layout = Plan(index, route);
         var map = new Map();
         var sheet = new TileSheet("Fault", map, texture, new Size(32, ChamberFloor.AtlasRows), new Size(16, 16));
         map.AddTileSheet(sheet);
@@ -73,45 +69,95 @@ internal sealed partial class UpperFaults
             for (int i = 0; i <= steps; i++)
                 Carve(Vector2.Lerp(from, to, (float)i / steps), radius, radius);
         }
-        void Passage(Vector2 from, Vector2 to)
+        void Run(params Vector2[] points)
         {
-            var mid = (from + to) / 2;
-            switch (route)
-            {
-                case Mineral.Ancient:
-                    var corner = new Vector2(to.X, from.Y);
-                    Tunnel(from, corner, 1.35f);
-                    Tunnel(corner, to, 1.35f);
-                    break;
-                case Mineral.Volcanic:
-                    mid += new Vector2(rng.Next(-4,5),rng.Next(-3,4));
-                    Tunnel(from, mid, 1.4f);
-                    Tunnel(mid, to, 1.65f);
-                    break;
-                default:
-                    Tunnel(from, to, route == Mineral.Metallic ? 2.2f : 1.8f);
-                    break;
-            }
+            for (int i = 1; i < points.Length; i++)
+                Tunnel(points[i-1], points[i], rng.Next(28,43) / 10f);
         }
-
         var entry = layout.Ladder + Vector2.UnitY;
         var centers = layout.Centers;
-        Vector2 Nearest(Vector2 t) => centers.MinBy(c => Vector2.DistanceSquared(t,c));
-        Carve(entry, 3.6f, 2.2f);
-        foreach (var c in centers) Carve(c + new Vector2(.5f), 6.7f, 5.4f, true);
-        Passage(entry, Nearest(entry));
-        Passage(centers[0], centers[1]);
-        Passage(centers[1], centers[2]);
-        if (route != Mineral.Ancient) Passage(centers[2], centers[0]);
+        var a = centers[0];
+        var b = centers[1];
+        var c = centers[2];
+        Vector2 Side(int x, int y) => new(x + rng.Next(-3,4), y + rng.Next(-3,4));
+        var west = Side(11,41);
+        var east = Side(54,39);
+        var hub = Side(32,27);
+        Carve(entry, 5, 3);
+        switch (route)
+        {
+            case Mineral.Metallic: // Long parallel galleries and offset crosscuts.
+                Run(entry, a, new(36,a.Y), b);
+                Run(west, c, east);
+                if (rng.Next(3) != 0) Run(a, west);
+                else Run(west, Side(16,31), hub);
+                if (rng.Next(3) != 0) Run(b, east);
+                else Run(east, Side(49,30), hub);
+                Run(new(36,a.Y), hub, c);
+                foreach (var t in new[] { west, east, hub }) Carve(t, 9, 5, true);
+                break;
+            case Mineral.Crystalline: // Geode with faceted satellites.
+                Carve(hub, 11, 10, true);
+                foreach (var t in new[] { a,b,c,Side(54,17),Side(31,44),Side(16,17) })
+                {
+                    Run(hub,t);
+                    Carve(t, 7, 7, true);
+                }
+                if (rng.Next(2) == 0) Run(entry, a);
+                else Run(entry, b);
+                if (rng.Next(2) == 0) Run(b, Side(56,24), c);
+                else Run(a, Side(28,44), c);
+                break;
+            case Mineral.Volcanic: // A braided lava tube, with pockets at the bends.
+                var bend = Side(56,26);
+                Run(entry, Side(30,10), a, bend, hub, b, west, Side(28,43), c);
+                if (rng.Next(2) == 0) Run(c, bend);
+                else Run(c, Side(39,32), hub);
+                if (rng.Next(2) == 0) Run(b, Side(27,19), a);
+                foreach (var t in new[] { bend, west, hub }) Carve(t, 6, 7, true);
+                break;
+            case Mineral.Ancient: // Vaults around a sunken court.
+                Run(entry, new(entry.X,a.Y), a, new(c.X,a.Y), c, new(b.X,c.Y), b, new(b.X,a.Y), a);
+                if (rng.Next(2) == 0) Run(a, new(a.X,hub.Y), hub, new(hub.X,c.Y));
+                else Run(new(b.X,hub.Y), hub, new(c.X,hub.Y));
+                Carve(hub, 10, 7);
+                Carve(new(c.X,a.Y), 6, 6);
+                foreach (int dx in new[] { -6, 6 })
+                foreach (int dy in new[] { -4, 4 })
+                    for (int x = 0; x < 2; x++)
+                    for (int y = 0; y < 2; y++)
+                        floor[(int)hub.X+dx+x,(int)hub.Y+dy+y] = false;
+                break;
+        }
+        foreach (var t in centers)
+        {
+            Carve(t + new Vector2(.5f), route == Mineral.Metallic ? 10 : 8, rng.Next(7,9), true);
+            var pocket = t + new Vector2(rng.Next(-9,10), rng.Next(2) == 0 ? -7 : 7);
+            Carve(pocket, rng.Next(4,7), 4, true);
+        }
         foreach (var point in layout.Guards.Concat(layout.Exits))
-            Tunnel(point, Nearest(point), 1.65f);
-        if (index == 0) Tunnel(Crate, centers[2], 1.6f);
+            Tunnel(point, centers.MinBy(t => Vector2.DistanceSquared(t,point)), 2.8f);
         int lx = (int)layout.Ladder.X, ly = (int)layout.Ladder.Y;
         for (int dx = -3; dx <= 3; dx++)
         {
             for (int dy = 0; dy <= 2; dy++) floor[lx+dx,ly-dy] = false;
             floor[lx+dx,ly+1] = true;
         }
+        // Discard isolated pixels left by roughening the outer wall.
+        var connected = new bool[width,height];
+        var pending = new Queue<Vector2>();
+        pending.Enqueue(entry);
+        while (pending.TryDequeue(out var t))
+        {
+            int x = (int)t.X, y = (int)t.Y;
+            if (!floor[x,y] || connected[x,y]) continue;
+            connected[x,y] = true;
+            pending.Enqueue(t + Vector2.UnitX);
+            pending.Enqueue(t - Vector2.UnitX);
+            pending.Enqueue(t + Vector2.UnitY);
+            pending.Enqueue(t - Vector2.UnitY);
+        }
+        floor = connected;
         // Group paving into worn islands, keeping most of the walking surface quiet.
         var patches = Enumerable.Range(0, 24)
             .Select(_ => new Vector2(rng.Next(width), rng.Next(height))).ToArray();

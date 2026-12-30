@@ -47,7 +47,7 @@ internal sealed partial class UpperFaults
             "Mine the glowing core to open both ladders.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
-            "The cave collapses at zero stability. You start with 100. Breaking a rock usually removes 5 points. Breaking a core removes 18.", true,
+            "At zero stability everyone here is knocked out. You start with 100. Most rocks cost 5 stability and a core costs 18.", true,
             "The gold stripe warns you this rock costs 15.",
             "Break it and both nearby rocks crack.",
             "Step clear of the shadows and falling grit.");
@@ -103,7 +103,7 @@ internal sealed partial class UpperFaults
             $"Add a brace opposite. Mining the core costs {Reduced(BaseCore, pair)} stability.",
             $"Link the supports. Now you lose just {Reduced(BaseCore, pair + WireSaving)} stability.");
         Add("pressure", 14, "Pressure mining", "(O)749", 4,
-            "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse may bury drops.", false,
+            "Lower stability improves the chance of bonus loot. Check the forecast before committing. A collapse knocks you out.", false,
             "75 stability: a chance at extra mineral loot.",
             "50 stability: a chance at an Omni Geode.",
             "25 stability: a chance at Iridium Ore.");

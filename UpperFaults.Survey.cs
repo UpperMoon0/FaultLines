@@ -108,7 +108,7 @@ internal sealed partial class UpperFaults
     private sealed record Readout(int Icon, string Text, bool Equipment = false, bool Danger = false, string? Item = null, int? Before = null, int? After = null);
     private sealed record Focus(Readout Title, params Readout[] Lines);
     private static Readout Remaining(int stability, int loss) =>
-        loss >= stability ? Warning("Cave will collapse!") :
+        loss >= stability ? Warning("Lethal cave-in!") :
             new(1, "Stability", Before: stability, After: stability - loss);
     private static Readout Warning(string text) => new(11, text, true, true);
 
@@ -138,7 +138,7 @@ internal sealed partial class UpperFaults
                 var link = new Readout(0, "Use 1 Copper Link", Item: Link.Item);
                 if (!core) return new(link);
                 var linked = Forecast(c, o, -1, false, null, true);
-                return linked.Cost >= stability ? new(link, Preview(linked), Warning("Core would collapse cave!"))
+                return linked.Cost >= stability ? new(link, Preview(linked), Warning("Lethal core break!"))
                     : new(link, Preview(linked));
             }
             if (kit.Kind == Support.Wood) title = title with { Text = $"Timber prop   {IntAt(c, "Life", tile)}/3" };
@@ -157,7 +157,7 @@ internal sealed partial class UpperFaults
             {
                 var after = Forecast(c, o, -1, false, (i, held), false);
                 lines.Add(Preview(after));
-                if (after.Cost >= stability) lines.Add(Warning("Core would collapse cave!"));
+                if (after.Cost >= stability) lines.Add(Warning("Lethal core break!"));
             }
             if (held.Kind == Support.Gold && !lines.Any(row => row.Danger)) lines.Add(new(7, "+1 item per covered break"));
             lines.Add(new(6, "Locks this rock", true));
@@ -174,12 +174,15 @@ internal sealed partial class UpperFaults
         if (!seen && i >= 0 && Has(c, Condition.Hollow))
         {
             int potential = hit.Cost + (Mark(c, "Void", tile) ? 0 : 8);
-            details.Add(potential >= stability ? Warning("Risk of collapse!") : new(8, "Unknown stability loss"));
+            details.Add(potential >= stability ? Warning("Risk of lethal cave-in!") : new(8, "Unknown stability loss"));
             if (level < 12) details.Add(new(2, "Survey at Mining 12"));
         }
         else
         {
             details.Add(Remaining(stability, hit.Cost));
+            int tier = DangerTier(c);
+            if (i < 0 && hit.Cost < stability && tier > 0)
+                details.Add(new(7, $"+{tier} Iridium Ore & Cinder Shards", Item: "(O)386"));
             if (hit.Cost < stability && hit.Bonus > 0) details.Add(new(7, $"+{hit.Bonus} bonus loot"));
             if (hit.Cost < stability && hit.Chance > 0) details.Add(new(4, level >= 17 && seen ?
                 IntAt(c, "Roll", i < 0 ? o : tile) < hit.Chance ? "Rich strike" : "No pressure drop" : $"{hit.Chance}% extra drop chance"));

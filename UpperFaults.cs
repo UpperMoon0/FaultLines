@@ -114,6 +114,7 @@ internal sealed partial class UpperFaults
         }
         else if (InFaults(location))
         {
+            if (!CanDepart(location)) return;
             var layout = LayoutOf(location);
             int side = Array.IndexOf(layout.Exits, tile);
             if (tile == layout.Ladder)

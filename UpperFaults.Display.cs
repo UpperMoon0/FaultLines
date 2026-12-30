@@ -37,14 +37,18 @@ internal sealed partial class UpperFaults
         }
         if (!InFaults(current) || Game1.fadeToBlack || Game1.locationRequest != null) return;
         var state = hazard.Value;
-        if (current.modData.ContainsKey(Closed))
+        var farmerHere = Game1.player;
+        if (Game1.killScreen || farmerHere.health <= 0) return;
+        if (current.modData.ContainsKey(Closed) || Stability(current) == 0)
         {
-            if (state.Leaving || !Context.IsPlayerFree) return;
+            if (state.Leaving || !Context.IsPlayerFree || !farmerHere.CanBeDamaged()) return;
             state.Leaving = true;
             Struggle("Collapse", "Brace", 2);
             Game1.playSound("explosion");
             Game1.showGlobalMessage("Cave-in! This chamber is sealed until tomorrow.");
-            Leave();
+            // Allow vanilla to apply rings, death, rescue and inventory penalties once.
+            farmerHere.takeDamage(2 * (farmerHere.health + Math.Max(0, farmerHere.buffs.Defense) + 1), true, null);
+            if (farmerHere.health > 0) Leave(); // A protection or revival saved this farmer.
             return;
         }
         if (!Context.IsPlayerFree) return;
@@ -65,7 +69,7 @@ internal sealed partial class UpperFaults
         if (RockfallTiles.Contains(Game1.player.Tile - state.Target))
         {
             int health = Game1.player.health;
-            Game1.player.takeDamage(35, false, null);
+            Game1.player.takeDamage(35 + 10 * DangerTier(current), false, null);
             if (Game1.player.health < health) Struggle("Danger", null, 2);
         }
     }

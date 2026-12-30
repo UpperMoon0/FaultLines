@@ -33,6 +33,8 @@ internal sealed partial class UpperFaults
         location?.Name is string name && (name == Id || name.StartsWith(Branch, StringComparison.Ordinal));
     private static Layout LayoutOf(GameLocation cave) =>
         cave.modData.TryGetValue(RoomMap, out string raw) ? Layouts[int.Parse(raw)] : Layouts[0];
+    // Shared breakpoints for combat, rockfall and hand-mined core bonuses.
+    private static int DangerTier(GameLocation cave) => Depth(cave) switch { >= 7 => 3, >= 3 => 2, >= 2 => 1, _ => 0 };
     private static int Depth(GameLocation cave) => cave.Name == Id ? 1 : cave.Name.Length - Branch.Length + 1;
     private static string Child(GameLocation cave, int side) =>
         (cave.Name == Id ? Branch : cave.Name) + (side == 0 ? "L" : "R");
@@ -93,9 +95,20 @@ internal sealed partial class UpperFaults
 
         void Add(Monster monster)
         {
+            ScaleGuard(monster, DangerTier(cave));
             monster.modData[Node] = "1";
             cave.characters.Add(monster);
         }
+    }
+
+    private static void ScaleGuard(Monster monster, int tier)
+    {
+        if (tier == 0) return;
+        // Vanilla can roll extra current health without raising MaxHealth.
+        int bonus = monster.Health * tier / 4;
+        monster.MaxHealth = Math.Max(monster.Health, monster.MaxHealth) + bonus;
+        monster.Health += bonus;
+        monster.DamageToFarmer += 5 * tier;
     }
 
     private static void Illuminate(GameLocation room, Vector2 tile, bool core)
@@ -135,6 +148,10 @@ internal sealed partial class UpperFaults
             Game1.locations.Remove(room);
         }
     }
+
+    private static bool CanDepart(GameLocation cave) =>
+        Game1.currentLocation == cave && InFaults(cave) && Game1.player.health > 0 && !Game1.killScreen
+        && !cave.modData.ContainsKey(Closed) && Stability(cave) > 0;
 
     private void Travel(GameLocation from, int side)
     {
@@ -179,7 +196,7 @@ internal sealed partial class UpperFaults
         else if (e.Type == Ready && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID && Context.IsPlayerFree)
         {
             string[] answer = e.ReadAs<string[]>();
-            if (Game1.currentLocation.Name != answer[0]) return;
+            if (Game1.currentLocation.Name != answer[0] || !CanDepart(Game1.currentLocation)) return;
             if (answer[1] == "") Game1.showGlobalMessage("The passage is blocked until tomorrow.");
             else WarpTo(answer[1], Layouts[int.Parse(answer[2])].Ladder);
         }
@@ -192,6 +209,7 @@ internal sealed partial class UpperFaults
             new("back", "Previous chamber"), new("out", "Return to floor 120"), new("stay", "Stay")
         }, (_, answer) =>
         {
+            if (!CanDepart(cave)) return;
             if (answer == "back") Travel(cave, -1);
             if (answer == "out") Leave();
         });

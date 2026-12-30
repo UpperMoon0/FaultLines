@@ -407,7 +407,12 @@ internal sealed class UpperFaultsChecks
                     page.receiveKeyPress(Keys.N);
                     var pages = (Array)page.GetType().GetField("pages", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(page)!;
                     var titles = pages.Cast<object>().Select(n => (string)n.GetType().GetProperty("Id")!.GetValue(n)!).ToArray();
-                    Check(titles.Contains("copper") && titles.Contains("stability") && !titles.Contains("pressure") && !titles.Contains("shard"), "field visibility");
+                    object Page(string name) => pages.GetValue(Array.IndexOf(titles, name))!;
+                    object Field(object n, string prop) => n.GetType().GetProperty(prop)!.GetValue(n)!;
+                    Check(titles.Length == 26 && (string)Field(Page("stability"), "Title") == "Stability", "discovered page");
+                    foreach (string locked in new[]{"pressure","shard"})
+                        Check((string)Field(Page(locked),"Title") == "???" && (string)Field(Page(locked),"Text") == ""
+                            && ((Array)Field(Page(locked),"Frames")).Length == 0, "masked " + locked);
                     const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
                     var framework = page.GetType().GetField("mod", instance)!.GetValue(page)!;
                     var catalog = (System.Collections.IDictionary)framework.GetType().GetField("Notes", instance)!.GetValue(framework)!;
@@ -432,8 +437,22 @@ internal sealed class UpperFaultsChecks
                             Check(photo.Width * 9 == photo.Height * 20, "scene dimensions " + scenePath);
                         }
                     }
+                    void SelectPage(string name) => page.GetType().GetMethod("ChangeNote", instance)!.Invoke(page, new object[]{ Array.IndexOf(titles,name) });
+                    SelectPage("pressure");
                     page.receiveKeyPress(Keys.Right);
-                    page.receiveKeyPress(Keys.Right);
+                    page.receiveKeyPress(Keys.Space);
+                    Check((int)page.GetType().GetField("frame",instance)!.GetValue(page)! == 0, "locked playback");
+                    Game1.hudMessages.Clear();
+                    step = 42;
+                    return;
+                case 42:
+                    var lockedPage = ((GameMenu)Game1.activeClickableMenu).GetCurrentPage();
+                    var list = (Array)lockedPage.GetType().GetField("pages",instance)!.GetValue(lockedPage)!;
+                    int selected = Array.FindIndex(list.Cast<object>().ToArray(), n => (string)n.GetType().GetProperty("Id")!.GetValue(n)! == "stability");
+                    lockedPage.GetType().GetMethod("ChangeNote",instance)!.Invoke(lockedPage,new object[]{ selected });
+                    step = 41;
+                    lockedPage.receiveKeyPress(Keys.Right);
+                    lockedPage.receiveKeyPress(Keys.Right);
                     return;
                 case 41:
                     var journal = ((GameMenu)Game1.activeClickableMenu).GetCurrentPage();
@@ -458,6 +477,7 @@ internal sealed class UpperFaultsChecks
                     for (int i = 0; i < 4 && first.objects.ContainsKey(new Vector2(6, 18)); i++) Hit(new Vector2(6, 18));
                     f.Position = new Vector2(6, 18) * 64;
                     for (int i = 0; i < 4; i++) Hit(new Vector2(6, 19));
+                    Check(first.debris.Any(d => d.itemId.Value == "(O)848"), "depth two cinder bonus");
                     var deeper = (GameLocation)Call("Resolve", first, 1)!;
                     Check(deeper.Name == id + "_LR" && ReferenceEquals(first, Call("Resolve", deeper, -1)), "descent");
                     Call("WarpRoom", deeper);
@@ -549,21 +569,35 @@ internal sealed class UpperFaultsChecks
                     Call("TakeTwin", cave, twin, f);
                     Call("TakeTwin", cave, twin, f);
                     Check(cave.debris.Skip(count).Count(d => d.itemId.Value == "(O)386") == 3, "twin once");
+                    Check(!(bool)Call("CanDepart", cave)!, "no ladder during collapse");
                     next = ticks + 150;
                     return;
                 case 10:
-                    Check(cave.objects.Count() == 0 && Stability() == 0 && Game1.currentLocation is StardewValley.Locations.MineShaft { mineLevel: 120 }, "collapse");
+                    Check(cave.objects.Count() == 0 && Stability() == 0 && f.health == 0 && Game1.killScreen && f.stats.TimesUnconscious > 0, "native knockout");
+                    next = ticks + 330;
+                    return;
+                case 11:
+                    Check(Game1.currentLocation.Name == "Hospital", "native rescue " + Game1.currentLocation.Name);
                     Call("Prepare");
                     Check(cave.objects.Count() == 0, "same day respawn");
-                    f.Position = new Vector2(13, 6) * 64;
-                    Call("Enter");
-                    Check(Game1.locationRequest == null, "sealed passage");
+                    Check(cave.modData.ContainsKey(k + "Closed"), "sealed passage");
                     var chain = Game1.getLocationFromName(id + "_R");
                     for (int i = 0; i < 40; i++)
                     {
                         chain.modData["NsTut.FaultLines/Upper/Passages"] = "1";
                         var child = (GameLocation)Call("Resolve", chain, i % 2)!;
                         Check(ReferenceEquals(chain, Call("Resolve", child, -1)) && (int)Call("Depth", child)! == i + 3, "deep parent");
+                        Check((int)Call("DangerTier",child)! == (i < 4 ? 2 : 3), "depth tier");
+                        if (i == 4)
+                        {
+                            var serpent = child.characters.OfType<StardewValley.Monsters.Serpent>().First();
+                            var normal = new StardewValley.Monsters.Serpent(Vector2.Zero);
+                            int hp = normal.Health, attack = normal.DamageToFarmer;
+                            Call("ScaleGuard",normal,3);
+                            Check(normal.DamageToFarmer == attack + 15 && normal.Health == hp + hp * 3 / 4 && normal.MaxHealth >= normal.Health, "preserve vanilla rolls");
+                            var stats = DataLoader.Monsters(Game1.content)["Serpent"].Split('/');
+                            Check(serpent.DamageToFarmer >= int.Parse(stats[1]) + 15 && serpent.Health >= int.Parse(stats[0]) * 7 / 4, "depth seven guards");
+                        }
                         chain = child;
                     }
                     Call("CleanupBranches");

@@ -112,7 +112,7 @@ The passage stays open for that farmer. Previously opened entrances stay unlocke
 
 The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
-Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
+Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Locked pages show a black silhouette and `???` until you discover them. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 
@@ -124,6 +124,19 @@ Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam i
 | Crystalline | Emerald, ruby, diamond, jade, amethyst, topaz | 1 Emerald, 1 Ruby, 1 Diamond |
 | Volcanic | 2 coal, 2 cinder shard, 2 gold | 5 Coal, 2 Fire Quartz, 3 Cinder Shards |
 | Ancient | 2 iridium, 1 gold, geode, frozen geode, magma geode | 3 Omni Geodes, 3 Iridium Ore |
+
+### Going deeper
+
+Deeper chambers reward careful mining with both Skull Cavern and Volcano resources. Each hand-mined core that leaves the chamber standing adds the amounts below to its normal bundle. Blasting a core gives no depth bonus. Rockfall damage is listed before defense and the game's damage variation.
+
+| Depth | Extra Iridium Ore | Extra Cinder Shards | Guard health | Guard damage | Rockfall damage |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0 | 0 | Base | Base | 35 |
+| 2 | 1 | 1 | +25% | +5 | 45 |
+| 3–6 | 2 | 2 | +50% | +10 | 55 |
+| 7+ | 3 | 3 | +75% | +15 | 65 |
+
+At depth 7, extracting all three cores gives an extra 9 Iridium Ore and 9 Cinder Shards. One core opens both routes, so you can also move on early to avoid a dangerous break.
 
 ### Choosing a route
 
@@ -212,7 +225,7 @@ Pristine cores give two bonus items above 75 stability. Delicate cores give one 
 
 Bonus items depend on the deposit, in order Gold Ore, Amethyst, Coal and Omni Geodes. At Mining 14 the pressure drop chance rises to 15%, 35%, 65% and 100% at 75, 50, 25 and 10 stability respectively. At the lowest tier a surviving strike has a 7% chance of a Prismatic Shard. A collapse can bury loose drops before you collect them.
 
-When you hear a rumble, look for falling grit and darkening shadows. Move clear of the center tile and its four direct neighbors before the rocks land. Heavy impacts and mining at low stability can trigger rockfalls. At zero, a cave-in buries unmined nodes, returns farmers to floor 120 and seals that chamber until tomorrow. The collapse leaves backpack items intact. Normal combat and exhaustion risks still apply.
+When you hear a rumble, look for falling grit and darkening shadows. Move clear of the center tile and its four direct neighbors before the rocks land. Heavy impacts and mining at low stability can trigger rockfalls. At zero stability, the chamber seals for the day. Everyone still inside takes a lethal hit. Normal knockout, rescue and possible money and item loss apply. A farmer saved by a protective or revival effect escapes to floor 120. Use the exit ladder before the chamber collapses to leave safely.
 
 ## Installation
 

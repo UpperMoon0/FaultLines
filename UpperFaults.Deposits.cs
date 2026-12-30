@@ -134,6 +134,12 @@ internal sealed partial class UpperFaults
         {
             foreach (var (item, count) in Deposits[(int)mineral].Yield)
                 Game1.createMultipleObjectDebris("(O)" + item, x, y, count, who.UniqueMultiplayerID, cave);
+            int tier = DangerTier(cave);
+            if (tier > 0 && Stability(cave) > 0)
+            {
+                Game1.createMultipleObjectDebris("(O)386", x, y, tier, who.UniqueMultiplayerID, cave);
+                Game1.createMultipleObjectDebris("(O)848", x, y, tier, who.UniqueMultiplayerID, cave);
+            }
             who.gainExperience(3, 50);
         }
         if (!cave.modData.ContainsKey(Unlocked))

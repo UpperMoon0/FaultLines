@@ -171,6 +171,23 @@ internal sealed class UpperFaultsChecks
                         Check(scenery.Count(o => stones.Contains(o.ItemId) && o.IsBreakableStone()) > 30
                             && scenery.Any(o => o.IsTwig()) == ((int)route == 0), "themed rubble " + asset);
                         Validate(room);
+                        if (i == 2 && (int)route == 0)
+                        {
+                            // This room is deliberately not the host's current location.
+                            var planForBlast = Call("LayoutOf", room)!;
+                            var seam = ((Vector2[])planForBlast.GetType().GetProperty("Centers")!.GetValue(planForBlast)!)[0];
+                            room.modData[k + "MiningTurn"] = "busy";
+                            room.destroyObject(seam, f);
+                            room.destroyObject(seam + Vector2.One, f);
+                            for (int wait = 0; wait < 310; wait++) Call("UpdateTurns");
+                            Check(room.objects.ContainsKey(seam), "blast respects farmhand turn");
+                            room.modData.Remove(k + "MiningTurn");
+                            Call("UpdateTurns");
+                            Check(!room.objects.ContainsKey(seam) && !room.objects.ContainsKey(seam + Vector2.One)
+                                && room.modData.ContainsKey(k + "Passages")
+                                && room.modData.Keys.Count(key => key.StartsWith(k+"Change/Hit/")) == 1,
+                                "detonation survives travel and player timeout, pays once");
+                        }
                         if (i == 1 && (int)route == 0)
                         {
                             var mapPlan = Call("LayoutOf", room)!;
@@ -181,10 +198,24 @@ internal sealed class UpperFaultsChecks
                             room.modData[k+"Void"+leftKey] = "1";
                             Call("StartLesson", room);
                             Check(!room.modData.Keys.Any(key => key.StartsWith(k+"Void/")), "no invisible tutorial cavities");
+                            room.modData[k+"Kit"+rightKey] = "2";
+                            foreach (int stability in new[] { 12, 5 })
+                            {
+                                room.modData[k+"Change/Test"] = (stability-100).ToString();
+                                foreach (bool hollow in new[] { false,true })
+                                {
+                                    if (hollow) room.modData[k+"Void"+leftKey] = "1";
+                                    else room.modData.Remove(k+"Void"+leftKey);
+                                    Check((int)Call("UnsurveyedCost",room,center,0)! == 5, "fuse warning must not reveal a cavity");
+                                }
+                            }
+                            room.modData.Remove(k+"Void"+leftKey);
+                            room.modData.Remove(k+"Change/Test");
                             room.modData[k+"Load"+leftKey] = "1";
                             room.modData[k+"Kit"+rightKey] = "0";
                             room.modData[k+"Life"+rightKey] = "1";
                             Call("ResolveHit", room, center, 0, f, false);
+                            f.modData.Remove(k+"Attempts/BearingTip");
                             Check(!room.modData.ContainsKey(k+"Kit"+rightKey) && !room.modData.ContainsKey(k+"Cracked"+rightKey),
                                 "last prop charge still blocks fractures");
                         }

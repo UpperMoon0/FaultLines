@@ -19,7 +19,12 @@ internal sealed partial class UpperFaults
         kit.Relief + (bearing ? 2 : 0) + (engineer ? 1 : 0) + (core ? (kit.Kind == Support.Pillar ? 5 : 2) : 0);
     private static int Reduced(int cost, int relief) => Math.Max(1, cost - relief);
     private static Impact Predict(GameLocation c, Vector2 o, int i, bool bomb) => Forecast(c, o, i, bomb, null, false);
-    private static Impact Forecast(GameLocation c, Vector2 o, int i, bool bomb, (int Slot, Kit Kit)? proposed, bool link)
+    // A hollow may trigger a fuse and cost less than solid stone.
+    private static int UnsurveyedCost(GameLocation c, Vector2 o, int i) =>
+        Math.Max(Forecast(c, o, i, false, null, false, false).Cost,
+                 Forecast(c, o, i, false, null, false, true).Cost);
+
+    private static Impact Forecast(GameLocation c, Vector2 o, int i, bool bomb, (int Slot, Kit Kit)? proposed, bool link, bool? hollow = null)
     {
         bool core = i < 0;
         Vector2 tile = core ? o : o + Rim[i];
@@ -41,7 +46,7 @@ internal sealed partial class UpperFaults
         else
         {
             if (Mark(c, "Load", tile)) cost += 10;
-            if (Mark(c, "Void", tile)) cost += 8;
+            if (hollow ?? Mark(c, "Void", tile)) cost += 8;
             if (Mark(c, "Cracked", tile)) cost += 5;
             if (Mark(c, "Pocket", tile) && (!Has(c, Condition.Compressed) || stability <= 25)) bonus += 2;
             if (Has(c, Condition.Rich) && c.objects[tile].ItemId is not ("668" or "670") && LinkedOre(c, o, i))

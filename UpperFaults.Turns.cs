@@ -13,6 +13,8 @@ internal sealed partial class UpperFaults
     // dictionary as the changes. A separate "done" message could overtake them.
     private const string TurnKey = Key + "MiningTurn";
     private const string RequestTurn = "RequestMiningTurn";
+    private const string ProjectileBlast = "FaultProjectileBlast";
+    private sealed record BlastTile(string Room, int Day, int X, int Y);
     private const string CancelTurn = "CancelMiningTurn";
     private sealed record Turn(string Id, string Room, int Day);
     private sealed record Grant(Turn Turn, GameLocation Cave, long Player)
@@ -24,6 +26,7 @@ internal sealed partial class UpperFaults
     {
         public readonly List<Grant> Requests = new();
         public readonly List<Action> Work = new();
+        public readonly Dictionary<GameLocation, Dictionary<Vector2, Farmer>> Blasts = new();
         public GameLocation? Room;
         public Turn? Pending;
         public uint Age;
@@ -57,8 +60,18 @@ internal sealed partial class UpperFaults
 
     private static void ReceiveTurn(object? sender, ModMessageReceivedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer || e.FromModID != ModId
-            || e.Type is not (RequestTurn or CancelTurn)) return;
+        if (!Context.IsWorldReady || !Context.IsMainPlayer || e.FromModID != ModId) return;
+        if (e.Type == ProjectileBlast)
+        {
+            var hit = e.ReadAs<BlastTile>();
+            var shooter = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
+            if (hit == null || hit.Day != Game1.Date.TotalDays || shooter?.currentLocation is not { } cave
+                || !InFaults(cave) || cave.Name != hit.Room || !shooter.modData.ContainsKey(Opened)) return;
+            var tile = new Vector2(hit.X, hit.Y);
+            if (IsNode(cave, tile, out _)) cave.destroyObject(tile, shooter);
+            return;
+        }
+        if (e.Type is not (RequestTurn or CancelTurn)) return;
         var turn = e.ReadAs<Turn>();
         if (turn == null || !Guid.TryParseExact(turn.Id, "N", out _)) return;
         if (e.Type == CancelTurn) { Cancel(e.FromPlayerID, turn.Id); return; }
@@ -73,12 +86,15 @@ internal sealed partial class UpperFaults
     private static void SendTurn(Turn turn, string type) =>
         turnHelper.Multiplayer.SendMessage(turn, type, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
 
+    private static bool Busy(GameLocation cave) =>
+        cave.modData.ContainsKey(TurnKey) || Mining.Value.Blasts.ContainsKey(cave);
+
     // Replay the native tool call on its owner's screen after the preceding change
     // arrives. This keeps inventory, XP, professions and discoveries farmer-local.
     private static bool Defer(GameLocation room, Action apply)
     {
         var queue = Mining.Value;
-        if (queue.Applying || (Context.IsMainPlayer && !room.modData.ContainsKey(TurnKey))) return false;
+        if (queue.Applying || (Context.IsMainPlayer && !Busy(room))) return false;
         if (queue.Pending == null)
         {
             queue.Pending = new(Guid.NewGuid().ToString("N"), room.Name, Game1.Date.TotalDays);
@@ -106,6 +122,42 @@ internal sealed partial class UpperFaults
         if (!Defer(cave, Apply)) Apply();
     }
 
+    // A detonation is a world event, not a cancellable player input. Native bombs
+    // detonate on the host. An explosive projectile can be simulated by its owner.
+    private static bool DeferBlast(GameLocation room, Vector2 tile, Farmer who)
+    {
+        if (!Context.IsMainPlayer)
+        {
+            if (who == Game1.player)
+                turnHelper.Multiplayer.SendMessage(new BlastTile(room.Name, Game1.Date.TotalDays, (int)tile.X, (int)tile.Y),
+                    ProjectileBlast, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+            return true;
+        }
+        if (!Busy(room)) return false;
+        var blasts = Mining.Value.Blasts;
+        if (!blasts.TryGetValue(room, out var hits)) blasts.Add(room, hits = new());
+        hits.TryAdd(tile, who);
+        return true;
+    }
+
+    private static void DrainBlasts(MiningQueue queue)
+    {
+        if (queue.Blasts.Count == 0) return;
+        foreach (var (room, hits) in queue.Blasts.ToArray())
+        {
+            if (room.modData.ContainsKey(TurnKey)) continue;
+            queue.Blasts.Remove(room);
+            if (!room.modData.TryGetValue(Key + "Day", out string day) || day != Game1.Date.TotalDays.ToString()
+                || room.modData.ContainsKey(Closed)) continue;
+            foreach (var (tile, owner) in hits)
+            {
+                if (Stability(room) == 0) break;
+                if (IsNode(room, tile, out _)) room.destroyObject(tile, owner);
+            }
+            SealIfCollapsed(room);
+        }
+    }
+
     private static void UpdateTurns()
     {
         if (!Context.IsWorldReady) return;
@@ -118,7 +170,12 @@ internal sealed partial class UpperFaults
                 if (Game1.GetPlayer(grant.Player, onlyOnline: true)?.currentLocation != cave
                     || grant.Turn.Day != Game1.Date.TotalDays || ++grant.Age > 900 || (grant.Issued && !Owns(cave, grant.Turn)))
                     Cancel(grant.Player, grant.Turn.Id);
-                else if (!cave.modData.ContainsKey(TurnKey))
+            }
+            DrainBlasts(queue);
+            foreach (var grant in queue.Requests)
+            {
+                var cave = grant.Cave;
+                if (!Busy(cave) && !cave.modData.ContainsKey(Closed))
                 {
                     cave.modData[TurnKey] = grant.Turn.Id;
                     grant.Issued = true;

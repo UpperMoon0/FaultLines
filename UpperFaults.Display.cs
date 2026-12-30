@@ -18,6 +18,14 @@ internal sealed partial class UpperFaults
         internal bool Leaving;
     }
 
+    private static void SealIfCollapsed(GameLocation cave)
+    {
+        if (cave.modData.ContainsKey(Closed) || Stability(cave) != 0) return;
+        cave.modData[Closed] = "1";
+        foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node) || p.Value.modData.ContainsKey(Loose)).ToArray())
+            cave.objects.Remove(pair.Key);
+    }
+
     private void Tick(object? sender, UpdateTickedEventArgs e)
     {
         if (!Context.IsWorldReady) return;
@@ -29,10 +37,7 @@ internal sealed partial class UpperFaults
                 var cave = farmer.currentLocation;
                 if (!InFaults(cave)) continue;
                 if (IntroRoom(cave) && !Game1.MasterPlayer.modData.ContainsKey(Visited)) Game1.MasterPlayer.modData[Visited] = "1";
-                if (cave.modData.ContainsKey(Closed) || Stability(cave) != 0) continue;
-                cave.modData[Closed] = "1";
-                foreach (var pair in cave.objects.Pairs.Where(p => p.Value.modData.ContainsKey(Node) || p.Value.modData.ContainsKey(Loose)).ToArray())
-                    cave.objects.Remove(pair.Key);
+                SealIfCollapsed(cave);
             }
         }
         if (!InFaults(current) || Game1.fadeToBlack || Game1.locationRequest != null) return;

@@ -153,10 +153,7 @@ internal sealed partial class UpperFaults
     private static bool Blast(GameLocation __instance, Vector2 tileLocation, Farmer who)
     {
         if (!IsNode(__instance, tileLocation, out string kind)) return true;
-        if (Defer(__instance, () =>
-        {
-            if (IsNode(__instance, tileLocation, out _)) __instance.destroyObject(tileLocation, who);
-        })) return false;
+        if (DeferBlast(__instance, tileLocation, who ?? Game1.player)) return false;
         if (Installed(__instance, tileLocation) != null || Stability(__instance) == 0) return false;
         if (CoreAt(__instance, tileLocation, out var origin))
         {

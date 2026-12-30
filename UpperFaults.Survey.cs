@@ -190,7 +190,7 @@ internal sealed partial class UpperFaults
         var details = new List<Readout>();
         if (!seen && i >= 0 && Has(c, Condition.Hollow))
         {
-            int potential = hit.Cost + (Mark(c, "Void", tile) ? 0 : 8);
+            int potential = UnsurveyedCost(c, o, i);
             details.Add(potential >= stability ? Warning("Risk of lethal cave-in!") : new(8, "Unknown stability loss"));
             if (level < 12) details.Add(new(2, "Survey at Mining 12"));
         }

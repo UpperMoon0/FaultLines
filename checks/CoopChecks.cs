@@ -251,6 +251,35 @@ internal sealed class CoopChecks
         }
     }
 
+    private static void CheckEarlyAllyGearEffects(IModHelper helper,Farmer f)
+    {
+        // A remote ally can install high-rank supports. Trigger their actual
+        // effect through ResolveHit on a disposable populated chamber, without
+        // changing the real root chamber or waiting for periodic observation.
+        var mineral=Enum.GetValues(Type.GetNestedType("Mineral",BindingFlags.NonPublic)!).GetValue(0)!;
+        var room=new GameLocation((string)Call("MapAsset",2,mineral)!,Id+"_L");
+        Call("Populate",room,2,mineral);
+        var layout=Call("LayoutOf",room)!;
+        var center=((Vector2[])layout.GetType().GetProperty("Centers")!.GetValue(layout)!)[0];
+        var rim=(Vector2[])Type.GetField("Rim",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+        string At(string key,Vector2 tile)=>Key+key+"/"+(int)tile.X+"/"+(int)tile.Y;
+        room.modData[Key+"Geology"]="0";
+        room.modData[At("Trait",center)]="Pristine";
+        room.modData[At("Kit",center+rim[0])]="2"; // Topaz Fuse
+        room.modData[At("Kit",center+rim[1])]="3"; // Gold Resonator
+        Check(!f.modData.ContainsKey(Notes+"kit.Anchor") && !f.modData.ContainsKey(Notes+"kit.Gold"),
+            "early ally-gear encounter fixture already discovered");
+        Call("ResolveHit",room,center,-1,f,false);
+        Check(!room.modData.ContainsKey(At("Kit",center+rim[0])) &&
+            room.modData.ContainsKey(At("Kit",center+rim[1])) &&
+            (int)Call("Stability",room)! == 99,"actual fuse/resonator effects were not exercised");
+        foreach(string note in new[]{"kit.Anchor","kit.Gold"})
+            Check(f.modData.ContainsKey(Notes+note) && f.modData.ContainsKey(Pending+note) && !NoteVisible(helper,note),
+                "actual ally support did not retain a hidden early discovery "+note);
+        Check(!f.modData.ContainsKey(Key+"Done/Fuse") && !f.modData.ContainsKey(Key+"Done/Gold"),
+            "actual low-rank support use consumed personal quest reward");
+    }
+
     private static void CheckUnusedCommission(Farmer f)
     {
         var original = f.Items.ToArray();
@@ -595,6 +624,7 @@ internal sealed class CoopChecks
                             f.Position=new Vector2(9,17)*64;
                             Check((string?)Call("Brace",f.currentLocation,new Vector2(9,18),f)=="Prospecting unlocks at Mining 12.",
                                 "farm unlock bypassed personal surveying gate");
+                            CheckEarlyAllyGearEffects(helper,f);
                             foreach (string lesson in new[]{"Open","Core","Fuse","Gold"})
                             {
                                 Call("Achieve",lesson);
@@ -682,6 +712,8 @@ internal sealed class CoopChecks
                     if(host) return;
                     Check(f.modData.ContainsKey(Pending+"deep") && !f.modData.ContainsKey(Pending+"stability"), "rank gate");
                     f.experiencePoints[3]=87500;
+                    Check(NoteVisible(helper,"kit.Anchor") && NoteVisible(helper,"kit.Gold"),
+                        "qualifying ranks did not reveal actual early ally support encounters");
                     foreach (var (lesson,reward) in new[]{("Fuse",200),("Gold",300)})
                     {
                         Check(!f.modData.ContainsKey(Key+"Done/"+lesson), "early encounter lost reward "+lesson);

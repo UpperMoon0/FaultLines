@@ -136,14 +136,24 @@ internal sealed partial class UpperFaults
         if (who == Game1.player)
         {
             if (before <= 50 || before - impact.Cost is > 0 and <= 50) Learn("pressure");
-            if (impact.Fuse >= 0) Achieve("Fuse");
+            if (impact.Fuse >= 0)
+            {
+                // The one-use support is gone before Observe can see it.
+                // Record the actual encounter independently of lesson rank.
+                Learn("kit.Anchor");
+                Achieve("Fuse");
+            }
             if (!core && Mark(c, "Load", tile)) Struggle("BearingTip", null, 3);
             if (core && !bomb)
             {
                 Achieve("Core");
                 Learn("core." + Property(c, o));
                 if (before <= 50 && before > impact.Cost && skills.GetLevel("Mining") >= 14) Achieve("Pressure");
-                if (Supports(c, o).Any(p => p.Kit.Kind == Support.Gold)) Achieve("Gold");
+                if (Supports(c, o).Any(p => p.Kit.Kind == Support.Gold))
+                {
+                    Learn("kit.Gold");
+                    Achieve("Gold");
+                }
             }
         }
         if (bomb) return;

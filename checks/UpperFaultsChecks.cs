@@ -152,6 +152,19 @@ internal sealed class UpperFaultsChecks
                         var info = ItemRegistry.GetDataOrErrorItem(item.QualifiedItemId);
                         Check(info.GetTexture().Bounds.Contains(info.GetSourceRect()), "sprite " + key);
                     }
+                    const string bagId = "NsTut.FaultLines_MinersSatchel";
+                    f.craftingRecipes.Remove(bagId);
+                    f.experiencePoints[3] = 19999;
+                    Call("LearnReinforcements");
+                    Check(!f.craftingRecipes.ContainsKey(bagId), "early bag");
+                    f.experiencePoints[3] = 20000;
+                    Call("LearnReinforcements");
+                    Check(f.craftingRecipes.ContainsKey(bagId), "bag unlock");
+                    var craftedBag = new CraftingRecipe(bagId, false).createItem();
+                    Check(craftedBag.maximumStackSize() == 1 && !craftedBag.canBeGivenAsGift() && !craftedBag.canBeShipped()
+                        && !craftedBag.canStackWith(ItemRegistry.Create("(O)" + bagId)), "satchel protection");
+                    var bagSprite = ItemRegistry.GetDataOrErrorItem(craftedBag.QualifiedItemId);
+                    Check(bagSprite.GetTexture().Bounds.Contains(bagSprite.GetSourceRect()), "satchel art");
                     var crafting = new GameMenu(GameMenu.craftingTab).GetCurrentPage();
                     var shown = (List<string>)typeof(CraftingPage).GetMethod("GetRecipesToDisplay",
                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(crafting,null)!;
@@ -215,7 +228,44 @@ internal sealed class UpperFaultsChecks
                     f.Items[1].Stack = 10;
                     Brace();
                     Check(f.Items[0].Stack == 2 && f.Items[1].Stack == 10, "raw iron and slime rejected");
-                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_IronBrace", 2);
+                    var bag = ItemRegistry.Create("(O)NsTut.FaultLines_MinersSatchel");
+                    f.Items[0] = bag;
+                    var gear = (Array)type.GetField("Gear", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+                    string KitKey(object kit) => (string)kit.GetType().GetProperty("Key")!.GetValue(kit)!;
+                    const string pocket = k + "Satchel/";
+                    for (int j = 0; j < gear.Length; j++)
+                        f.Items[2+j] = ItemRegistry.Create("(O)NsTut.FaultLines_" + KitKey(gear.GetValue(j)!), 2);
+                    Call("PackGear", f, bag);
+                    Check(!bag.canBeTrashed(), "protect contents");
+                    foreach (var part in gear)
+                    {
+                        string key = KitKey(part);
+                        bag.modData[pocket + "Selected"] = key;
+                        Check((string?)Call("HeldGear",f) == "(O)NsTut.FaultLines_" + key, "held " + key);
+                        int amount = int.Parse(bag.modData[pocket + key]);
+                        Check(amount >= 2 && (int)Call("UnpackGear",f,bag,part)! == amount, "withdraw " + key);
+                        Check(Call("HeldGear",f) == null && (int)Call("PackGear",f,bag)! == amount, "reload " + key);
+                    }
+                    f.Items[2] = ItemRegistry.Create("(O)NsTut.FaultLines_IronBrace", 999);
+                    Check((int)Call("PackGear",f,bag)! == 997 && f.Items[2].Stack == 2, "pocket overflow");
+                    var savedItems = f.Items.ToArray();
+                    for (int j = 2; j < f.Items.Count; j++) f.Items[j] = ItemRegistry.Create("(O)390",999);
+                    Check((int)Call("UnpackGear",f,bag,gear.GetValue(1)!)! == 0 && bag.modData[pocket + "IronBrace"] == "999", "full inventory");
+                    f.Items[2] = ItemRegistry.Create("(O)NsTut.FaultLines_IronBrace",998);
+                    Check((int)Call("UnpackGear",f,bag,gear.GetValue(1)!)! == 1 && f.Items[2].Stack == 999, "partial withdrawal");
+                    for (int j = 2; j < f.Items.Count; j++) f.Items[j] = savedItems[j];
+                    Call("PackGear", f, bag);
+                    f.experiencePoints[3] = 87500;
+                    foreach (string key in new[] { "TimberProp", "TopazFuse", "GoldResonator", "IridiumPillar" })
+                    {
+                        bag.modData[pocket + "Selected"] = key;
+                        int before = int.Parse(bag.modData[pocket + key]);
+                        Check(Brace() == null && int.Parse(bag.modData[pocket + key]) == before - 1, "satchel placement " + key);
+                        Call("RemoveSupport", cave, core, socket);
+                        cave.modData.Remove(k + "Spent/10/18");
+                    }
+                    f.experiencePoints[3] = 20000;
+                    bag.modData[pocket + "Selected"] = "IronBrace";
                     var inspection = Call("Inspect", cave, socket)!;
                     var lines = (Array)inspection.GetType().GetProperty("Lines")!.GetValue(inspection)!;
                     object? Value(object row, string property) => row.GetType().GetProperty(property)!.GetValue(row);
@@ -227,7 +277,7 @@ internal sealed class UpperFaultsChecks
                     Check(Equals(Value(safeHit, "After"), 1) && Equals(Value(safeHit, "Danger"), false), "one point left");
                     Check(Brace() == null, "silent installation");
                     Check(Brace() != null, "blocked interaction feedback");
-                    Check(Stability() == 95 && f.Items[0].Stack == 1 && f.Items[1].Stack == 10, "iron");
+                    Check(Stability() == 95 && f.Items[0] == bag && bag.modData[pocket + "IronBrace"] == "998" && f.Items[1].Stack == 10, "satchel iron");
                     for (int n = 0; n < 6; n++) Hit(socket);
                     Check(cave.objects.ContainsKey(socket) && Stability() == 95, "protected node");
                     Check(Cost(core, -1) == 12, "iron forecast");
@@ -250,9 +300,11 @@ internal sealed class UpperFaultsChecks
                     f.experiencePoints[3] = 31500;
                     f.Items[0] = ItemRegistry.Create("(O)334");
                     Check(Brace() != null && f.Items[0]?.Stack == 1 && !cave.modData.ContainsKey(k + "Wire/9/19"), "raw copper rejected");
-                    f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_CopperLink");
+                    f.Items[0] = bag;
+                    bag.modData[pocket + "Selected"] = "CopperLink";
                     Brace();
-                    Check(f.Items[0] == null && Cost(core, -1) == 1, "copper");
+                    Check(f.Items[0] == bag && bag.modData[pocket + "CopperLink"] == "1" && Cost(core, -1) == 1, "satchel copper");
+                    f.Items[0] = null;
                     Call("Brace", cave, second, f);
                     Check(!cave.modData.ContainsKey(k + "Wire/9/19") && Cost(core, -1) == 12, "dismantle");
                     f.Items[0] = ItemRegistry.Create("(O)NsTut.FaultLines_TimberProp");

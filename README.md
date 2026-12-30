@@ -146,6 +146,13 @@ Blasts start at 12 stability per outer rock and 30 per core. They shatter gems a
 
 Extra stress means extra stability lost on a break. Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
 
+At **Mining 11**, craft a **Miner's Satchel** with 1 Cloth, 10 Fiber and 1 Copper Bar. Each satchel holds up to 999 of each reinforcement in a single inventory slot.
+
+- Hold it and use **Use Tool** (left-click by default) to open the wheel. **Pack all** (P or controller X) loads loose reinforcements. Excess stays in your backpack.
+- Click a pocket to equip it, or browse with the wheel, arrow keys or D-pad and confirm with Enter or controller A. A green check marks the equipped pocket.
+- **Interact** (right-click by default) with an outer rock to place the selected reinforcement. For a Copper Link, interact with one of two installed supports. You can still hold loose reinforcements directly.
+- Highlight a pocket and choose **Take stack** (T or controller Y) to withdraw as much as fits. Close with right-click or controller B.
+
 Make reinforcements in the inventory crafting menu, even inside the cave. Recipes unlock automatically as your Mining level rises. All six items stack.
 
 | Mining | Recipe | Ingredients | Makes |

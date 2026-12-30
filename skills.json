@@ -23,6 +23,11 @@
         "Description": "Strike the fissure on floor 120. Craft supports in your inventory and use them on outer rocks.",
         "Extras": [
           {
+            "Name": "Miner's Satchel",
+            "Icon": "(O)NsTut.FaultLines_MinersSatchel",
+            "Description": "Carry six reinforcement types in one slot. Use Tool to open."
+          },
+          {
             "Name": "Timber Prop",
             "Icon": "(O)NsTut.FaultLines_TimberProp",
             "Description": "20 Wood and 5 Fiber make two props. Each lasts three covered breaks."

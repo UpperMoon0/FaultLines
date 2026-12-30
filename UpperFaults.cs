@@ -33,6 +33,8 @@ internal sealed partial class UpperFaults
     {
         helper.Events.Content.AssetRequested += LoadChamberMap;
         RegisterReinforcements();
+        RegisterSatchel(harmony);
+        helper.Events.Input.ButtonPressed += OpenSatchel;
         RegisterLessons();
         RegisterNotes();
         helper.Events.Content.AssetRequested += (_, e) =>

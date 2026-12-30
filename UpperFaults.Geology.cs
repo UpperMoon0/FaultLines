@@ -99,7 +99,7 @@ internal sealed partial class UpperFaults
     {
         if (!Near(tile) || !Eligible || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
         int level = skills.GetLevel("Mining");
-        string? id = who.ActiveObject?.QualifiedItemId;
+        string? id = HeldGear(who);
         if (who.CurrentTool is Pickaxe)
         {
             if (level < 12) return "Prospecting unlocks at Mining 12.";
@@ -113,6 +113,7 @@ internal sealed partial class UpperFaults
             c.playSound("discoverMineral");
             return null;
         }
+        if (who.ActiveObject?.QualifiedItemId == BagItem && id == null) return "No " + Selected(who.ActiveObject).Name + " left. Open the satchel to restock.";
         if (i < 0) return "Supports only fit on outer rocks.";
         if (Installed(c, tile) != null)
         {
@@ -121,7 +122,7 @@ internal sealed partial class UpperFaults
                 if (level < Link.Level) return $"Copper Link requires Mining {Link.Level}.";
                 if (Mark(c, "Wire", o)) return "Already wired.";
                 if (Supports(c, o).Count() != 2) return "Place a second support first.";
-                who.reduceActiveItemByOne();
+                SpendGear(who, Link);
                 c.modData[At("Wire", o)] = "1";
                 c.playSound("hammer");
                 Achieve("Link");
@@ -138,7 +139,7 @@ internal sealed partial class UpperFaults
         if (level < kit.Level) return $"{kit.Name} requires Mining {kit.Level}.";
         if (Mark(c, "Spent", tile)) return "This socket is spent.";
         if (Supports(c, o).Count() >= 2) return "Two supports per deposit. Dismantle one first.";
-        who.reduceActiveItemByOne();
+        SpendGear(who, kit);
         c.modData[At("Kit", tile)] = ((int)kit.Kind).ToString();
         c.modData[At("Spent", tile)] = "1";
         if (kit.Kind == Support.Wood) c.modData[At("Life", tile)] = "3";

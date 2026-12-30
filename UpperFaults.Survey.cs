@@ -44,7 +44,7 @@ internal sealed partial class UpperFaults
     {
         DrawCrate(b, c);
         var cursor = helper.Input.GetCursorPosition().GrabTile;
-        var held = Game1.player.ActiveObject?.QualifiedItemId;
+        var held = HeldGear(Game1.player);
         var ghost = Kits.FirstOrDefault(k => k.Item == held && skills.GetLevel("Mining") >= k.Level);
         int clock = (int)(Game1.currentGameTime.TotalGameTime.TotalMilliseconds / 100);
         foreach (var o in LayoutOf(c).Centers)
@@ -121,7 +121,7 @@ internal sealed partial class UpperFaults
         if (!Locate(c, tile, out var o, out int i)) return null;
         int level = skills.GetLevel("Mining");
         var f = Game1.player;
-        var id = f.ActiveObject?.QualifiedItemId;
+        var id = HeldGear(f);
         bool core = CoreAt(c, o, out _);
         Readout Preview(Impact after)
         {

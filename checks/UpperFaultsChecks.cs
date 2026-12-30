@@ -182,6 +182,14 @@ internal sealed class UpperFaultsChecks
                     Call("Struggle", "BearingTip", "Unused", 2);
                     Call("Struggle", "BearingTip", "Unused", 2);
                     Check(f.mailForTomorrow.Count(v => v == "NsTut.FaultLines_BearingTip") == 1, "advice once");
+                    bool Blocked(Vector2 t) => cave.isCollidingPosition(
+                        new Rectangle((int)t.X * 64 + 4, (int)t.Y * 64 + 8, 56, 32), Game1.viewport, true, 0, false, f);
+                    foreach (var tile in cave.objects.Keys.ToArray())
+                        Check(!Blocked(tile), "blocked deposit " + tile);
+                    var control = cave.objects[core];
+                    control.modData.Remove(k + "Node");
+                    try { Check(Blocked(core), "ordinary rock should block movement"); }
+                    finally { control.modData[k + "Node"] = "core"; }
                     Check(cave.isTilePassable(new Vector2(29, 28)), "supply crate passage");
                     f.Position = new Vector2(29, 28) * 64;
                     int timber = f.Items.CountId("(O)NsTut.FaultLines_TimberProp");

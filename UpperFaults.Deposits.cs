@@ -35,6 +35,8 @@ internal sealed partial class UpperFaults
         harmony.Patch(AccessTools.Method(typeof(Rock), nameof(Rock.draw), new[]
             { typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch), typeof(int), typeof(int), typeof(float) }),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(VisibleRock)));
+        harmony.Patch(AccessTools.Method(typeof(Farmer), nameof(Farmer.collideWith), new[] { typeof(Rock) }),
+            postfix: new HarmonyMethod(typeof(UpperFaults), nameof(WalkOnDeposit)));
         harmony.Patch(AccessTools.Method(typeof(Pickaxe), nameof(Pickaxe.DoFunction)),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(BlockPick)),
             postfix: new HarmonyMethod(typeof(UpperFaults), nameof(Strike)));
@@ -43,6 +45,13 @@ internal sealed partial class UpperFaults
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(Blast)));
         harmony.Patch(AccessTools.Method(typeof(GameLocation), nameof(GameLocation.OnStoneDestroyed)),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(Mine)));
+    }
+
+    // Leave the object solid for tools, projectiles and monsters. Only change farmer movement.
+    private static void WalkOnDeposit(Character __instance, Rock __0, ref bool __result)
+    {
+        if (__result && __instance is Farmer && InFaults(__instance.currentLocation) && __0?.modData.ContainsKey(Node) == true)
+            __result = false;
     }
 
     private static bool VisibleRock(Rock __instance) =>
@@ -54,7 +63,7 @@ internal sealed partial class UpperFaults
         // Resonance needs actual gemstones. Ore-only deposits instead reward careful extraction.
         if (mineral != Mineral.Crystalline && Property(cave, origin) == Trait.Resonant)
             cave.modData[At("Trait", origin)] = Trait.Pristine.ToString();
-        // The four native stone colliders share one health pool and one payout.
+        // The four native stone targets share one health pool and one payout.
         foreach (var offset in Quarters)
             Place(origin + offset, "668", "core", Strength(cave, origin));
         var shell = (string[])Deposits[(int)mineral].Shell.Clone();

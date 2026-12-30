@@ -104,11 +104,11 @@ Strike the glowing crack on the north wall of floor 120, right of the ladder, wi
 
 Clint sends directions at Mining 11. The first expedition on a farm starts in a quiet chamber. Head southwest to mine a seam, northeast to examine a timber prop and southeast to find a supply crate. Each farmer can take one free Timber Prop from the crate. Hold it and interact with an amber-marked outer rock. The preview compares how much stability the chamber will lose when the core breaks, with and without the prop. No materials are spent until you interact.
 
-Select **Skills > Mining > Notes** to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
+Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, controller **Y**) to replay three-step examples captured in the Upper Faults. Pause and step through the pictures to compare the rocks, supports and drops without spending materials. The journal remembers discoveries for each farmer. Techniques appear as you level up. Conditions and core properties appear as you encounter them.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 
-Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Clear a path to any side and swing at any of its four tiles. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
+Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. You can walk over the rocks and the seam. Swing at any of the four seam tiles to mine the core. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
 
 | Deposit | Surrounding nodes, plus two ordinary rocks | Core bundle |
 |---|---|---|
@@ -119,7 +119,7 @@ Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam i
 
 ### Choosing a route
 
-Each chamber has three deposits and two locked ladders leading down. The **core** is the large glowing rock in the middle of a deposit. Clear a side and mine that core until it breaks. This unlocks both ladders.
+Each chamber has three deposits and two locked ladders leading down. The **core** is the large glowing rock in the middle of a deposit. Mine the core until it breaks. This unlocks both ladders.
 
 Each ladder leads to a different chamber. Its label tells you one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
 

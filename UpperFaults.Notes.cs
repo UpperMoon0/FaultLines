@@ -43,7 +43,7 @@ internal sealed partial class UpperFaults
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
             "On floor 120, use your pickaxe on the glowing crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
-            "The glowing rock in the middle is the core.",
+            "Walk over the rocks to the glowing core.",
             "Break one core to lift both ladder gates.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
@@ -123,7 +123,7 @@ internal sealed partial class UpperFaults
             "A support on a gemstone reaches one extra step around the rim. The gem stays locked until dismantled.",
             "Count breaks, not swings. When the counter reaches 1 the next break takes 14 extra stability. Pick a low-risk rock.",
             "Every broken rim rock spreads cracks. Fractures travel through existing cracks. Supports and linked arcs block the spread.",
-            "Each core mined elsewhere in this chamber adds 3 to the stability lost per break here. Consider opening paths before collecting any cores.",
+            "Each core mined elsewhere in this chamber adds 3 to the stability lost per break here. Mine your favorite rocks first.",
             "Blue pockets pay two extra items only if stability is already 25 or lower before the break."};
         string[][] events = {
             new[] { "Find two neighboring ore nodes.", "Cover one to interrupt the pair.", "Left uncovered, the pair pays extra on a break." },
@@ -131,7 +131,7 @@ internal sealed partial class UpperFaults
             new[] { "Bring iron and slime to a crystalline deposit.", "Set the brace on a gem for extra reach.", "The third neighbor is still within range." },
             new[] { "One break left. Avoid the amber beam.", "Take the ordinary rock on the right.", "Step clear as the tremor hits." },
             new[] { "Spot the existing crack on the left.", "Place a timber prop below the next break.", "The crack travels upward but stops at the prop." },
-            new[] { "Plan a route through the outer rocks.", "Open the right side before extracting other cores.", "With one core gone, you lose 3 extra stability." },
+            new[] { "Choose the rocks you want to keep.", "Mine the right rock before other cores.", "With one core gone, you lose 3 extra stability." },
             new[] { "Find the blue glint on the left.", "Brace nearby and wait for 25 stability or less.", "Break the pocket for two extra items." }
         };
         foreach (var effect in Enum.GetValues<Condition>())
@@ -139,19 +139,19 @@ internal sealed partial class UpperFaults
         string[] properties ={
             "Mine above 75 stability for two bonus items. Consider taking this seam first.",
             "Keep bombs away from the surrounding rocks to earn one extra item.",
-            "Every pair of intact gems adds one item. Open a path through an ordinary stone.",
+            "Every pair of intact gems adds one item. Walk over the gems to reach the core.",
             "This core takes more hits. When it breaks, you lose 8 extra stability and get three extra items.",
             "Budget 14 more stability for the final blow. Gain two extra items.",
             "Wait until stability is 25 or lower for four extra items. A brace can help you survive.",
             "After mining the seam, interact with the exposed crystals for three Iridium Ore. This costs another 22 stability."};
         string[][] seams = {
-            new[] { "Choose this seam while the chamber is fresh.", "Open one side and stay above 75 stability.", "Collect two extra items with the ore." },
-            new[] { "Put the bomb away before clearing a path.", "Use the pickaxe on the outer rock.", "Hand mining preserves the extra gem." },
+            new[] { "Choose this seam while the chamber is fresh.", "Keep stability above 75 for the bonus.", "Collect two extra items with the ore." },
+            new[] { "Put the bomb away before mining.", "Use the pickaxe on the outer rock.", "Hand mining preserves the extra gem." },
             new[] { "Count the six gems around the seam.", "Remove a plain stone to keep all three pairs.", "Three intact pairs earn three bonus items." },
             new[] { "An iron brace helps offset the extra stability loss.", "This seam takes 30 damage to break.", "The longer extraction earns three extra items." },
             new[] { "Place a pillar before tackling the seam.", "Allow for 14 more stability on the last hit.", "Dodge the falling rocks before collecting loot." },
             new[] { "Wait for low stability before opening the seam.", "At 25 or less the center starts to sparkle.", "Break the glowing core for four extra items." },
-            new[] { "Save enough stability for two extractions.", "Open the right side and break the first seam.", "Interact with the small crystals for 3 Iridium Ore." }
+            new[] { "Save enough stability for two extractions.", "Mine the glowing core on the right.", "Interact with the small crystals for 3 Iridium Ore." }
         };
         foreach (var trait in Enum.GetValues<Trait>())
             Add("core." + trait, 11, trait + " core", "(O)80", 14 + (int)trait, properties[(int)trait], true, seams[(int)trait]);

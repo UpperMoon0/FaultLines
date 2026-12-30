@@ -14,7 +14,7 @@ internal sealed partial class UpperFaults
     private record TaskStep(int Level, string Id, string Name, string Story, string Objective, int Reward);
     private static readonly TaskStep[] Tasks = {
         new(11,"Open","A strange discovery","Clint saw a golden crack on the north wall of mine floor 120. Strike it with a pickaxe and interact with the opening.","Enter the Upper Faults.",0),
-        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Clear one edge and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
+        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Walk over the rocks and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
         new(11,"Brace","A helping hand","Craft a Timber Prop or take one from the supply crate. Hold it and interact with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
         new(12,"Survey","Beneath the surface","Interact with a deposit while holding your pickaxe. Blue glints mark hidden pockets.","Survey a deposit.",100),
         new(13,"Link","Holding it together","Mount two supports on one deposit. Hold a Copper Link and interact with either support.","Link two supports.",150),

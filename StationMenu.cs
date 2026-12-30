@@ -14,32 +14,64 @@ internal sealed class StationMenu : IClickableMenu
     private readonly Station station;
     private int selected;
     private ICue? selectionCue;
-    private const int Columns=6, Rows=2, PageSize=Columns*Rows;
+    private int Columns=>station==Stations.Lapidary?7:6;
+    private int Rows=>station==Stations.Foundry?1:2;
+    private int PageSize=>Columns*Rows;
+    private static int MenuHeight(Station station)=>station==Stations.Foundry?516:596;
     private readonly StationRecipe[] catalog;
     private StationRecipe[] results;
     private readonly TextBox search=new(null,null,Game1.smallFont,Game1.textColor) { textLimit=32, Width=384 };
     private string query="";
-    private enum Group { All, Decorative, Equipment }
+    private enum Group { All, Decorative, Equipment, Standard, Careful, Bold, Grind }
     private Group group;
+    private readonly Dictionary<string,string> chosenGems=new();
+    private string SelectedGem(StationRecipe recipe)=>chosenGems.TryGetValue(recipe.Key,out string? id)?id:GemSettings.Available(recipe);
+    private void CycleGem()
+    {
+        if(results.Length==0 || !Stations.Unlocked(Current) || Current.GemInputs.Length==0) return;
+        var options=Current.GemInputs.Where(id=>Game1.player.Items.Any(i=>i?.QualifiedItemId==id)).ToArray();
+        if(options.Length>0)
+            chosenGems[Current.Key]=options[(Array.IndexOf(options,SelectedGem(Current))+1)%options.Length];
+    }
     private int firstRow;
     private bool dragging;
     private int Start => firstRow*Columns;
     private int MaxRow => Math.Max(0,(results.Length+Columns-1)/Columns-Rows);
     private StationRecipe Current => results[selected];
 
-    private static string Purpose(StationRecipe recipe) => recipe.RingId == null
+    private static string CutOdds(StationRecipe recipe,int level)
+    {
+        var (chip,fine,perfect)=Workshops.Odds(recipe.Mode,level);
+        return $"Chipped {chip}%   Standard {100-chip-fine-perfect}%   Fine {fine}%   Flawless {perfect}%";
+    }
+
+    private string Purpose(StationRecipe recipe)
+    {
+        if(station==Stations.Foundry) return "Alloy · Ship for profit";
+        if(recipe.Mode=="Grind") return "4 powder for careful cuts";
+        if(recipe.Gem!=null)
+        {
+            string odds=CutOdds(recipe,Stations.Mining);
+            return Stations.Fixed(machine)==recipe && Workshops.PinnedLevel(machine)!=Stations.Mining
+                ? "Craft once   "+odds : odds;
+        }
+        return recipe.RingId == null
         ? "Fine Jewelry · Ship or gift"
         : recipe.Key == "Wedding Ring" ? "Proposal ring · Can't ship" : "Wearable ring · Can't ship";
+    }
 
     private void Filter(bool force=false)
     {
         if(!force && query==search.Text) return;
         query=search.Text;
         string term=query.Trim();
-        var pool=catalog.Where(r=>group==Group.All || (r.RingId!=null)==(group==Group.Equipment));
+        var pool=catalog.Where(r=>group switch {
+            Group.All=>true, Group.Decorative=>r.RingId==null && r.Mode=="",
+            Group.Equipment=>r.RingId!=null, _=>r.Mode==group.ToString()
+        });
         results=pool.Where(r=>term.Length==0 || Stations.Unlocked(r) &&
             (r.Name.Contains(term,StringComparison.CurrentCultureIgnoreCase) ||
-             r.Inputs.Keys.Any(id=>ItemRegistry.GetDataOrErrorItem(id).DisplayName.Contains(term,StringComparison.CurrentCultureIgnoreCase)))).ToArray();
+             r.Inputs.Keys.Concat(r.GemInputs).Any(id=>ItemRegistry.GetDataOrErrorItem(id).DisplayName.Contains(term,StringComparison.CurrentCultureIgnoreCase)))).ToArray();
         selected=Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
         firstRow=Math.Max(0,selected/Columns-Rows+1);
         buttons.Clear();
@@ -68,13 +100,16 @@ internal sealed class StationMenu : IClickableMenu
     private readonly List<(Rectangle Bounds,Action<bool> Click)> buttons=new();
 
     internal StationMenu(Placed machine,Station station)
-        : base((Game1.uiViewport.Width-672)/2,(Game1.uiViewport.Height-596)/2,672,596,true)
+        : base((Game1.uiViewport.Width-672)/2,(Game1.uiViewport.Height-MenuHeight(station))/2,672,MenuHeight(station),true)
     {
         this.machine=machine;
         this.station=station;
-        results=catalog=station.Recipes.Concat(RingDesigns.Learned()).ToArray();
+        catalog=station==Stations.Jeweler?station.Recipes.Concat(RingDesigns.Learned()).ToArray():station.Recipes;
+        results=catalog;
         var pinned=Stations.Fixed(machine);
-        selected=pinned!=null?Array.IndexOf(station.Recipes,pinned):Math.Max(0,Array.FindIndex(results,Stations.Unlocked));
+        if(station==Stations.Lapidary) group=Enum.Parse<Group>(pinned?.Mode??"Standard");
+        Filter(true);
+        if(pinned!=null) selected=Array.IndexOf(results,pinned);
         firstRow=Math.Max(0,selected/Columns-Rows+1);
     }
 
@@ -113,7 +148,7 @@ internal sealed class StationMenu : IClickableMenu
         if(!BenchAccess.CanEdit(machine) || !Stations.CanUse(machine)){exitThisMenu();return;}
         var r=Current;
         if(r.RingId!=null && !once) return;
-        bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftOnce(machine,r):Stations.Pin(machine,clear?null:r);
+        bool success=r.RingId!=null?RingDesigns.Craft(machine,r):once?Stations.CraftWith(machine,r,SelectedGem(r)):Stations.Pin(machine,clear?null:r);
         if(!success){if(sound) Game1.playSound("cancel");return;}
         if(sound) Game1.playSound(once?"hammer":"smallSelect");
         exitThisMenu(false);
@@ -136,6 +171,15 @@ internal sealed class StationMenu : IClickableMenu
         base.receiveLeftClick(x,y,playSound);
     }
 
+    private void SwitchTab(int delta)
+    {
+        if(station==Stations.Foundry) return;
+        int first=station==Stations.Jeweler?0:(int)Group.Standard;
+        int count=station==Stations.Jeweler?3:4;
+        group=(Group)(first+((int)group-first+delta+count)%count);
+        Filter(true);
+    }
+
     public override void receiveKeyPress(Keys key)
     {
         if(search.Selected)
@@ -145,6 +189,9 @@ internal sealed class StationMenu : IClickableMenu
         }
         switch(key)
         {
+            case Keys.G: CycleGem();break;
+            case Keys.PageUp: SwitchTab(-1);break;
+            case Keys.PageDown: SwitchTab(1);break;
             case Keys.Up: Select(selected-Columns);break;
             case Keys.Down: Select(Math.Min(results.Length-1,selected+Columns));break;
             case Keys.Left: Select(selected-1);break;
@@ -159,6 +206,9 @@ internal sealed class StationMenu : IClickableMenu
         if(search.Selected){search.Selected=false;return;}
         switch(button)
         {
+            case Buttons.RightStick: CycleGem();break;
+            case Buttons.LeftShoulder: SwitchTab(-1);break;
+            case Buttons.RightShoulder: SwitchTab(1);break;
             case Buttons.DPadUp: Select(selected-Columns);break;
             case Buttons.DPadDown: Select(Math.Min(results.Length-1,selected+Columns));break;
             case Buttons.DPadLeft: Select(selected-1);break;
@@ -196,20 +246,30 @@ internal sealed class StationMenu : IClickableMenu
             var item=ItemRegistry.GetDataOrErrorItem(id);
             b.Draw(item.GetTexture(),R(x,y,size,size),item.GetSourceRect(),hidden?Color.Black:Color.White);
         }
+        int details=height-596;
         void Button(int x,string label,bool enabled,Action<bool> action)
         {
-            var box=R(x,497,280,56);
+            var box=R(x,details+497,280,56);
             bool hot=enabled && box.Contains(mx,my);
             if(enabled)buttons.Add((box,action));
-            drawTextureBox(b,x+xPositionOnScreen,497+yPositionOnScreen,280,56,enabled?Color.White:Color.Silver);
-            Text(label,x+14,524,252,hot?Green:enabled?Ink:Brown,false,true);
+            drawTextureBox(b,x+xPositionOnScreen,box.Y,280,56,enabled?Color.White:Color.Silver);
+            Text(label,x+14,details+524,252,hot?Green:enabled?Ink:Brown,false,true);
         }
 
         b.Draw(Game1.fadeToBlackRect,Game1.graphics.GraphicsDevice.Viewport.Bounds,Color.Black*.48f);
         Game1.drawDialogueBox(xPositionOnScreen,yPositionOnScreen-64,width,height+64,false,true);
         var active=Stations.Fixed(machine);
         Text(station.Name,48,56,320,Ink,true);
-        Text(active==null?"Manual":"Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
+        if(active?.Gem!=null && Stations.Unlocked(active))
+        {
+            int level=Workshops.PinnedLevel(machine);
+            Text("Auto  /  "+active.Name+"  /  Mining "+level,308,47,309,Green,false,true);
+            var (chip,fine,perfect)=Workshops.Odds(active.Mode,level);
+            Text($"Chipped {chip}%   Fine {fine}%   Flawless {perfect}%",308,71,309,Brown,false,true);
+            if(R(308,30,309,54).Contains(mx,my))
+                tip=CutOdds(active,level)+"\nClear and set again to use your Mining level.";
+        }
+        else if(active!=null) Text("Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
         Fill(48,85,274,46,search.Selected?Green:Brown);
         Fill(51,88,268,40,new Color(255,234,181));
         Text(query.Length==0 && !search.Selected?"Search recipes":query+(search.Selected?"|":""),62,108,217,Ink);
@@ -219,12 +279,23 @@ internal sealed class StationMenu : IClickableMenu
             bool chosen=group==category;
             Fill(x,85,w,46,chosen?Green:Brown);
             Fill(x+3,88,w-6,40,chosen?new Color(255,239,173):new Color(236,171,96));
-            Text(category switch { Group.Decorative => "Fine Jewelry", Group.Equipment => "Rings", _ => "All" },x+7,108,w-14,chosen?Green:Ink,false,true);
+            Text(category switch { Group.Decorative => "Jewelry", Group.Equipment => "Rings", _ => category.ToString() },x+7,108,w-14,chosen?Green:Ink,false,true);
             buttons.Add((R(x,85,w,46),_=>{group=category;Filter(true);}));
         }
-        Tab(Group.All,332,50);
-        Tab(Group.Decorative,386,151);
-        Tab(Group.Equipment,541,83);
+        if(station==Stations.Jeweler)
+        {
+            Tab(Group.All,332,60);
+            Tab(Group.Decorative,396,130);
+            Tab(Group.Equipment,530,94);
+        }
+        else if(station==Stations.Lapidary)
+        {
+            Tab(Group.Standard,332,89);
+            Tab(Group.Careful,424,78);
+            Tab(Group.Bold,505,55);
+            Tab(Group.Grind,563,61);
+        }
+        else Text("Alloy recipes",332,108,292,Brown,false,true);
         if(MaxRow>0)
         {
             Fill(601,148,18,148,Brown);
@@ -238,7 +309,7 @@ internal sealed class StationMenu : IClickableMenu
         {
             int index=i;
             var recipe=results[i];
-            int x=48+(i%Columns)*93;
+            int x=48+(i%Columns)*(station==Stations.Lapidary?83:station==Stations.Foundry?100:93);
             int y=146+(i-Start)/Columns*80;
             var bounds=R(x,y,74,72);
             bool known=Stations.Unlocked(recipe);
@@ -247,18 +318,18 @@ internal sealed class StationMenu : IClickableMenu
             Fill(x+3,y+3,68,66,focus?new Color(255,239,173):new Color(236,171,96));
             Fill(x+3,y+3,68,4,focus?Color.White*.6f:Ink*.2f);
             Fill(x+3,y+65,68,4,focus?Green*.25f:Color.White*.35f);
-            Icon(recipe.Icon,x+5,y+4,64,!known);
+            Icon(recipe.Mode=="Grind"?recipe.Inputs.First().Key:recipe.Icon,x+5,y+4,64,!known);
             buttons.Add((bounds,sound=>Select(index,sound)));
             if(recipe==active)Fill(x+10,y+64,54,4,Green);
             if(bounds.Contains(mx,my))
                 tip = !known ? "???\nUnlocks at Mining level "+recipe.Level
                     : recipe.Name+"\n"+Purpose(recipe)+(recipe.RingId==null ? "\nUnlocked at Mining level "+recipe.Level : "");
         }
-        Fill(47,317,576,2,Brown*.55f);
+        Fill(47,details+317,576,2,Brown*.55f);
         if(results.Length==0)
         {
-            Text("No matching recipes",48,227,576,Brown,true,true);
-            Button(196,"Show all recipes",true,_=>{group=Group.All; search.Text=""; Filter(true);});
+            Text("No matching recipes",48,227+details/2,576,Brown,true,true);
+            Button(196,"Show all recipes",true,_=>{group=station==Stations.Lapidary?Group.Standard:Group.All; search.Text=""; Filter(true);});
             base.draw(b);
             drawMouse(b);
             return;
@@ -268,34 +339,50 @@ internal sealed class StationMenu : IClickableMenu
         {
             bool pinned=r==active;
             int size=pinned?80:128;
-            Icon(r.Icon,(width-size)/2,333,size,true);
-            Text("???",48,pinned?430:482,576,Ink,true,true);
-            Text("Unlocks at Mining level "+r.Level,48,pinned?469:528,576,Brown,false,true);
+            Icon(r.Icon,(width-size)/2,details+333,size,true);
+            Text("???",48,pinned?details+430:details+482,576,Ink,true,true);
+            Text("Unlocks at Mining level "+r.Level,48,pinned?details+469:details+528,576,Brown,false,true);
             if(pinned) Button(196,"Clear recipe",Stations.CanUse(machine),sound=>Apply(false,sound));
         }
         else
         {
-            Icon(r.Icon,48,338,80);
-            Text(r.Name,143,351,282,Ink,true);
-            Text(Stations.Duration(r.Minutes)+" in-game",434,351,184,Brown,false,true);
-            Text(Purpose(r),143,389,277,Green);
-            if(r.RingId==null)
-                Text("Base price  "+r.Price.ToString("N0")+"g",428,389,190,Brown,false,true);
+            Icon(r.Icon,48,details+338,80);
+            if(r.GemInputs.Length>0)
+                GemSettings.DrawMark(b,Array.IndexOf(r.GemInputs,SelectedGem(r)),
+                    new Vector2(xPositionOnScreen+62,yPositionOnScreen+details+401),1.25f);
+            Text(r.Name,143,details+351,282,Ink,true);
+            Text(Stations.Duration(r.Minutes)+" in-game",434,details+351,184,Brown,false,true);
+            Text(r.GemInputs.Length>0?"Ship or gift":Purpose(r),143,details+389,r.Gem!=null?475:260,Green);
+            if(r.Gem!=null && R(48,details+337,570,80).Contains(mx,my)) tip=Workshops.Values(r.Gem);
+            if(r.RingId==null && r.Gem==null)
+                Text("Base sale  "+r.PriceFor(SelectedGem(r)).ToString("N0")+"g",428,details+389,190,Brown,false,true);
             int column=0;
             bool enough=true;
-            foreach(var (id,count) in r.Inputs)
+            foreach(var (required,count) in r.Inputs)
             {
+                bool socket=r.GemInputs.Length>0 && required==r.Primary;
+                string id=socket?SelectedGem(r):required;
                 int slot=592/r.Inputs.Count;
                 int x=48+column++*slot;
                 var data=ItemRegistry.GetDataOrErrorItem(id);
                 int have=Game1.player.Items.Where(i=>i?.QualifiedItemId==id).Sum(i=>i.Stack);
                 enough &= have>=count;
-                Fill(x,424,slot-16,54,Ink*.09f);
-                Icon(id,x+6,427,48);
+                Fill(x,details+424,slot-16,54,Ink*.09f);
+                Icon(id,x+6,details+427,48);
                 bool compact=r.Inputs.Count>2;
-                Text(data.DisplayName,x+58,compact?440:451,compact?slot-80:slot-158,Ink);
-                Text($"{have} / {count}",compact?x+58:x+slot-92,compact?465:451,compact?slot-80:69,have>=count?Green:Color.DarkRed,false,true);
-                if(R(x,424,slot-16,54).Contains(mx,my)) tip=$"{data.DisplayName}\nNeed {count}     Have {have}";
+                bool cycle=socket && r.GemInputs.Count(g=>Game1.player.Items.Any(i=>i?.QualifiedItemId==g))>1;
+                int inset=cycle?24:0;
+                Text(data.DisplayName,x+58,compact?details+440:details+451,compact?slot-80-inset:slot-158-inset,Ink);
+                Text($"{have} / {count}",compact?x+58:x+slot-92-inset,compact?details+465:details+451,compact?slot-80-inset:69,have>=count?Green:Color.DarkRed,false,true);
+                var ingredient=R(x,details+424,slot-16,54);
+                if(cycle)
+                {
+                    Text(">",x+slot-36,details+451,18,Green);
+                    buttons.Add((ingredient,_=>CycleGem()));
+                }
+                if(ingredient.Contains(mx,my)) tip=socket
+                    ? data.DisplayName+" · Any grade"+(cycle?"\nClick to switch or press G":"")+"\nAutomatic loading uses the first match."
+                    : $"{data.DisplayName}\nNeed {count}     Have {have}";
             }
             bool idle=Stations.CanUse(machine);
             bool ring=r.RingId!=null;
@@ -303,7 +390,16 @@ internal sealed class StationMenu : IClickableMenu
             if(!ring) Button(344,active==r?"Clear recipe":"Set recipe",idle,sound=>Apply(false,sound));
         }
         base.draw(b);
-        if(tip!=null)drawHoverText(b,tip,Game1.smallFont);
+        if(tip!=null)
+        {
+            int right=xPositionOnScreen+width+12;
+            int needed=(int)Game1.smallFont.MeasureString(tip).X+96;
+            if(right+needed<Game1.uiViewport.Width)
+                drawHoverText(b,tip,Game1.smallFont,overrideX:right,overrideY:my);
+            else if(xPositionOnScreen>needed)
+                drawHoverText(b,tip,Game1.smallFont,overrideX:xPositionOnScreen-needed,overrideY:my);
+            else drawHoverText(b,tip,Game1.smallFont);
+        }
         drawMouse(b);
     }
 }

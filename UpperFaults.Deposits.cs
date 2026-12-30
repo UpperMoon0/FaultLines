@@ -152,9 +152,10 @@ internal sealed partial class UpperFaults
 
     private static bool Blast(GameLocation __instance, Vector2 tileLocation, Farmer who)
     {
-        if (!IsNode(__instance, tileLocation, out string kind)) return true;
+        if (!NeedsMiningTurn(__instance, tileLocation)) return true;
         if (DeferBlast(__instance, tileLocation, who ?? Game1.player)) return false;
         if (Installed(__instance, tileLocation) != null || Stability(__instance) == 0) return false;
+        if (!IsNode(__instance, tileLocation, out string kind)) return true;
         if (CoreAt(__instance, tileLocation, out var origin))
         {
             Extract(__instance, origin, tileLocation, who ?? Game1.player, true);
@@ -170,6 +171,7 @@ internal sealed partial class UpperFaults
     {
         if (!InFaults(__instance)) return true;
         Vector2 tile = new(x, y);
+        if (HarvestVein(__instance, tile, stoneId, who)) return false;
         // MineShaft normally supplies these stones' drops. Faults are plain
         // GameLocations, so use the same native stone payout as 668/670.
         if (stoneId is "32" or "34" or "36" or "38" or "40" or "42" or "48" or "50" or "52" or "54"

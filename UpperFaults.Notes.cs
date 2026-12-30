@@ -19,8 +19,9 @@ internal sealed partial class UpperFaults
     }
     private static void LearnGear(Kit kit) => Learn(kit == Link ? "copper" : "kit." + kit.Kind);
 
-    private static void ObserveGear(Item item)
+    private static void ObserveItem(Item item)
     {
+        ObserveWorkshop(item);
         if (item.QualifiedItemId == BagItem)
         {
             foreach (var kit in Gear)
@@ -32,18 +33,23 @@ internal sealed partial class UpperFaults
 
     private static void Observe(Farmer farmer)
     {
-        if (farmer != Game1.player) return;
+        if (notes == null || farmer != Game1.player) return;
         if (Done("Listen") || farmer.modData.ContainsKey(Opened)) Learn("entry");
         foreach (var item in farmer.Items)
-            if (item != null) ObserveGear(item);
+            if (item != null) ObserveItem(item);
+        ObserveStations(farmer);
         var c = farmer.currentLocation;
         if (!InFaults(c) || c.modData.ContainsKey(Closed) || Stability(c) == 0) return;
+        if (c.modData.TryGetValue(Theme, out string theme)) Learn("vein." + theme);
+        if (Depth(c) > 1) Learn("descent");
+        if (farmer.Items.Any(i => i?.QualifiedItemId is "(O)286" or "(O)287" or "(O)288")) Learn("blast");
         if (Stability(c) <= 50) Learn("pressure");
         foreach (var o in LayoutOf(c).Centers)
         {
             if (Microsoft.Xna.Framework.Vector2.DistanceSquared(o, farmer.Tile) > 25) continue;
             if (CoreAt(c, o, out _))
             {
+                Learn("rockfall");
                 Learn("survey");
                 Learn("core." + Property(c, o));
             }
@@ -62,11 +68,13 @@ internal sealed partial class UpperFaults
         helper.Events.Player.InventoryChanged += (_, e) =>
         {
             if (!Context.IsWorldReady || !e.IsLocalPlayer || e.Player != Game1.player) return;
-            foreach (var item in e.Added) ObserveGear(item);
+            foreach (var item in e.Added) ObserveItem(item);
         };
         var entries = new List<(int Level, object Note)>();
         string illustrations = helper.ModContent.GetInternalAssetName("assets/field-notes.png").BaseName;
         string supports = helper.ModContent.GetInternalAssetName("assets/reinforcements.png").BaseName;
+        string journal = helper.ModContent.GetInternalAssetName("assets/workshop-notes.png").BaseName;
+        var lessons = Lessons.ToDictionary(l => l.Id);
         void Add(string id, int level, string title, string icon, int iconCell, string text, params string[] captions)
         {
             var frames = captions.Select((caption, index) => new
@@ -78,9 +86,9 @@ internal sealed partial class UpperFaults
             entries.Add((level, new
             {
                 Id = id, Title = title, Icon = icon, IconCell = iconCell,
-                IconTexture = id == "copper" || id.StartsWith("kit.", StringComparison.Ordinal) ? supports : illustrations,
+                IconTexture = lessons.ContainsKey(id) ? journal : id == "copper" || id.StartsWith("kit.", StringComparison.Ordinal) ? supports : illustrations,
                 Text = text, Level = level, Hidden = true, Frames = frames,
-                Hint = id switch
+                Hint = lessons.TryGetValue(id, out var lesson) ? lesson.Hint : id switch
                 {
                     "entry" => "Inspect the wall on floor 120.",
                     "stability" => "Enter the Upper Faults.",
@@ -210,6 +218,11 @@ internal sealed partial class UpperFaults
         };
         foreach (var trait in Enum.GetValues<Trait>())
             Add("core." + trait, 11, trait + " core", "(O)80", 14 + (int)trait, properties[(int)trait], seams[(int)trait]);
+        for (int i = 0; i < Lessons.Length; i++)
+        {
+            var l = Lessons[i];
+            Add(l.Id, l.Level, l.Title, "(T)Pickaxe", i, l.Text, l.First, l.Second, l.Third);
+        }
         notes.RegisterFieldNotes("Mining", JsonSerializer.Serialize(entries.OrderBy(e => e.Level).Select(e => e.Note)));
     }
 }

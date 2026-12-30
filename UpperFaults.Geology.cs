@@ -92,11 +92,11 @@ internal sealed partial class UpperFaults
             if (!location.objects.ContainsKey(t))
                 t = vertical ? new((x + 8) / 64, y / 64) : new(x / 64, (y - 8) / 64);
         }
-        if (!IsNode(location, t, out _)) return true;
+        if (!NeedsMiningTurn(location, t)) return true;
         if (Defer(location, () =>
         {
             if (who != Game1.player || !CanDepart(location) || who.CurrentTool != __instance
-                || !Near(t) || !IsNode(location, t, out _)) return;
+                || !Near(t) || !NeedsMiningTurn(location, t)) return;
             __instance.DoFunction(location, (int)t.X * 64 + 32, (int)t.Y * 64 + 32, power, who);
         })) return false;
         if (Installed(location, t) == null) return true;

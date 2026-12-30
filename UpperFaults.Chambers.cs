@@ -100,6 +100,7 @@ internal sealed partial class UpperFaults
             Mineral.Ancient => new[] { "32", "38", "40", "42" },
             _ => new[] { "668", "670", "34", "36" }
         };
+        int veinCount = 3 + Math.Min(2, DangerTier(cave)), veinsPlaced = 0;
         int placed = 0, target = Math.Clamp(choices.Count / 12, 64, 105);
         foreach (var tile in choices.OrderBy(_ => rng.Next()))
         {
@@ -120,6 +121,9 @@ internal sealed partial class UpperFaults
                     : new StardewValley.Objects.BreakableContainer(tile,id);
                 obj.showNextIndex.Value = placed % 2 == 0;
             }
+            // Replace scattered rubble only. Keep ore, crates and puzzle rings intact.
+            else if (veinsPlaced < veinCount && placed is 5 or 17 or 31 or 44 or 58)
+                obj = MakeVein(route, veinsPlaced++, rng);
             else if (route == Mineral.Metallic && placed % 9 == 0)
                 obj = new StardewValley.Object(rng.Next(2) == 0 ? "294" : "295", 1);
             else

@@ -8,7 +8,12 @@ internal sealed partial class UpperFaults
     private record Impact(int Cost, int Bonus, int Chance, int Fuse, bool Shock);
     private static int IntAt(GameLocation c, string key, Vector2 t) =>
         c.modData.TryGetValue(At(key, t), out string v) ? int.Parse(v) : 0;
-    private static bool Choice(int level, string id) => skills.GetChoice("Mining", level) == id;
+    // Valley Skills 0.1.0 exposes a screen-local API; its persisted choice keys
+    // are synchronized through the Farmer modData. Native explosions resolve on the host.
+    private static bool Choice(Farmer? actor, int level, string id) =>
+        actor == null || actor == Game1.player
+            ? skills.GetChoice("Mining", level) == id
+            : actor.modData.TryGetValue("NsTut.ValleySkills/Mining/" + level, out string choice) && choice == id;
     private static int Charges(GameLocation c, Vector2 o) =>
         LayoutOf(c).Centers.Count(other => other != o && Mark(c, "Change/Hit", other));
     private static bool LinkedOre(GameLocation c, Vector2 o, int i) =>
@@ -24,7 +29,7 @@ internal sealed partial class UpperFaults
         Math.Max(Forecast(c, o, i, false, null, false, false).Cost,
                  Forecast(c, o, i, false, null, false, true).Cost);
 
-    private static Impact Forecast(GameLocation c, Vector2 o, int i, bool bomb, (int Slot, Kit Kit)? proposed, bool link, bool? hollow = null)
+    private static Impact Forecast(GameLocation c, Vector2 o, int i, bool bomb, (int Slot, Kit Kit)? proposed, bool link, bool? hollow = null, Farmer? actor = null)
     {
         bool core = i < 0;
         Vector2 tile = core ? o : o + Rim[i];
@@ -63,13 +68,13 @@ internal sealed partial class UpperFaults
             var t = o + Rim[slot];
             if (kit.Kind == Support.Anchor) { if (fuse < 0) fuse = slot; continue; }
             if (kit.Kind == Support.Gold) { bonus++; cost += 4; continue; }
-            relief += StrengthOf(kit, Mark(c, "Load", t), Choice(15, "fault.engineer"), core);
+            relief += StrengthOf(kit, Mark(c, "Load", t), Choice(actor, 15, "fault.engineer"), core);
         }
         if (link || Wired(c, o, i)) relief += core ? WireSaving : 3;
         cost = Reduced(cost, relief);
         if (fuse >= 0 && cost >= 12) cost = 1;
         else fuse = -1;
-        int chance = skills.GetLevel("Mining") < 14 ? 0 : stability switch
+        int chance = bomb || skills.GetLevel("Mining") < 14 ? 0 : stability switch
         {
             <= 10 => 100,
             <= 25 => 65,
@@ -77,9 +82,9 @@ internal sealed partial class UpperFaults
             <= 75 => 15,
             _ => 0
         };
-        if (stability <= 50 && Choice(15, "fault.gambler")) chance = Math.Min(100, chance + 20);
-        if (stability <= 25 && Choice(20, "fault.diver")) bonus++;
-        if (cost >= 12 && Choice(20, "fault.warden")) cost -= 4;
+        if (stability <= 50 && Choice(actor, 15, "fault.gambler")) chance = Math.Min(100, chance + 20);
+        if (stability <= 25 && Choice(actor, 20, "fault.diver")) bonus++;
+        if (cost >= 12 && Choice(actor, 20, "fault.warden")) cost -= 4;
         return new(cost, bomb ? 0 : bonus, bomb ? 0 : chance, fuse, shock);
     }
 
@@ -104,7 +109,7 @@ internal sealed partial class UpperFaults
         bool core = i < 0;
         Vector2 tile = core ? o : o + Rim[i];
         if (Mark(c, "Change/Hit", tile)) return;
-        var impact = Predict(c, o, i, bomb);
+        var impact = Forecast(c, o, i, bomb, null, false, actor: who);
         // A support protects this impact even when the hit spends its last charge.
         var fractures = core ? Array.Empty<Vector2>() : Fractures(c, o, i).ToArray();
         int before = Stability(c);

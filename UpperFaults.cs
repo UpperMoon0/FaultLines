@@ -32,6 +32,7 @@ internal sealed partial class UpperFaults
     internal void Register(Harmony harmony)
     {
         helper.Events.Content.AssetRequested += LoadChamberMap;
+        helper.Events.Content.AssetRequested += LoadVeins;
         RegisterReinforcements();
         RegisterSatchel(harmony);
         helper.Events.Input.ButtonPressed += OpenSatchel;

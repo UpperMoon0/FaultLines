@@ -61,6 +61,8 @@ internal static class RingDesigns
         }
     }
 
+    internal static bool KnowsRingRecipe() => Designs.Keys.Any(Known);
+
     internal static bool Known(string key) => Designs.ContainsKey(key) &&
         Game1.player.craftingRecipes.ContainsKey(key) && CraftingRecipe.craftingRecipes.ContainsKey(key);
 
@@ -74,7 +76,7 @@ internal static class RingDesigns
     // Item field and reserve the bench until pickup, without exposing a fake pipe output.
     internal static bool Pending(Placed bench) => bench.lastInputItem.Value is Ring && Stations.For(bench)!=null;
 
-    internal static bool CanRemove(Placed __instance) => Stations.For(__instance)==null ||
+    internal static bool CanRemove(Placed __instance) => !BenchAccess.Managed(__instance) ||
         (!Pending(__instance) && !BenchAccess.Reserved(__instance));
 
     internal static void Advance(Placed __instance,int __0)
@@ -116,7 +118,7 @@ internal static class RingDesigns
 
     internal static bool Craft(Placed bench,StationRecipe design)
     {
-        if (!Stations.CanUse(bench) || !Known(design.Key) || Designs[design.Key]!=design.RingId) return false;
+        if (Stations.For(bench)!=Stations.Jeweler || !Stations.CanUse(bench) || !Known(design.Key) || Designs[design.Key]!=design.RingId) return false;
         if(!Supported(design.Key,out var recipe,out var inputs) || inputs.Count!=design.Inputs.Count ||
            inputs.Any(p=>!design.Inputs.TryGetValue(p.Key,out var n) || n!=p.Value)) return false;
         var player = Game1.player;

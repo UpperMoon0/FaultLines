@@ -180,5 +180,257 @@
     "Price": 560,
     "Sprite": 17,
     "Description": "Fire quartz glows at the open ends of a twisted gold collar."
+  },
+  {
+    "Key": "LaceCollar",
+    "Name": "Lace Collar",
+    "Level": 11,
+    "Minutes": 240,
+    "Inputs": {
+      "(O)334": 3,
+      "(O)80": 6,
+      "(O)881": 4
+    },
+    "Price": 630,
+    "Sprite": 70,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Penny"
+    ],
+    "Description": "Six clear stones hang from a lattice of copper and carved bone."
+  },
+  {
+    "Key": "RootSpiral",
+    "Name": "Root Spiral",
+    "Level": 12,
+    "Minutes": 270,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Bronze": 1,
+      "(O)86": 3,
+      "(O)766": 10
+    },
+    "Price": 790,
+    "Sprite": 71,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Dwarf"
+    ],
+    "Description": "Amber crystals curl around a bronze coil sealed with slime."
+  },
+  {
+    "Key": "SunwheelPin",
+    "Name": "Sunwheel Pin",
+    "Level": 12,
+    "Minutes": 300,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Bronze": 1,
+      "(O)68": 3,
+      "(O)768": 2
+    },
+    "Price": 950,
+    "Sprite": 72,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Haley"
+    ],
+    "Description": "A three-spoked sunwheel that holds a little light after dusk."
+  },
+  {
+    "Key": "IcicleDrops",
+    "Name": "Icicle Drops",
+    "Level": 13,
+    "Minutes": 350,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Electrum": 1,
+      "(O)84": 3,
+      "(O)338": 2
+    },
+    "Price": 1200,
+    "Sprite": 73,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Sebastian"
+    ],
+    "Description": "Three pale drops swing from a mirror-bright ear chain."
+  },
+  {
+    "Key": "NightwingClasp",
+    "Name": "Nightwing Clasp",
+    "Level": 14,
+    "Minutes": 360,
+    "Inputs": {
+      "(O)NsTut.FaultLines_DamascusSteel": 1,
+      "(O)575": 1,
+      "(O)767": 6
+    },
+    "Price": 1250,
+    "Sprite": 74,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Abigail"
+    ],
+    "Description": "A black glass cabochon clasps two folded bat wings."
+  },
+  {
+    "Key": "VioletCascade",
+    "Name": "Violet Cascade",
+    "Level": 15,
+    "Minutes": 400,
+    "Inputs": {
+      "(O)334": 5,
+      "(O)66": 5,
+      "(O)338": 3
+    },
+    "Price": 1520,
+    "Sprite": 75,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Emily"
+    ],
+    "Description": "Five amethysts fall in steps from a bright copper braid."
+  },
+  {
+    "Key": "OpalFan",
+    "Name": "Opal Fan",
+    "Level": 15,
+    "Minutes": 440,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Electrum": 2,
+      "(O)564": 1,
+      "(O)881": 10
+    },
+    "Price": 1700,
+    "Sprite": 76,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Haley"
+    ],
+    "Description": "A carved folding fan with a shifting opal at the hinge."
+  },
+  {
+    "Key": "CalderaCrown",
+    "Name": "Caldera Crown",
+    "Level": 16,
+    "Minutes": 540,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Embersteel": 2,
+      "(O)82": 4,
+      "(O)848": 6
+    },
+    "Price": 2580,
+    "Sprite": 77,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Clint"
+    ],
+    "Description": "Four fire quartz peaks rise above a seam of glowing cinders."
+  },
+  {
+    "Key": "WatchfulEye",
+    "Name": "Watchful Eye",
+    "Level": 17,
+    "Minutes": 480,
+    "Inputs": {
+      "(O)NsTut.FaultLines_DamascusSteel": 2,
+      "(O)562": 1,
+      "(O)769": 5
+    },
+    "Price": 2160,
+    "Sprite": 78,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Dwarf"
+    ],
+    "Description": "A narrow golden pupil follows the light across rippled steel."
+  },
+  {
+    "Key": "JadeScales",
+    "Name": "Jade Scales",
+    "Level": 17,
+    "Minutes": 550,
+    "Inputs": {
+      "(O)NsTut.FaultLines_Bronze": 3,
+      "(O)70": 4,
+      "(O)766": 20
+    },
+    "Price": 2600,
+    "Sprite": 79,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Caroline"
+    ],
+    "Description": "Overlapping jade scales form a supple wrist guard."
+  },
+  {
+    "Key": "AuroraTorque",
+    "Name": "Aurora Torque",
+    "Level": 18,
+    "Minutes": 740,
+    "Inputs": {
+      "(O)910": 1,
+      "(O)60": 2,
+      "(O)338": 5
+    },
+    "Price": 4950,
+    "Sprite": 80,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Emily"
+    ],
+    "Description": "Emeralds glow at the tips of a glass-sheathed green collar."
+  },
+  {
+    "Key": "CometChain",
+    "Name": "Comet Chain",
+    "Level": 19,
+    "Minutes": 690,
+    "Inputs": {
+      "(O)NsTut.FaultLines_StarfallAlloy": 1,
+      "(O)64": 3,
+      "(O)768": 6
+    },
+    "Price": 3800,
+    "Sprite": 81,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Penny"
+    ],
+    "Description": "Three crimson comets trail tiny flecks of sunlight."
+  },
+  {
+    "Key": "EclipseLocket",
+    "Name": "Eclipse Locket",
+    "Level": 20,
+    "Minutes": 860,
+    "Inputs": {
+      "(O)910": 1,
+      "(O)575": 3,
+      "(O)769": 10
+    },
+    "Price": 5600,
+    "Sprite": 82,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Sebastian"
+    ],
+    "Description": "A dark glass disc eclipses a luminous metal halo."
+  },
+  {
+    "Key": "PrismButterfly",
+    "Name": "Prism Butterfly",
+    "Level": 20,
+    "Minutes": 1080,
+    "Inputs": {
+      "(O)NsTut.FaultLines_PrismaticAlloy": 1,
+      "(O)72": 2,
+      "(O)848": 10
+    },
+    "Price": 7800,
+    "Sprite": 83,
+    "WorkshopArt": true,
+    "LikedBy": [
+      "Abigail"
+    ],
+    "Description": "Twin diamonds scatter rainbows across four enamel wings."
   }
 ]

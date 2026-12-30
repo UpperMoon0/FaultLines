@@ -9,6 +9,7 @@ namespace FaultLines;
 
 internal sealed partial class UpperFaults
 {
+    internal const string MusicCue = "NsTut.FaultLines_SubterraneanLoop";
     private const string MapRoot = "Maps/NsTut.FaultLines/";
     private static string MapAsset(int layout, Mineral route) => $"{MapRoot}{route}_{layout}";
 
@@ -60,6 +61,7 @@ internal sealed partial class UpperFaults
         const int width = 66, height = 54;
         var layout = Plan(index, route);
         var map = new Map();
+        map.Properties["Music"] = MusicCue;
         var sheet = new TileSheet("Fault", map, texture, new Size(32, ChamberFloor.AtlasRows), new Size(16, 16));
         map.AddTileSheet(sheet);
         Layer Add(string name)

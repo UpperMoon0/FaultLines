@@ -131,4 +131,3 @@ internal sealed partial class UpperFaults
             "Silver adds 25% of the base price.", "Gold adds 50% in total.", "Iridium adds 100%. Compare the polish cost.")
     };
 }
-

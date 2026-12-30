@@ -113,6 +113,10 @@ internal static class Workshops
         else obj.modData[Training]=Stations.Mining.ToString();
     }
 
+    internal static int PinnedLevel(Placed machine) =>
+        machine.modData.TryGetValue(Training,out var saved) && int.TryParse(saved,out int level)
+            ? level : Stations.Mining;
+
     // Only roll once, after the game accepts and pays for a load. Probes, harvest
     // checks and save reloads never recalculate a stone's grade.
     internal static void FinishLoad(Placed __instance,MachineData __0,Item __1,bool __2,bool __result)
@@ -127,8 +131,7 @@ internal static class Workshops
         if(__instance.ItemId!=Stations.Lapidary.Id) return;
         var cut=Stations.Lapidary.Recipes.FirstOrDefault(r=>ReferenceEquals(r.Machine,__0));
         if(cut?.Gem==null) return;
-        int skill=Placed.autoLoadFrom!=null && __instance.modData.TryGetValue(Training,out var saved)
-            && int.TryParse(saved,out int level)?level:Stations.Mining;
+        int skill=Placed.autoLoadFrom!=null ? PinnedLevel(__instance) : Stations.Mining;
         var (chip,fine,perfect)=Odds(cut.Mode,skill);
         int roll=Game1.random.Next(100);
         string grade=roll<chip?"Chipped":roll<100-fine-perfect?"Standard":roll<100-perfect?"Fine":"Flawless";

@@ -21,7 +21,7 @@ At Mining 12, build a Foundry with 80 Stone, 5 Iron Bars, 3 Gold Bars and 10 Coa
 
 ## Lapidary
 
-At Mining 13, build one with 40 Wood, 3 Iron Bars, 5 Refined Quartz and a Diamond. Cut Topaz, Amethyst, Aquamarine, Jade, Emerald, Ruby, Diamond, Quartz, Earth Crystal, Frozen Tear, Fire Quartz, Opal, Obsidian or Tigerseye. The menu shows the odds. Hover over the selected cut for base prices.
+At Mining 13, build one with 40 Wood, 3 Iron Bars, 5 Refined Quartz and a Diamond. Cut Topaz, Amethyst, Aquamarine, Jade, Emerald, Ruby, Diamond, Quartz, Earth Crystal, Frozen Tear, Fire Quartz, Opal, Obsidian or Tigerseye. Craft once uses your current Mining level. Automatic cuts use the level of the farmer who set the recipe at the time they set it. Check the Auto line for the saved odds. Clear and set the recipe again to refresh them. Hover over the selected cut for base prices.
 
 | Cut at unlock | Chipped | Standard | Fine | Flawless |
 |---|---:|---:|---:|---:|
@@ -156,7 +156,7 @@ Fine Jewelry is made for sale or gifting. These pieces cannot be equipped. Look 
 
 **Starting from ore.** The table assumes you already have the bar. For example, five Gold Ore, one Coal and one Fire Quartz are worth 240g together. Smelting the gold adds 110g and making an Ember Torc adds another 210g. With one regular furnace, the first piece takes 300 + 270 = 570 minutes. Smelt the next bar while the bench runs to finish another torc every 300 minutes with immediate reloading.
 
-Machine timers advance during sleep. A bench loaded at 10 p.m. gets 640 processing minutes by morning. That finishes every design except the Diamond Diadem, which has 200 minutes left at 6 a.m. Load a Diadem by 6:40 p.m. for a morning pickup.
+Machine timers advance during sleep. A bench loaded at 10 p.m. gets 640 processing minutes by morning. Designs taking more than 640 minutes continue the next day. A Diamond Diadem still needs 200 minutes at 6 a.m. Load a Diadem by 6:40 p.m. for a morning pickup.
 
 ## Mining 7 — Ore Grinder
 

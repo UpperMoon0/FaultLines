@@ -39,14 +39,21 @@ internal sealed class StationMenu : IClickableMenu
     private int MaxRow => Math.Max(0,(results.Length+Columns-1)/Columns-Rows);
     private StationRecipe Current => results[selected];
 
+    private static string CutOdds(StationRecipe recipe,int level)
+    {
+        var (chip,fine,perfect)=Workshops.Odds(recipe.Mode,level);
+        return $"Chipped {chip}%   Standard {100-chip-fine-perfect}%   Fine {fine}%   Flawless {perfect}%";
+    }
+
     private string Purpose(StationRecipe recipe)
     {
         if(station==Stations.Foundry) return "Alloy · Ship for profit";
         if(recipe.Mode=="Grind") return "4 powder for careful cuts";
         if(recipe.Gem!=null)
         {
-            var (chip,fine,perfect)=Workshops.Odds(recipe.Mode,Stations.Mining);
-            return $"Chipped {chip}%   Standard {100-chip-fine-perfect}%   Fine {fine}%   Flawless {perfect}%";
+            string odds=CutOdds(recipe,Stations.Mining);
+            return Stations.Fixed(machine)==recipe && Workshops.PinnedLevel(machine)!=Stations.Mining
+                ? "Craft once   "+odds : odds;
         }
         return recipe.RingId == null
         ? "Fine Jewelry · Ship or gift"
@@ -253,7 +260,16 @@ internal sealed class StationMenu : IClickableMenu
         Game1.drawDialogueBox(xPositionOnScreen,yPositionOnScreen-64,width,height+64,false,true);
         var active=Stations.Fixed(machine);
         Text(station.Name,48,56,320,Ink,true);
-        if(active!=null) Text("Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
+        if(active?.Gem!=null && Stations.Unlocked(active))
+        {
+            int level=Workshops.PinnedLevel(machine);
+            Text("Auto  /  "+active.Name+"  /  Mining "+level,308,47,309,Green,false,true);
+            var (chip,fine,perfect)=Workshops.Odds(active.Mode,level);
+            Text($"Chipped {chip}%   Fine {fine}%   Flawless {perfect}%",308,71,309,Brown,false,true);
+            if(R(308,30,309,54).Contains(mx,my))
+                tip=CutOdds(active,level)+"\nClear and set again to use your Mining level.";
+        }
+        else if(active!=null) Text("Fixed  /  "+(Stations.Unlocked(active)?active.Name:"???"),366,57,247,Green,false,true);
         Fill(48,85,274,46,search.Selected?Green:Brown);
         Fill(51,88,268,40,new Color(255,234,181));
         Text(query.Length==0 && !search.Selected?"Search recipes":query+(search.Selected?"|":""),62,108,217,Ink);

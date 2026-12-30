@@ -661,7 +661,15 @@ public sealed class Checks : Mod
                             f.experiencePoints[3]=thresholds[(int)type.GetProperty("Level")!.GetValue(entry)!]-1;
                             Check(!Act("Pin",obj,key),"early pin "+key);
                             f.experiencePoints[3]++;
-                            Check(Act("Pin",obj,key) && Move(source,obj) && !source.Items.Any(i=>i!=null),"load "+key);
+                            Check(Act("Pin",obj,key),"pin "+key);
+                            if(key=="StandardCutTopaz")
+                            {
+                                int Pinned()=>(int)def.Assembly.GetType("FaultLines.Workshops")!
+                                    .GetMethod("PinnedLevel",BindingFlags.NonPublic|BindingFlags.Static)!.Invoke(null,new object[]{obj})!;
+                                f.experiencePoints[3]=thresholds[20];
+                                Check(Pinned()==13 && Act("Pin",obj,key) && Pinned()==20,"saved and refreshed cutting odds");
+                            }
+                            Check(Move(source,obj) && !source.Items.Any(i=>i!=null),"load "+key);
                             var output=obj.heldObject.Value;
                             var gem=(string?)type.GetProperty("Gem")!.GetValue(entry);
                             Check(output!=null && (gem==null?output.QualifiedItemId==(string)type.GetProperty("Icon")!.GetValue(entry)!:

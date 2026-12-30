@@ -16,7 +16,8 @@ internal sealed partial class UpperFaults
     private const string Id = "NsTut.FaultLines_UpperFaults";
     private const string Key = "NsTut.FaultLines/Upper/";
     private const string Node = Key + "Node";
-    private const string Opened = Key + "Opened";
+    private const string Opened = Key + "Opened"; // Personal legacy tuning proof.
+    private const string FarmOpened = Key + "FarmOpened"; // Host-owned permanent world unlock.
     private const string Closed = Key + "Closed";
     private static readonly Vector2 Fissure = new(13, 5);
     private readonly IModHelper helper;
@@ -49,7 +50,11 @@ internal sealed partial class UpperFaults
         };
         helper.GameContent.InvalidateCache("Data/Locations");
         helper.Events.GameLoop.DayStarted += (_, _) => { CleanupBranches(); Prepare(); };
-        helper.Events.GameLoop.SaveLoaded += (_, _) => Prepare();
+        helper.Events.GameLoop.SaveLoaded += (_, _) => { RefreshSharedEntrance(); Prepare(); };
+        helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) =>
+        {
+            if (Context.IsWorldReady) RefreshSharedEntrance();
+        };
         helper.Events.GameLoop.DayEnding += (_, _) =>
         {
             CleanupBranches();
@@ -66,7 +71,7 @@ internal sealed partial class UpperFaults
             hazard.Value = new Hazard();
             if (InFaults(e.NewLocation))
             {
-                if (!Eligible || !e.Player.modData.ContainsKey(Opened) || e.NewLocation.modData.ContainsKey(Closed)) { Leave(); return; }
+                if (!SharedEntranceOpen || e.NewLocation.modData.ContainsKey(Closed) || Stability(e.NewLocation) == 0) { Leave(); return; }
                 hazard.Value.Last = Stability(e.NewLocation);
                 OnVisit(e.NewLocation);
             }
@@ -74,7 +79,7 @@ internal sealed partial class UpperFaults
         helper.Events.Input.ButtonPressed += Act;
         helper.Events.Display.RenderedHud += DrawHud;
         helper.Events.GameLoop.UpdateTicked += Tick;
-        helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;
+        RegisterTravel();
         helper.Events.Display.RenderingStep += DrawDeposits;
         RegisterTurns();
         RegisterDeposits(harmony);
@@ -83,24 +88,44 @@ internal sealed partial class UpperFaults
     }
 
     private static bool Eligible => skills.GetLevel("Mining") >= 11;
-    private static bool Entrance(GameLocation location) => location is MineShaft { mineLevel: 120 } && Eligible;
+    // The physical entrance belongs to the farm. A farmer's prior tuning
+    // proof upgrades old saves, including farmers who are not currently online.
+    // The local proof also permits immediate entry after tuning, before host sync.
+    private static bool SharedEntranceOpen =>
+        Game1.MasterPlayer.modData.ContainsKey(FarmOpened) || Game1.player.modData.ContainsKey(Opened)
+        || (Context.IsMainPlayer && Game1.getAllFarmers().Any(f => f.modData.ContainsKey(Opened)));
+
+    private static void RefreshSharedEntrance()
+    {
+        if (Context.IsMainPlayer && !Game1.MasterPlayer.modData.ContainsKey(FarmOpened)
+            && Game1.getAllFarmers().Any(f => f.modData.ContainsKey(Opened)))
+            Game1.MasterPlayer.modData[FarmOpened] = "1";
+    }
+
+    private static bool Entrance(GameLocation location) =>
+        location is MineShaft { mineLevel: 120 } && (Eligible || SharedEntranceOpen);
     private static bool Near(Vector2 tile) => Utility.tileWithinRadiusOfPlayer((int)tile.X, (int)tile.Y, 1, Game1.player);
 
     private static void StrikeWall(GameLocation location, int x, int y, Farmer who)
     {
         if (who != Game1.player || new Vector2(x / 64, y / 64) != Fissure || !Entrance(location)
-            || !Near(Fissure) || who.modData.ContainsKey(Opened)) return;
+            || !Near(Fissure) || SharedEntranceOpen) return;
         Game1.showGlobalMessage("The stone rings but won't break. Inspect it up close.");
     }
 
     private static void Leave() => Game1.enterMine(120);
 
+    private static bool EntryAvailable(GameLocation? cave) =>
+        cave != null && !cave.modData.ContainsKey(Closed) && Stability(cave) > 0;
+
     private static void Enter()
     {
         if (!Entrance(Game1.currentLocation) || !Near(Fissure)) return;
-        if (!Game1.player.modData.ContainsKey(Opened))
-            InspectSeal();
-        else if (Game1.getLocationFromName(Id) is not { } cave || cave.modData.ContainsKey(Closed))
+        if (!SharedEntranceOpen)
+        {
+            if (Eligible) InspectSeal();
+        }
+        else if (!EntryAvailable(Game1.getLocationFromName(Id)))
             Game1.showGlobalMessage("The passage is blocked until tomorrow.");
         else Game1.warpFarmer(Id, (int)EntryLadder.X, (int)EntryLadder.Y + 1, 2);
     }

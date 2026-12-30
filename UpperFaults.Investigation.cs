@@ -10,6 +10,12 @@ internal sealed partial class UpperFaults
     // doesn't establish that this particular player has reached the summit.
     private const string OrderDay = Key + "ForkDay";
     private const string PitchIndex = Key + "Pitch";
+    private const string RefundBar = Key + "RefundForkBar";
+    private const string RefundShards = Key + "RefundForkShards";
+    private const string OpeningClaim = Key + "OpeningClaim";
+    // Fault Lines' Mining skill definition has vanilla level 10 at 15,000
+    // XP, then 5,000 XP for Mining 11. Valley Skills' GetLevel is screen-local.
+    private const int OpeningRankXp = 20000;
     private const string IridiumBarId = "(O)337";
     private const string Cinders = "(O)848";
     private static readonly TaskStep[] Investigation = {
@@ -33,13 +39,96 @@ internal sealed partial class UpperFaults
             "Interact with the turquoise crack on floor 120.", 0)
     };
 
+    private static bool ReadOpeningClaim(Farmer farmer, out int day, out string token)
+    {
+        day = -1;
+        token = "";
+        if (!farmer.modData.TryGetValue(OpeningClaim, out string raw)) return false;
+        var parts = raw.Split('/');
+        if (parts.Length != 2 || !int.TryParse(parts[0], out day)
+            || !Guid.TryParseExact(parts[1], "N", out _)) return false;
+        token = parts[1];
+        return true;
+    }
+
+    // FarmOpened carries the accepted farmer and request ID atomically in
+    // one host-owned synchronized key; legacy migration uses the value "1".
+    private static bool ConfirmedOpener(Farmer farmer) =>
+        Game1.MasterPlayer.modData.TryGetValue(FarmOpened, out var decision)
+        && decision.Split('/') is {Length:2} parts
+        && long.TryParse(parts[0], out long winner) && winner == farmer.UniqueMultiplayerID
+        && Guid.TryParseExact(parts[1], "N", out _);
+
+    private static bool CanClaimOpening(Farmer f, int day) =>
+        day == Game1.Date.TotalDays && f.health > 0
+        && f.experiencePoints[Farmer.miningSkill] >= OpeningRankXp
+        && f.currentLocation is MineShaft {mineLevel:120}
+        && Utility.tileWithinRadiusOfPlayer((int)Fissure.X, (int)Fissure.Y, 1, f)
+        && f.modData.ContainsKey(Key + "Done/Listen")
+        && CommissionReady(f) && EchoIndex(f) == Echoes.Length - 1;
+
+    private static bool AcceptOpeningClaim(Farmer farmer)
+    {
+        if (!Context.IsMainPlayer || Game1.MasterPlayer.modData.ContainsKey(FarmOpened)
+            || !ReadOpeningClaim(farmer, out int day, out string token)
+            || !CanClaimOpening(farmer, day)) return false;
+        Game1.MasterPlayer.modData[FarmOpened] = farmer.UniqueMultiplayerID + "/" + token;
+        return true;
+    }
+
+    private static void ProcessOpeningClaims()
+    {
+        if (!Context.IsMainPlayer || Game1.MasterPlayer.modData.ContainsKey(FarmOpened)) return;
+        RefreshSharedEntrance();
+        foreach (var farmer in Game1.getOnlineFarmers())
+            if (AcceptOpeningClaim(farmer)) break;
+    }
+
+    private static void SubmitOpeningClaim(Farmer farmer)
+    {
+        if (farmer != Game1.player || SharedEntranceOpen || !CanClaimOpening(farmer, Game1.Date.TotalDays)) return;
+        if (!ReadOpeningClaim(farmer, out int day, out _) || day != Game1.Date.TotalDays)
+            farmer.modData[OpeningClaim] = Game1.Date.TotalDays + "/" + Guid.NewGuid().ToString("N");
+        // In co-op every screen submits the same durable claim protocol.
+        // The host resolves them on its next shared update. Solo entry can
+        // resolve immediately without waiting on a network cycle.
+        if (Context.IsMainPlayer && Game1.getOnlineFarmers().Count() == 1)
+        {
+            ProcessOpeningClaims();
+            CompleteOpeningClaim();
+        }
+        else Game1.showGlobalMessage("The final note hangs in the air. Waiting for the passage...");
+    }
+
+    private static void CompleteOpeningClaim()
+    {
+        var farmer = Game1.player;
+        if (ConfirmedOpener(farmer))
+        {
+            farmer.modData.Remove(OpeningClaim);
+            farmer.modData.Remove(PitchIndex);
+            if (farmer.modData.ContainsKey(Opened)) return;
+            farmer.modData[Opened] = "1";
+            if (farmer.currentLocation is MineShaft {mineLevel:120} && Near(Fissure))
+            {
+                farmer.currentLocation.playSound("boulderBreak");
+                Game1.createRadialDebris(farmer.currentLocation, 14, 13, 5, 8, false);
+            }
+            OfferLessons();
+            Game1.showGlobalMessage("The last note fades. A cool draft rises from the Upper Faults.");
+            return;
+        }
+        if (SharedEntranceOpen || !ReadOpeningClaim(farmer, out int day, out _) || !CanClaimOpening(farmer, day))
+            farmer.modData.Remove(OpeningClaim);
+    }
+
     private static bool CommissionReady(Farmer f) =>
         f.modData.TryGetValue(OrderDay, out var value) && int.TryParse(value, out int day)
         && Game1.Date.TotalDays > day;
 
     private static string? NextClue(Farmer f)
     {
-        if (f.modData.ContainsKey(Opened)) return null;
+        if (SharedEntranceOpen || f.modData.ContainsKey(Opened)) return null;
         if (!f.modData.ContainsKey(Key + "Done/Listen")) return "Listen";
         if (f.modData.ContainsKey(OrderDay)) return CommissionReady(f) ? "Tune" : "Temper";
         // Skull Cavern starts at mine level 121. The game excludes side branches.
@@ -51,10 +140,19 @@ internal sealed partial class UpperFaults
 
     private static void SyncInvestigation()
     {
+        CompleteOpeningClaim();
         var f = Game1.player;
         var next = NextClue(f);
+        // Another farmer's investigation removes redundant objectives without
+        // crediting this farmer with personal completions they never performed.
+        bool unlockedByAnother = SharedEntranceOpen && !f.modData.ContainsKey(Opened);
+        if (unlockedByAnother) CancelUnusedCommission(f);
         foreach (var step in Investigation)
-            if (step.Id != next && f.hasQuest(Tag + step.Id)) f.completeQuest(Tag + step.Id);
+            if (step.Id != next && f.hasQuest(Tag + step.Id))
+            {
+                if (unlockedByAnother) f.removeQuest(Tag + step.Id);
+                else f.completeQuest(Tag + step.Id);
+            }
         if (next == null) return;
         // Older playtests assigned the final entry objective immediately.
         if (f.hasQuest(Tag + "Open"))
@@ -63,6 +161,47 @@ internal sealed partial class UpperFaults
             f.modData.Remove(Key + "Done/Offered/Open");
         }
         if (!f.hasQuest(Tag + next)) f.addQuest(Tag + next);
+    }
+
+    // Commissions debit the owning inventory, which can race a remote
+    // farmer opening the entrance. Refund only a paid, unused personal order;
+    // keep each remainder in the owning farmer's save until space is available.
+    private static void CancelUnusedCommission(Farmer f)
+    {
+        if (f != Game1.player || !SharedEntranceOpen || f.modData.ContainsKey(Opened) || ConfirmedOpener(f)) return;
+        if (f.modData.TryGetValue(OrderDay, out var paid) && int.TryParse(paid, out _))
+        {
+            f.modData[RefundBar] = "1";
+            f.modData[RefundShards] = "5";
+        }
+        f.modData.Remove(OrderDay);
+        f.modData.Remove(PitchIndex);
+        foreach (string letter in new[] {"Invitation", "Echoes", "Fork"})
+        {
+            f.mailbox.Remove(Tag + letter);
+            f.mailForTomorrow.Remove(Tag + letter);
+        }
+        if (!Context.IsPlayerFree) return;
+        bool pending = f.modData.ContainsKey(RefundBar) || f.modData.ContainsKey(RefundShards);
+        RefundRemaining(f, RefundBar, IridiumBarId, 1);
+        RefundRemaining(f, RefundShards, Cinders, 5);
+        if (pending && !f.modData.ContainsKey(RefundBar) && !f.modData.ContainsKey(RefundShards))
+            Game1.showGlobalMessage("Clint returned the materials for your unused tuning fork.");
+    }
+
+    private static void RefundRemaining(Farmer f, string key, string itemId, int max)
+    {
+        if (!f.modData.TryGetValue(key, out var raw)) return;
+        if (!int.TryParse(raw, out var count) || count <= 0 || count > max)
+        {
+            f.modData.Remove(key);
+            return;
+        }
+        // Vanilla returns only the uninserted portion, including partial
+        // stack merges. Never leave the refund in a transient overflow menu.
+        var remainder = f.addItemToInventory(ItemRegistry.Create(itemId, count));
+        if (remainder == null) f.modData.Remove(key);
+        else f.modData[key] = remainder.Stack.ToString();
     }
 
     private static bool HasMaterials(Farmer f) =>
@@ -101,6 +240,11 @@ internal sealed partial class UpperFaults
 
     private static void InspectSeal()
     {
+        if (ReadOpeningClaim(Game1.player, out int day, out _) && day == Game1.Date.TotalDays)
+        {
+            Game1.showGlobalMessage("Waiting for the passage to open.");
+            return;
+        }
         if (!Done("Listen"))
         {
             Record("Listen");
@@ -138,7 +282,7 @@ internal sealed partial class UpperFaults
 
     private static void AnswerEcho(Farmer f, int step, string answer)
     {
-        if (answer == "stop" || f != Game1.player || !Entrance(Game1.currentLocation)
+        if (answer == "stop" || f != Game1.player || !Eligible || SharedEntranceOpen || !Entrance(Game1.currentLocation)
             || !Near(Fissure) || NextClue(f) != "Tune" || EchoIndex(f) != step) return;
         if (answer != Echoes[step].Answer)
         {
@@ -154,11 +298,6 @@ internal sealed partial class UpperFaults
             Game1.showGlobalMessage("The seam widens. Listen again.");
             return;
         }
-        f.modData.Remove(PitchIndex);
-        f.modData[Opened] = "1";
-        Game1.currentLocation.playSound("boulderBreak");
-        Game1.createRadialDebris(Game1.currentLocation, 14, 13, 5, 8, false);
-        OfferLessons();
-        Game1.showGlobalMessage("The last note fades. A cool draft rises from the Upper Faults.");
+        SubmitOpeningClaim(f);
     }
 }

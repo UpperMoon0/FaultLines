@@ -149,7 +149,7 @@ internal sealed partial class UpperFaults
             // Draw after the mine wall and behind farmers, even at the threshold.
             fissureSheet ??= helper.ModContent.Load<Texture2D>("assets/fissure.png");
             var threshold = Game1.GlobalToLocal(Game1.viewport, (Fissure + new Vector2(.5f, 1)) * 64);
-            var frame = Game1.player.modData.ContainsKey(Opened) ? 36 : 0;
+            var frame = SharedEntranceOpen ? 36 : 0;
             e.SpriteBatch.Draw(fissureSheet, threshold - new Vector2(14, 38) * 4,
                 new Rectangle(frame, 0, 36, 48), Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
             return;

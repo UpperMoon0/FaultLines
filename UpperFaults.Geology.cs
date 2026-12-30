@@ -106,7 +106,7 @@ internal sealed partial class UpperFaults
 
     private static string? Brace(GameLocation c, Vector2 tile, Farmer who)
     {
-        if (who != Game1.player || who.currentLocation != c || !Near(tile) || !Eligible || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
+        if (who != Game1.player || who.currentLocation != c || !Near(tile) || !SharedEntranceOpen || Stability(c) == 0 || !Locate(c, tile, out var o, out int i)) return "Out of reach.";
         int level = skills.GetLevel("Mining");
         string? id = HeldGear(who);
         if (who.CurrentTool is Pickaxe)

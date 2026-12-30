@@ -40,7 +40,29 @@ internal sealed class BenchAccess
         };
         mod.Events.Multiplayer.PeerDisconnected+=(_,e)=>Screens.Value.ReleasePlayer(e.Peer.PlayerID);
         mod.Events.GameLoop.DayEnding+=(_,_)=>Screens.Value.Close();
+        mod.Events.GameLoop.SaveLoaded+=(_,_)=>RecoverReservations();
         mod.Events.GameLoop.ReturnedToTitle+=(_,_)=>Screens.Value=new();
+    }
+
+    // Reservation tokens live in synchronized object data; the owning lease is
+    // process-local. A save taken before release must not lock a restarted farm.
+    private static void RecoverReservations()
+    {
+        if (!Context.IsMainPlayer) return;
+        Utility.ForEachLocation(location =>
+        {
+            foreach (var bench in location.objects.Values)
+                RecoverReservation(bench);
+            return true;
+        }, includeInteriors: true, includeGenerated: false);
+    }
+
+    private static void RecoverReservation(Placed bench)
+    {
+        if (!Managed(bench) || !bench.modData.ContainsKey(Token) || Reserved(bench)) return;
+        bench.modData.Remove(Token);
+        if (bench.heldObject.Value != null && bench.MinutesUntilReady <= 0)
+            bench.readyForHarvest.Value = true;
     }
 
     private static Ticket Describe(Placed bench)=>new(Guid.NewGuid().ToString("N"),bench.Location.NameOrUniqueName,
@@ -272,6 +294,8 @@ internal sealed class BenchAccess
         if(editing!=null) Release(editing);
         editing=null;
         menu=null;
+        if(waiting is { } pending && !Game1.IsMasterGame)
+            Send(pending.Ticket,Cancel,Game1.MasterPlayer.UniqueMultiplayerID);
         waiting=null;
         foreach(var lease in leases.Values) Release(lease);
         hopperRetries.Clear();

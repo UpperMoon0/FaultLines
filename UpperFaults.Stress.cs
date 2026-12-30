@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using StardewValley;
+using StardewModdingAPI;
 
 namespace FaultLines;
 
@@ -104,6 +105,67 @@ internal sealed partial class UpperFaults
         }
     }
 
+    private const string RemoteGearEffect = Key + "RemoteGearEffect/";
+    private const string GearEffectAcknowledged = Key + "GearEffectAcknowledged/";
+    private enum GearEncounter { Fuse, Gold }
+
+    private static int GearEncounterRank(GearEncounter effect) => effect == GearEncounter.Fuse ? 16 : 18;
+    private static string GearEncounterNote(GearEncounter effect) => effect == GearEncounter.Fuse ? "kit.Anchor" : "kit.Gold";
+    // Match the Mining provider's explicit 11–20 XP costs in skills.json.
+    // Valley Skills exposes local-screen GetLevel but no remote Farmer rank.
+    private static bool RemoteMiningRankAtLeast(Farmer actor, int level)
+    {
+        int threshold = OpeningRankXp;
+        for (int rank = 12; rank <= level; rank++) threshold += 5000 + 500 * (rank - 11);
+        return actor.experiencePoints[Farmer.miningSkill] >= threshold;
+    }
+
+    private static int GearEffectStage(Farmer farmer, string key) =>
+        farmer.modData.TryGetValue(key, out string raw) && int.TryParse(raw, out int stage) ? Math.Clamp(stage,0,2) : 0;
+
+    private static void RecordGearEncounter(Farmer actor, GearEncounter effect, bool lesson)
+    {
+        if (actor == Game1.player)
+        {
+            Learn(GearEncounterNote(effect));
+            if (lesson) Achieve(effect.ToString());
+            return;
+        }
+        if (!Context.IsMainPlayer) return;
+        // Native blasts are authoritative on the host but the field-note and
+        // lesson APIs act on the owning screen. Persist a monotonic outcome
+        // (discovered=1, also rank-qualified lesson=2) by actor and encounter.
+        // Like the owner's note/Done keys, this survives disconnects/reloads
+        // and never needs a new entry for repeating an already-known effect.
+        string key = RemoteGearEffect + actor.UniqueMultiplayerID + "/" + effect;
+        int stage = lesson && RemoteMiningRankAtLeast(actor, GearEncounterRank(effect)) ? 2 : 1;
+        if (stage > GearEffectStage(Game1.MasterPlayer, key))
+            Game1.MasterPlayer.modData[key] = stage.ToString();
+    }
+
+    private static void DeliverRemoteGearEffects()
+    {
+        foreach (var effect in Enum.GetValues<GearEncounter>())
+        {
+            var farmer = Game1.player;
+            int stage = GearEffectStage(Game1.MasterPlayer, RemoteGearEffect + farmer.UniqueMultiplayerID + "/" + effect);
+            string ack = GearEffectAcknowledged + effect;
+            int delivered = GearEffectStage(farmer, ack);
+            if (stage <= delivered || delivered == 1 && stage == 2
+                && skills.GetLevel("Mining") < GearEncounterRank(effect)) continue;
+            Learn(GearEncounterNote(effect));
+            // If the owner is not presently eligible, retain the qualified
+            // outcome for a later update. Early-stage discoveries never become
+            // lesson credit merely because the owner has since advanced.
+            if (stage == 2 && skills.GetLevel("Mining") >= GearEncounterRank(effect))
+            {
+                Achieve(effect.ToString());
+                farmer.modData[ack] = "2";
+            }
+            else farmer.modData[ack] = "1";
+        }
+    }
+
     private static void ResolveHit(GameLocation c, Vector2 o, int i, Farmer who, bool bomb)
     {
         bool core = i < 0;
@@ -133,17 +195,23 @@ internal sealed partial class UpperFaults
         {
             foreach (var next in fractures) c.modData[At("Cracked", next)] = "1";
         }
+        // Fuse consumption is an actual effect regardless of the actor's
+        // rank or whether it was triggered by a pick or a host-owned blast.
+        if (impact.Fuse >= 0) RecordGearEncounter(who, GearEncounter.Fuse, lesson:true);
+        // A Gold Resonator raises core stress for bombs too, but bombs
+        // deliberately receive no bonus payout and cannot complete Gold's
+        // hand-mined resonance lesson.
+        if (core && Supports(c, o).Any(p => p.Kit.Kind == Support.Gold))
+            RecordGearEncounter(who, GearEncounter.Gold, lesson:!bomb);
         if (who == Game1.player)
         {
             if (before <= 50 || before - impact.Cost is > 0 and <= 50) Learn("pressure");
-            if (impact.Fuse >= 0) Achieve("Fuse");
             if (!core && Mark(c, "Load", tile)) Struggle("BearingTip", null, 3);
             if (core && !bomb)
             {
                 Achieve("Core");
                 Learn("core." + Property(c, o));
                 if (before <= 50 && before > impact.Cost && skills.GetLevel("Mining") >= 14) Achieve("Pressure");
-                if (Supports(c, o).Any(p => p.Kit.Kind == Support.Gold)) Achieve("Gold");
             }
         }
         if (bomb) return;
@@ -166,7 +234,7 @@ internal sealed partial class UpperFaults
 
     private static string? TakeTwin(GameLocation c, Vector2 t, Farmer who)
     {
-        if (!Eligible || !Near(t) || !Mark(c, "Twin", t) || Stability(c) == 0) return "Out of reach.";
+        if (!SharedEntranceOpen || !Near(t) || !Mark(c, "Twin", t) || Stability(c) == 0) return "Out of reach.";
         c.modData.Remove(At("Twin", t));
         c.modData[At("Change/Twin", t)] = "-22";
         Game1.createMultipleObjectDebris("(O)386", (int)t.X, (int)t.Y, 3, who.UniqueMultiplayerID, c);

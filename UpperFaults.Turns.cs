@@ -42,7 +42,24 @@ internal sealed partial class UpperFaults
         helper.Events.Multiplayer.PeerDisconnected += (_, e) => Cancel(e.Peer.PlayerID);
         helper.Events.GameLoop.UpdateTicked += (_, _) => UpdateTurns();
         helper.Events.GameLoop.DayEnding += (_, _) => Mining.Value = new();
+        helper.Events.GameLoop.SaveLoaded += (_, _) =>
+        {
+            if (!Context.IsMainPlayer) return;
+            Utility.ForEachLocation(room =>
+            {
+                RecoverMiningTurn(room);
+                return true;
+            }, includeInteriors: true, includeGenerated: false);
+        };
         helper.Events.GameLoop.ReturnedToTitle += (_, _) => Mining.Value = new();
+    }
+
+    // Active grants are process-local. No grant survives loading a saved farm,
+    // even if the room itself still has today's data and Prepare keeps it.
+    private static void RecoverMiningTurn(GameLocation room)
+    {
+        if (Context.IsMainPlayer && InFaults(room) && room.modData.ContainsKey(TurnKey))
+            room.modData.Remove(TurnKey);
     }
 
     private static void Cancel(long player, string? id = null)
@@ -66,7 +83,7 @@ internal sealed partial class UpperFaults
             var hit = e.ReadAs<BlastTile>();
             var shooter = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
             if (hit == null || hit.Day != Game1.Date.TotalDays || shooter?.currentLocation is not { } cave
-                || !InFaults(cave) || cave.Name != hit.Room || !shooter.modData.ContainsKey(Opened)) return;
+                || !InFaults(cave) || cave.Name != hit.Room || !SharedEntranceOpen) return;
             var tile = new Vector2(hit.X, hit.Y);
             if (NeedsMiningTurn(cave, tile)) cave.destroyObject(tile, shooter);
             return;
@@ -77,7 +94,7 @@ internal sealed partial class UpperFaults
         if (e.Type == CancelTurn) { Cancel(e.FromPlayerID, turn.Id); return; }
         var farmer = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
         if (farmer?.currentLocation is not { } room || !InFaults(room) || room.Name != turn.Room
-            || turn.Day != Game1.Date.TotalDays || !farmer.modData.ContainsKey(Opened)) return;
+            || turn.Day != Game1.Date.TotalDays || !SharedEntranceOpen) return;
         var requests = Mining.Value.Requests;
         if (!requests.Any(g => g.Player == e.FromPlayerID && (!g.Issued || g.Turn.Id == turn.Id)))
             requests.Add(new(turn, room, e.FromPlayerID));

@@ -607,6 +607,31 @@ public sealed class Checks : Mod
                         collar.modData["NsTut.FaultLines/GemGrade"]=="Raw" &&
                         f.Items[3].Stack==1 && f.Items[3].Quality==2 && f.Items[4].Stack==6 &&
                         f.Items.Count(i=>i!=null)==2,"mixed quality pays once and preserves other cuts");
+                    foreach(bool pipe in new[]{false,true})
+                    {
+                        var autoBench=Bench();
+                        Check(Act("Pin",autoBench,"LaceCollar"),"pin mixed");
+                        var supply=new StardewValley.Objects.Chest(true);
+                        supply.addItem(ItemRegistry.Create("(O)80",2));
+                        supply.addItem(ItemRegistry.Create("(O)80",5,2));
+                        supply.addItem(ItemRegistry.Create("(O)334",3));
+                        supply.addItem(ItemRegistry.Create("(O)881",3));
+                        supply.addItem(ItemRegistry.Create("(O)"+prefix+"FineQuartz",6));
+                        bool Transfer()=>pipe?Move(supply,autoBench):autoBench.AttemptAutoLoad(supply.Items,f);
+                        Check(!Transfer() && supply.Items.CountId("(O)80")==7,"mixed automatic missing bone");
+                        supply.addItem(ItemRegistry.Create("(O)881"));
+                        try
+                        {
+                            StardewValley.Object.autoLoadFrom=supply.Items;
+                            Check(autoBench.performObjectDropInAction(supply.Items[0],true,f) &&
+                                autoBench.heldObject.Value==null && supply.Items.CountId("(O)80")==7,"mixed automatic probe");
+                        }
+                        finally { StardewValley.Object.autoLoadFrom=null; }
+                        Check(Transfer() && autoBench.heldObject.Value is {Price:630} &&
+                            supply.Items.CountId("(O)80")==1 && supply.Items.CountId("(O)334")==0 &&
+                            supply.Items.CountId("(O)881")==0 && supply.Items.CountId("(O)"+prefix+"FineQuartz")==6,
+                            "mixed automatic debit "+pipe);
+                    }
                     var manual=Bench();
                     for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
                     f.Items[0]=ItemRegistry.Create("(O)334",2);

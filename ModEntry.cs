@@ -116,9 +116,19 @@ public sealed class ModEntry : Mod
         if(!Game1.currentLocation.objects.TryGetValue(tile,out var obj) || Stations.For(obj)==null
             || RingDesigns.Pending(obj) || Stations.Fixed(obj) is not { } recipe || obj.readyForHarvest.Value) return;
         var pos=Game1.GlobalToLocal(Game1.viewport,tile*64)+new Vector2(32,-62);
-        var data=ItemRegistry.GetDataOrErrorItem(recipe.Icon);
-        e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),Stations.Unlocked(recipe)?Color.White:Color.Black,0,new Vector2(8),2.5f,
-            Microsoft.Xna.Framework.Graphics.SpriteEffects.None,
-            (tile.Y * 64 + 42) / 10000f + tile.X * .00001f);
+        bool known=Stations.Unlocked(recipe);
+        var data=ItemRegistry.GetDataOrErrorItem(recipe.Mode=="Grind"?recipe.Primary:recipe.Icon);
+        float depth=(tile.Y * 64 + 42) / 10000f + tile.X * .00001f;
+        e.SpriteBatch.Draw(data.GetTexture(),pos,data.GetSourceRect(),known?Color.White:Color.Black,0,new Vector2(8),2.5f,
+            Microsoft.Xna.Framework.Graphics.SpriteEffects.None,depth);
+        if(known && recipe.Mode.Length>0)
+        {
+            var origin=Game1.smallFont.MeasureString(recipe.Mode)/2;
+            var label=pos-new Vector2(0,32);
+            e.SpriteBatch.DrawString(Game1.smallFont,recipe.Mode,label+new Vector2(2),Color.Black,0,origin,.8f,
+                Microsoft.Xna.Framework.Graphics.SpriteEffects.None,depth+.000001f);
+            e.SpriteBatch.DrawString(Game1.smallFont,recipe.Mode,label,Color.White,0,origin,.8f,
+                Microsoft.Xna.Framework.Graphics.SpriteEffects.None,depth+.000002f);
+        }
     }
 }

@@ -158,13 +158,21 @@ internal static class Stations
 
     // Held action repeats bypass SMAPI ButtonPressed. The fixed recipe belongs to
     // automation only. Backpack crafts go through the editor and CraftOnce.
-    internal static bool AllowDropIn(Placed __instance,Item __0)
+    internal static bool AllowDropIn(Placed __instance,Item __0,bool __1,Farmer __2,bool __3,ref bool __result)
     {
         if(PolishingWheel.IsWheel(__instance))
             return Placed.autoLoadFrom!=null && !BenchAccess.Reserved(__instance) || CanApplyFairyDust(__instance,__0);
         if(For(__instance)==null) return true;
         if(BenchAccess.Reserved(__instance) || RingDesigns.Pending(__instance)) return false;
-        return Placed.autoLoadFrom!=null || CanApplyFairyDust(__instance,__0);
+        if(Placed.autoLoadFrom is not { } source) return CanApplyFairyDust(__instance,__0);
+        // A hopper and a pipe both offer one stack at a time. Pool only the
+        // offered ID in that same inventory, never another cut or backpack.
+        if(__0 is not {Stack:>0} || Fixed(__instance) is not { } recipe ||
+            !recipe.GemInputs.Contains(__0.QualifiedItemId) || __0.Stack>=recipe.Inputs[recipe.Primary])
+            return true;
+        if(__instance.isTemporarilyInvisible || !Idle(__instance) || !source.Contains(__0)) return false;
+        __result=LoadBatch(__instance,recipe,__0.QualifiedItemId,source,__2,__1) && (__1 || !__3);
+        return false;
     }
 
     // The global machine asset is shared by all benches. Never mutate it on selection.
@@ -205,22 +213,28 @@ internal static class Stations
             primary=selectedGem??GemSettings.Available(recipe);
             if(!recipe.GemInputs.Contains(primary)) return false;
         }
+        return LoadBatch(obj,recipe,primary,Game1.player.Items,Game1.player,false);
+    }
+
+    private static bool LoadBatch(Placed obj,StationRecipe recipe,string primary,IEnumerable<Item> inventory,Farmer who,bool probe)
+    {
         var count=recipe.Inputs[recipe.Primary];
-        var stacks=Game1.player.Items.Where(i=>i?.QualifiedItemId==primary && i.Stack>0).ToArray();
+        var stacks=inventory.Where(i=>i?.QualifiedItemId==primary && i.Stack>0).ToArray();
         if(stacks.Sum(i=>i.Stack)<count) return false;
         if(stacks.FirstOrDefault(i=>i.Stack>=count) is { } item)
-            return obj.PlaceInMachine(recipe.Machine,item,false,Game1.player,true,true);
+            return obj.PlaceInMachine(recipe.Machine,item,probe,who,true,true);
 
         // A cut is an item ID, independent of quality stars. Vanilla consumes
         // one stack, so present a batch copy and only debit its source slots
         // once the machine accepts it and charges the additional ingredients.
         var batch=stacks[0].getOne();
         batch.Stack=count;
-        if(!obj.PlaceInMachine(recipe.Machine,batch,false,Game1.player,true,true)) return false;
+        if(!obj.PlaceInMachine(recipe.Machine,batch,probe,who,true,true)) return false;
+        if(probe) return true;
         foreach(var source in stacks)
         {
             int take=Math.Min(source.Stack,count);
-            Placed.ConsumeInventoryItem(Game1.player,source,take);
+            Placed.ConsumeInventoryItem(who,source,take);
             count-=take;
             if(count==0) break;
         }

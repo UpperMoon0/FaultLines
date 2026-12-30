@@ -8,7 +8,7 @@ namespace FaultLinesChecks;
 
 internal sealed class CoopChecks
 {
-    private bool launched, benchChecked;
+    private bool launched, benchChecked, guestEntered, guestPromoted;
     private int miningStep;
     private bool contested;
     private Vector2 veinTile, blastTile;
@@ -167,8 +167,20 @@ internal sealed class CoopChecks
             switch (phase[index])
             {
                 case 0:
-                    f.experiencePoints[3] = host ? 87500 : 30500;
-                    f.modData[Key+"Opened"]="1";
+                    f.experiencePoints[3] = host ? 87500 : 0;
+                    if (host)
+                    {
+                        f.modData[Key+"Opened"]="1";
+                        Call("RefreshSharedEntrance");
+                        Check(f.modData.ContainsKey(Key+"FarmOpened"),"legacy personal opener migrated to farm unlock");
+                        // Physical access persists even when the original
+                        // owner's personal progress/marker is unavailable.
+                        f.modData.Remove(Key+"Opened");
+                        Check((bool)Type.GetProperty("SharedEntranceOpen",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!,
+                            "farm access survives absent legacy marker");
+                        f.modData[Key+"Opened"]="1";
+                    }
+                    else f.modData.Remove(Key+"Opened");
                     if(host)
                     {
                         var hand=Game1.getOnlineFarmers().First(p=>p!=f);
@@ -241,7 +253,9 @@ internal sealed class CoopChecks
                     {
                         if(!ready) return;
                         Check(!f.modData.ContainsKey(Notes+"stability"),"discovery leaked from host");
-                        Game1.warpFarmer(Id,12,9,2);
+                        Check(Game1.MasterPlayer.modData.ContainsKey(Key+"FarmOpened"),"farmwide opening not replicated");
+                        Check(!f.modData.ContainsKey(Key+"Opened") && f.experiencePoints[3]==0,"guest started unqualified");
+                        Game1.enterMine(120);
                     }
                     Next();
                     break;
@@ -281,6 +295,36 @@ internal sealed class CoopChecks
                     }
                     else
                     {
+                        if (!guestEntered)
+                        {
+                            Check(f.currentLocation is StardewValley.Locations.MineShaft {mineLevel:120},
+                                "low-skilled farmhand reached entrance");
+                            f.Position=new Vector2(13,6)*64;
+                            Check((bool)Call("Entrance",f.currentLocation)!,"opened fissure hidden from low-skilled farmhand");
+                            Check(Call("NextClue",f)==null,"guest required duplicate investigation");
+                            Call("Enter");
+                            guestEntered=true;
+                            until[index]=ticks+90;
+                            return;
+                        }
+                        if (!guestPromoted)
+                        {
+                            Check(f.currentLocation.Name==Id && !f.modData.ContainsKey(Key+"Opened") && f.experiencePoints[3]==0,
+                                "low-skilled guest could not enter shared cave");
+                            Check(!f.modData.ContainsKey(Notes+"stability"),"shared access awarded rank-gated note");
+                            Check(f.modData.ContainsKey(Pending+"stability"),"personal encounter not retained for later rank");
+                            // Personal abilities must still require their own
+                            // ranks, even with the shared infrastructure open.
+                            f.Items[0]=new StardewValley.Tools.Pickaxe();
+                            f.CurrentToolIndex=0;
+                            f.Position=new Vector2(9,17)*64;
+                            Check((string?)Call("Brace",f.currentLocation,new Vector2(9,18),f)=="Prospecting unlocks at Mining 12.",
+                                "farm unlock bypassed personal surveying gate");
+                            f.experiencePoints[3]=30500;
+                            guestPromoted=true;
+                            until[index]=ticks+90;
+                            return;
+                        }
                         Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"farmhand arrival");
                         var room=f.currentLocation;
                         var rim=new Vector2(9,18);
@@ -349,6 +393,8 @@ internal sealed class CoopChecks
                     Game1.hudMessages.Clear();
                     Call("Learn","deep");
                     Check(!f.modData.ContainsKey(Pending+"deep"),"duplicate discovery");
+                    f.experiencePoints[3]=0;
+                    Check(!f.modData.ContainsKey(Key+"Opened"),"farmhand unexpectedly credited with investigation");
                     Call("Travel", f.currentLocation, 0);
                     var requestType = Type.GetNestedType("TravelRequest",BindingFlags.NonPublic)!;
                     var replyType = Type.GetNestedType("TravelReply",BindingFlags.NonPublic)!;
@@ -365,6 +411,7 @@ internal sealed class CoopChecks
                     Next();
                     break;
                 case 5:
+                    Check(f.experiencePoints[3]==0 && !f.modData.ContainsKey(Key+"Opened"),"shared travel changed personal progression");
                     Check(f.currentLocation.Name==Id+"_L" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey("NsTut.FaultLines/Upper/Node"))==36, "branch " + f.currentLocation.Name);
                     Game1.warpFarmer(Id,12,9,2);
                     Next();

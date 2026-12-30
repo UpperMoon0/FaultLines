@@ -83,7 +83,7 @@ internal sealed partial class UpperFaults
             var hit = e.ReadAs<BlastTile>();
             var shooter = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
             if (hit == null || hit.Day != Game1.Date.TotalDays || shooter?.currentLocation is not { } cave
-                || !InFaults(cave) || cave.Name != hit.Room || !shooter.modData.ContainsKey(Opened)) return;
+                || !InFaults(cave) || cave.Name != hit.Room || !SharedEntranceOpen) return;
             var tile = new Vector2(hit.X, hit.Y);
             if (NeedsMiningTurn(cave, tile)) cave.destroyObject(tile, shooter);
             return;
@@ -94,7 +94,7 @@ internal sealed partial class UpperFaults
         if (e.Type == CancelTurn) { Cancel(e.FromPlayerID, turn.Id); return; }
         var farmer = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
         if (farmer?.currentLocation is not { } room || !InFaults(room) || room.Name != turn.Room
-            || turn.Day != Game1.Date.TotalDays || !farmer.modData.ContainsKey(Opened)) return;
+            || turn.Day != Game1.Date.TotalDays || !SharedEntranceOpen) return;
         var requests = Mining.Value.Requests;
         if (!requests.Any(g => g.Player == e.FromPlayerID && (!g.Issued || g.Turn.Id == turn.Id)))
             requests.Add(new(turn, room, e.FromPlayerID));

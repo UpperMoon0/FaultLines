@@ -39,7 +39,7 @@ internal sealed partial class UpperFaults
 
     private static string? NextClue(Farmer f)
     {
-        if (f.modData.ContainsKey(Opened)) return null;
+        if (SharedEntranceOpen || f.modData.ContainsKey(Opened)) return null;
         if (!f.modData.ContainsKey(Key + "Done/Listen")) return "Listen";
         if (f.modData.ContainsKey(OrderDay)) return CommissionReady(f) ? "Tune" : "Temper";
         // Skull Cavern starts at mine level 121. The game excludes side branches.
@@ -53,8 +53,15 @@ internal sealed partial class UpperFaults
     {
         var f = Game1.player;
         var next = NextClue(f);
+        // Another farmer's investigation removes redundant objectives without
+        // crediting this farmer with personal completions they never performed.
+        bool unlockedByAnother = SharedEntranceOpen && !f.modData.ContainsKey(Opened);
         foreach (var step in Investigation)
-            if (step.Id != next && f.hasQuest(Tag + step.Id)) f.completeQuest(Tag + step.Id);
+            if (step.Id != next && f.hasQuest(Tag + step.Id))
+            {
+                if (unlockedByAnother) f.removeQuest(Tag + step.Id);
+                else f.completeQuest(Tag + step.Id);
+            }
         if (next == null) return;
         // Older playtests assigned the final entry objective immediately.
         if (f.hasQuest(Tag + "Open"))
@@ -138,7 +145,7 @@ internal sealed partial class UpperFaults
 
     private static void AnswerEcho(Farmer f, int step, string answer)
     {
-        if (answer == "stop" || f != Game1.player || !Entrance(Game1.currentLocation)
+        if (answer == "stop" || f != Game1.player || !Eligible || SharedEntranceOpen || !Entrance(Game1.currentLocation)
             || !Near(Fissure) || NextClue(f) != "Tune" || EchoIndex(f) != step) return;
         if (answer != Echoes[step].Answer)
         {
@@ -156,6 +163,7 @@ internal sealed partial class UpperFaults
         }
         f.modData.Remove(PitchIndex);
         f.modData[Opened] = "1";
+        RefreshSharedEntrance();
         Game1.currentLocation.playSound("boulderBreak");
         Game1.createRadialDebris(Game1.currentLocation, 14, 13, 5, 8, false);
         OfferLessons();

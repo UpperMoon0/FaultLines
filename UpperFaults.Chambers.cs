@@ -262,7 +262,7 @@ internal sealed partial class UpperFaults
     }
 
     private static bool CanDepart(GameLocation cave) =>
-        Game1.currentLocation == cave && InFaults(cave) && Game1.player.health > 0 && !Game1.killScreen
+        Game1.currentLocation == cave && InFaults(cave) && SharedEntranceOpen && Game1.player.health > 0 && !Game1.killScreen
         && !cave.modData.ContainsKey(Closed) && Stability(cave) > 0;
 
     private static void Travel(GameLocation from, int side)
@@ -306,7 +306,6 @@ internal sealed partial class UpperFaults
 
     private static bool CurrentJourney(TravelRequest request) =>
         Game1.Date.TotalDays == request.Day && Game1.currentLocation?.Name == request.Room
-        && Eligible && Game1.player.modData.ContainsKey(Opened)
         && CanDepart(Game1.currentLocation) && AtPassage(Game1.player, Game1.currentLocation, request.Side);
 
     // A farmhand may not yet have a newly generated branch in its location
@@ -355,7 +354,7 @@ internal sealed partial class UpperFaults
             var farmer = Game1.GetPlayer(e.FromPlayerID, onlyOnline: true);
             if (request == null || farmer?.currentLocation is not { } from || !InFaults(from)
                 || request.Room != from.Name || request.Day != Game1.Date.TotalDays
-                || !farmer.modData.ContainsKey(Opened) || farmer.health <= 0
+                || !SharedEntranceOpen || farmer.health <= 0
                 || !AtPassage(farmer, from, request.Side)) return;
             var target = Resolve(from, request.Side);
             string name = target == null || target.modData.ContainsKey(Closed) || Stability(target) == 0

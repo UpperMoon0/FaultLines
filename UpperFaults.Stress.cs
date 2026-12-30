@@ -166,7 +166,7 @@ internal sealed partial class UpperFaults
 
     private static string? TakeTwin(GameLocation c, Vector2 t, Farmer who)
     {
-        if (!Eligible || !Near(t) || !Mark(c, "Twin", t) || Stability(c) == 0) return "Out of reach.";
+        if (!SharedEntranceOpen || !Near(t) || !Mark(c, "Twin", t) || Stability(c) == 0) return "Out of reach.";
         c.modData.Remove(At("Twin", t));
         c.modData[At("Change/Twin", t)] = "-22";
         Game1.createMultipleObjectDebris("(O)386", (int)t.X, (int)t.Y, 3, who.UniqueMultiplayerID, c);

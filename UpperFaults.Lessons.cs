@@ -82,7 +82,7 @@ internal sealed partial class UpperFaults
     private static void OfferLessons()
     {
         if (!Context.IsWorldReady || !Eligible) return;
-        if (!Game1.player.modData.ContainsKey(Opened)) Mail("Invitation", true);
+        if (!SharedEntranceOpen) Mail("Invitation", true);
         else Record("Invitation");
         // Earlier builds recorded these individual encounters as quest milestones.
         if (Done("Open")) Learn("stability");
@@ -95,7 +95,7 @@ internal sealed partial class UpperFaults
         SyncInvestigation();
         int level = skills.GetLevel("Mining");
         Record("Rank" + level);
-        if (!Game1.player.modData.ContainsKey(Opened)) return;
+        if (!SharedEntranceOpen) return;
         foreach (var t in Tasks)
         {
             if (level < t.Level || Done(t.Id)) continue;

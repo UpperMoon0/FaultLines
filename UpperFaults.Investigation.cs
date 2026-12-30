@@ -89,7 +89,10 @@ internal sealed partial class UpperFaults
         if (farmer != Game1.player || SharedEntranceOpen || !CanClaimOpening(farmer, Game1.Date.TotalDays)) return;
         if (!ReadOpeningClaim(farmer, out int day, out _) || day != Game1.Date.TotalDays)
             farmer.modData[OpeningClaim] = Game1.Date.TotalDays + "/" + Guid.NewGuid().ToString("N");
-        if (Context.IsMainPlayer)
+        // In co-op every screen submits the same durable claim protocol.
+        // The host resolves them on its next shared update. Solo entry can
+        // resolve immediately without waiting on a network cycle.
+        if (Context.IsMainPlayer && Game1.getOnlineFarmers().Count() == 1)
         {
             ProcessOpeningClaims();
             CompleteOpeningClaim();

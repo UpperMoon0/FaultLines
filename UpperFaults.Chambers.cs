@@ -268,6 +268,7 @@ internal sealed partial class UpperFaults
 
     private static void Travel(GameLocation from, int side)
     {
+        if (!CanDepart(from) || !AtPassage(Game1.player, from, side)) return;
         if (side >= 0 && !from.modData.ContainsKey(Unlocked))
         {
             Game1.showGlobalMessage("Mine the glowing center of any deposit to unlock both ladders.");
@@ -277,7 +278,9 @@ internal sealed partial class UpperFaults
         else
         {
             var journey = PendingTravel.Value;
-            if (journey.Request != null) return;
+            // A fresh action at a different passage supersedes the old one,
+            // even if the next periodic update has not canceled it yet.
+            if (journey.Request is { } active && active.Side == side && CurrentJourney(active)) return;
             RequestDeparture(journey, from.Name, Game1.Date.TotalDays, side);
         }
     }
@@ -301,8 +304,11 @@ internal sealed partial class UpperFaults
         journey.Reply = null;
         journey.Age = 0;
         journey.DeferredForUi = false;
-        travelHelper.Multiplayer.SendMessage(journey.Request, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+        SendDeparture(journey.Request);
     }
+
+    private static void SendDeparture(TravelRequest request) =>
+        travelHelper.Multiplayer.SendMessage(request, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
 
     private static bool AtPassage(Farmer farmer, GameLocation from, int side)
     {
@@ -342,6 +348,10 @@ internal sealed partial class UpperFaults
                 PendingTravel.Value = new();
                 Game1.showRedMessage("The passage did not respond. Try again.");
             }
+            // SMAPI messages can reach the host before the farmer's position
+            // updates. Retry the same correlated request while still at the
+            // passage; host proximity/room/day checks are never relaxed.
+            else if (journey.Age % 30 == 0) SendDeparture(request);
             return;
         }
         // The response timeout ends when the matching reply arrives. Retain
@@ -389,7 +399,7 @@ internal sealed partial class UpperFaults
     private static bool AcceptTravelReply(TravelReply? reply)
     {
         var journey = PendingTravel.Value;
-        if (reply == null || journey.Request == null || reply.Request != journey.Request) return false;
+        if (reply == null || journey.Request == null || reply.Request != journey.Request || journey.Reply != null) return false;
         journey.Reply = reply;
         if (!Context.IsPlayerFree) journey.DeferredForUi = true;
         return true;

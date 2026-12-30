@@ -9,7 +9,14 @@ namespace FaultLinesChecks;
 internal sealed class CoopChecks
 {
     private bool launched, benchChecked, guestEntered, guestPromoted, hostEntered;
-    private bool arbitrationStarted, guestAckVerified, arbitrationRestored;
+    private bool arbitrationRestored, arbitrationRestoring;
+    private readonly int[] openingPhase=new int[2];
+    private uint openingSubmissionTick;
+    private readonly bool[] openingWinner=new bool[2];
+    private readonly OpeningFixture?[] openingFixtures=new OpeningFixture?[2];
+    private object? delayedJourney;
+    private sealed record OpeningFixture(string Location,Vector2 Tile,int Xp,int DeepestMine,string Caldera,
+        bool VisitedCaldera,Item[] Inventory,Dictionary<string,string> Markers,HashSet<string> Recipes);
     private bool collapseTravelTarget, targetCollapsed, blockedTravelVerified, lowRankMineStarted, lowRankMineObserved;
     private Vector2 lowRankVeinTile;
     private int miningStep, expectedDeferredNotices;
@@ -91,6 +98,20 @@ internal sealed class CoopChecks
     }
     // Valley Skills 0.1.1 stores discoveries at any level; PendingNotes
     // defers the notification, while FieldNote.Visible is the actual rank gate.
+    private static object PendingJourney()
+    {
+        var pending=Type.GetField("PendingTravel",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)!;
+        return pending.GetType().GetProperty("Value")!.GetValue(pending)!;
+    }
+    private static object? JourneyField(object journey,string name) =>
+        journey.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(journey);
+    private static bool JourneyPending()=>JourneyField(PendingJourney(),"Request")!=null;
+    private static string JourneyState()
+    {
+        var journey=PendingJourney();
+        return $"request={JourneyField(journey,"Request")} reply={JourneyField(journey,"Reply")} age={JourneyField(journey,"Age")}";
+    }
+
     private static bool NoteVisible(IModHelper helper, string id)
     {
         var info=helper.ModRegistry.Get("NsTut.ValleySkills")!;
@@ -105,55 +126,128 @@ internal sealed class CoopChecks
             .Invoke(note,new object[]{"Mining",rank})!;
     }
 
-    private static void CheckOpeningArbitration(Farmer host, Farmer guest)
+    private static bool OpeningFixtureMarker(string key) => key.StartsWith(Key,StringComparison.Ordinal)
+        || key.StartsWith(Notes,StringComparison.Ordinal) || key.StartsWith(Pending,StringComparison.Ordinal);
+
+    private bool OpeningRace(Farmer f,int index,bool host,uint ticks,Action<string> log)
     {
-        // Both farmer snapshots have valid paid orders and final notes. The
-        // host must choose one request, even when both arrive before either
-        // farmer has observed the opening.
-        var mine = new StardewValley.Locations.MineShaft(120,null);
-        int day=Game1.Date.TotalDays;
-        string[] keys={"OpeningClaim","ForkDay","Pitch","Done/Listen","Opened"};
-        var farmers=new[]{host,guest};
-        var snapshots=farmers.Select(f => (
-            Farmer:f, Location:f.currentLocation, Position:f.Position, Xp:f.experiencePoints[3],
-            Values:keys.ToDictionary(k=>k,k=>f.modData.TryGetValue(Key+k,out var v)?v:null))).ToArray();
-        string hostToken=Guid.NewGuid().ToString("N"), guestToken=Guid.NewGuid().ToString("N");
-        try
+        if (arbitrationRestored) return true;
+        switch(openingPhase[index])
         {
-            foreach(var f in farmers)
-            {
-                f.currentLocation=mine;
-                f.Position=new Vector2(13,6)*64;
+            case 0:
+                if (!Context.IsPlayerFree) return false;
+                var caldera=Game1.locations.OfType<StardewValley.Locations.Caldera>().Single().Name;
+                openingFixtures[index]=new(f.currentLocation.NameOrUniqueName,f.Tile,f.experiencePoints[3],f.deepestMineLevel,
+                    caldera,f.locationsVisited.Contains(caldera),f.Items.ToArray(),
+                    f.modData.Pairs.Where(p=>OpeningFixtureMarker(p.Key)).ToDictionary(p=>p.Key,p=>p.Value),
+                    f.craftingRecipes.Keys.ToHashSet());
                 f.experiencePoints[3]=20000;
-                f.modData.Remove(Key+"Opened");
-                f.modData[Key+"ForkDay"]=(day-1).ToString();
-                f.modData[Key+"Pitch"]="2";
+                f.deepestMineLevel=220;
+                f.locationsVisited.Add(caldera);
                 f.modData[Key+"Done/Listen"]="1";
-            }
-            host.modData[Key+"OpeningClaim"]=(day-1)+"/"+hostToken;
-            Check(!(bool)Call("AcceptOpeningClaim",host)! && !host.modData.ContainsKey(Key+"FarmOpened"),
-                "host accepted stale final claim");
-            host.modData[Key+"OpeningClaim"]=day+"/"+hostToken;
-            guest.modData[Key+"OpeningClaim"]=day+"/"+guestToken;
-            Check((bool)Call("AcceptOpeningClaim",guest)!, "host rejected valid farmhand final claim");
-            Check(!(bool)Call("AcceptOpeningClaim",host)!, "second simultaneous final claim won");
-            Check((bool)Call("ConfirmedOpener",guest)! && !(bool)Call("ConfirmedOpener",host)!
-                && host.modData[Key+"FarmOpened"]==guest.UniqueMultiplayerID+"/"+guestToken,
-                "host winner correlation changed");
-            Check(!host.modData.ContainsKey(Key+"Opened") && !guest.modData.ContainsKey(Key+"Opened"),
-                "host wrote a personal proof before owning farmer acknowledgment");
-        }
-        finally
-        {
-            foreach(var snapshot in snapshots)
-            {
-                snapshot.Farmer.currentLocation=snapshot.Location;
-                snapshot.Farmer.Position=snapshot.Position;
-                snapshot.Farmer.experiencePoints[3]=snapshot.Xp;
-                foreach(var (key,value) in snapshot.Values)
-                    if(value==null) snapshot.Farmer.modData.Remove(Key+key);
-                    else snapshot.Farmer.modData[Key+key]=value;
-            }
+                f.Items[0]=ItemRegistry.Create("(O)337",2);
+                f.Items[1]=ItemRegistry.Create("(O)848",6);
+                Game1.warpFarmer("Blacksmith",3,12,0);
+                openingPhase[index]=1;
+                return false;
+            case 1:
+                if (f.currentLocation.Name!="Blacksmith") return false;
+                Check((bool)Call("Commission",f,"forge")!,"actual owning screen failed to commission tuning fork");
+                Check(f.Items.CountId("(O)337")==1 && f.Items.CountId("(O)848")==1,
+                    "commission did not debit exactly one order");
+                // Advance this isolated paid-order fixture's maturity, without
+                // resetting the day or interfering with the other owner's order.
+                f.modData[Key+"ForkDay"]=(Game1.Date.TotalDays-1).ToString();
+                Game1.exitActiveMenu(); Game1.dialogueUp=false; f.CanMove=true;
+                Game1.enterMine(120);
+                openingPhase[index]=2;
+                return false;
+            case 2:
+                if (!Context.IsPlayerFree || f.currentLocation is not StardewValley.Locations.MineShaft {mineLevel:120}) return false;
+                f.Position=new Vector2(13,6)*64;
+                Call("AnswerEcho",f,0,"low");
+                Call("AnswerEcho",f,1,"high");
+                Check(f.modData[Key+"Pitch"]=="2","actual first two echoes were not accepted");
+                f.modData[Key+"OpeningClaim"]=(Game1.Date.TotalDays-1)+"/"+Guid.NewGuid().ToString("N");
+                if(host) Call("ProcessOpeningClaims");
+                Call("CompleteOpeningClaim");
+                Check(!f.modData.ContainsKey(Key+"OpeningClaim") && !Game1.MasterPlayer.modData.ContainsKey(Key+"FarmOpened"),
+                    "stale previous-day final claim opened the cave");
+                openingPhase[index]=3;
+                return false;
+            case 3:
+                // Submit actual last answers from both owning screens between
+                // host processing ticks; neither has observed an active opening.
+                if (openingPhase.Any(p=>p<3)) return false;
+                if (host && openingSubmissionTick==0)
+                {
+                    uint shift=(7u-ticks%6u)%6u;
+                    openingSubmissionTick=ticks+shift+6;
+                }
+                if (openingSubmissionTick==0 || ticks<openingSubmissionTick) return false;
+                Check(ticks<openingSubmissionTick+5,"owning screens missed simultaneous opening-claim window");
+                Check(!Game1.MasterPlayer.modData.ContainsKey(Key+"FarmOpened"),"opening resolved before concurrent submissions");
+                Call("AnswerEcho",f,2,"middle");
+                Check(f.modData.ContainsKey(Key+"OpeningClaim") && !f.modData.ContainsKey(Key+"Opened"),
+                    "actual final answer bypassed host arbitration");
+                openingPhase[index]=4;
+                log("actual opening claim submitted");
+                return false;
+            case 4:
+                if (!Game1.MasterPlayer.modData.ContainsKey(Key+"FarmOpened")) return false;
+                Call("CompleteOpeningClaim");
+                Call("SyncInvestigation");
+                openingWinner[index]=(bool)Call("ConfirmedOpener",f)!;
+                if (openingWinner[index])
+                    Check(f.modData.ContainsKey(Key+"Opened") && f.Items.CountId("(O)337")==1 && f.Items.CountId("(O)848")==1,
+                        "confirmed opener proof/payment incorrect");
+                else
+                {
+                    if (f.modData.ContainsKey(Key+"RefundForkBar") || f.modData.ContainsKey(Key+"RefundForkShards")) return false;
+                    Check(!f.modData.ContainsKey(Key+"Opened") && f.Items.CountId("(O)337")==2 && f.Items.CountId("(O)848")==6,
+                        "losing claimant retained proof or lost unused commission");
+                    Call("SyncInvestigation");
+                    Check(f.Items.CountId("(O)337")==2 && f.Items.CountId("(O)848")==6,
+                        "loser's actual commission refunded twice");
+                }
+                Check(!f.modData.ContainsKey(Key+"OpeningClaim"),"claim remained after decision acknowledgment");
+                openingPhase[index]=5;
+                log("opening winner="+openingWinner[index]);
+                return false;
+            case 5:
+                if (openingPhase.Any(p=>p<5)) return false;
+                if (host && !arbitrationRestoring)
+                {
+                    Check(openingWinner.Count(w=>w)==1,"simultaneous actual final claims did not choose exactly one winner");
+                    // Keep physical access while removing personal test effects,
+                    // then exercise legacy migration + fresh guest progression.
+                    f.modData[Key+"FarmOpened"]="1";
+                    arbitrationRestoring=true;
+                }
+                if (!arbitrationRestoring || !Game1.MasterPlayer.modData.TryGetValue(Key+"FarmOpened",out var marker) || marker!="1") return false;
+                var saved=openingFixtures[index]!;
+                foreach(string k in f.modData.Keys.Where(OpeningFixtureMarker).Where(k=>k!=Key+"FarmOpened").ToArray()) f.modData.Remove(k);
+                foreach(var (k,v) in saved.Markers) f.modData[k]=v;
+                foreach(string k in f.craftingRecipes.Keys.Where(k=>!saved.Recipes.Contains(k)).ToArray()) f.craftingRecipes.Remove(k);
+                foreach(string letter in new[]{"Invitation","Echoes","Fork"})
+                { f.mailbox.Remove(Prefix+letter); f.mailForTomorrow.Remove(Prefix+letter); }
+                foreach(string id in f.questLog.Select(q=>q.id.Value).Where(id=>id.StartsWith(Prefix,StringComparison.Ordinal)).ToArray()) f.removeQuest(id);
+                for(int i=0;i<saved.Inventory.Length;i++) f.Items[i]=saved.Inventory[i];
+                f.experiencePoints[3]=saved.Xp;
+                f.deepestMineLevel=saved.DeepestMine;
+                if(!saved.VisitedCaldera) f.locationsVisited.Remove(saved.Caldera);
+                Game1.warpFarmer(saved.Location,(int)saved.Tile.X,(int)saved.Tile.Y,2);
+                openingPhase[index]=6;
+                return false;
+            case 6:
+                if (!Context.IsPlayerFree || f.currentLocation.NameOrUniqueName!=openingFixtures[index]!.Location) return false;
+                openingPhase[index]=7;
+                return false;
+            case 7:
+                if (openingPhase.Any(p=>p<7)) return false;
+                arbitrationRestored=true;
+                return true;
+            default: return false;
         }
     }
 
@@ -229,7 +323,7 @@ internal sealed class CoopChecks
                 menu.MenuSlots[0].Activate();
             }
             bool host = Context.IsMainPlayer;
-            if (host && (ticks > 3600 || failed || visited)) { Log(visited && !failed ? "PASS" : "FAIL"); Game1.game1.Exit(); return; }
+            if (host && (ticks > 4800 || failed || visited)) { Log(visited && !failed ? "PASS" : "FAIL"); Game1.game1.Exit(); return; }
             if (!Context.IsWorldReady || Game1.getOnlineFarmers().Count() < 2 || Game1.fadeToBlack || Game1.locationRequest != null) return;
             var f = Game1.player;
             int index = Context.ScreenId;
@@ -240,33 +334,7 @@ internal sealed class CoopChecks
                 Game1.exitActiveMenu();
                 f.CanMove=true;
             }
-            if (!arbitrationRestored)
-            {
-                if (host)
-                {
-                    var hand=Game1.getOnlineFarmers().First(p=>p!=f);
-                    if (!arbitrationStarted)
-                    {
-                        CheckOpeningArbitration(f,hand);
-                        arbitrationStarted=true;
-                        return;
-                    }
-                    if (!guestAckVerified || !hand.modData.ContainsKey(Key+"Opened")) return;
-                    // Reset the test fixture to a legacy-world opening so this
-                    // same farmhand can exercise unqualified guest access next.
-                    f.modData[Key+"FarmOpened"]="1";
-                    arbitrationRestored=true;
-                }
-                else
-                {
-                    if (!arbitrationStarted || !(bool)Call("ConfirmedOpener",f)!) return;
-                    Call("CompleteOpeningClaim");
-                    Check(f.modData.ContainsKey(Key+"Opened") && !f.modData.ContainsKey(Key+"OpeningClaim"),
-                        "actual farmhand did not acknowledge authoritative winner");
-                    guestAckVerified=true;
-                    return;
-                }
-            }
+            if (!OpeningRace(f,index,host,ticks,Log)) return;
             if (collapse)
             {
                 if (f.currentLocation.Name == "Hospital" && f.stats.TimesUnconscious > 0) rescued[index] = true;
@@ -320,6 +388,7 @@ internal sealed class CoopChecks
                     collapseTravelTarget=true;
                     return;
                 }
+                delayedJourney=journey;
                 travelDialog.exitThisMenu();
                 Game1.dialogueUp=false;
                 f.CanMove=true;
@@ -666,17 +735,37 @@ internal sealed class CoopChecks
                     {
                         Check(f.currentLocation.Name==Id && !f.modData.ContainsKey(Key+"Opened"),
                             "guest entered collapsed destination after delayed response");
+                        if (JourneyPending())
+                        {
+                            Check(ticks < until[index]+600,"host revalidation never completed: "+JourneyState());
+                            return;
+                        }
+                        var finalReply=JourneyField(delayedJourney!,"Reply");
+                        string? rejectedTarget=(string?)finalReply?.GetType().GetProperty("Target")?.GetValue(finalReply);
+                        Check(rejectedTarget!=null && (rejectedTarget=="" || (bool)Call("KnownTargetClosed",
+                            Game1.getLocationFromName(rejectedTarget),Game1.Date.TotalDays)!),
+                            "collapsed route was merely abandoned/timed out, not rejected by host or known snapshot");
                         blockedTravelVerified=true;
+                        Log("collapsed left passage rejected; "+JourneyState());
                         f.Position=new Vector2(34,30)*64;
+                        Check((bool)Call("AtPassage",f,f.currentLocation,1)!,
+                            "right passage fixture is not within interaction reach: "+f.Tile);
                         Call("Travel", f.currentLocation, 1);
+                        Check(JourneyPending(),"new right passage request was dropped: "+JourneyState());
                         until[index]=ticks+90;
                         return;
                     }
                     if (!lowRankMineStarted)
                     {
+                        if (f.currentLocation.Name==Id && JourneyPending())
+                        {
+                            Check(ticks < until[index]+600,"alternate passage did not synchronize: "+JourneyState());
+                            return;
+                        }
                         Check(f.experiencePoints[3]==0 && !f.modData.ContainsKey(Key+"Opened"),"shared travel changed personal progression");
                         Check(f.currentLocation.Name==Id+"_R" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey(Key+"Node"))==36,
-                            "branch " + f.currentLocation.Name);
+                            "branch " + f.currentLocation.Name + " "+JourneyState()
+                                +" HUD="+string.Join(" | ",Game1.hudMessages.Select(m=>m.message)));
                         lowRankVeinTile=f.currentLocation.objects.Pairs.First(p=>p.Value.ItemId.StartsWith(Prefix+"Vein_")).Key;
                         f.Position=(lowRankVeinTile-Vector2.UnitY)*64;
                         f.Items[0]=new StardewValley.Tools.Pickaxe { UpgradeLevel=4 };

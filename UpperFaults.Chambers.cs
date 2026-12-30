@@ -92,6 +92,14 @@ internal sealed partial class UpperFaults
             Mineral.Ancient => new[] { "75","76","77","764" },
             _ => new[] { "751","290","290","764" }
         };
+        // Native mine rubble, frost stones, volcanic basalt and Skull Cavern stone.
+        string[] rubble = route switch
+        {
+            Mineral.Crystalline => new[] { "48", "50", "52", "54" },
+            Mineral.Volcanic => new[] { "845", "846", "847" },
+            Mineral.Ancient => new[] { "32", "38", "40", "42" },
+            _ => new[] { "668", "670", "34", "36" }
+        };
         int placed = 0, target = Math.Clamp(choices.Count / 12, 64, 105);
         foreach (var tile in choices.OrderBy(_ => rng.Next()))
         {
@@ -112,13 +120,14 @@ internal sealed partial class UpperFaults
                     : new StardewValley.Objects.BreakableContainer(tile,id);
                 obj.showNextIndex.Value = placed % 2 == 0;
             }
-            else if (placed % 9 == 0)
+            else if (route == Mineral.Metallic && placed % 9 == 0)
                 obj = new StardewValley.Object(rng.Next(2) == 0 ? "294" : "295", 1);
             else
             {
-                string id = placed % 7 == 0 ? ores[rng.Next(ores.Length)] : rng.Next(2) == 0 ? "668" : "670";
-                obj = new StardewValley.Object(id,1) { MinutesUntilReady = id switch
-                    { "668" or "670" => 2, "764" or "VolcanoGoldNode" => 8, _ => 5 } };
+                bool ore = placed % 7 == 0 && placed % 9 != 0;
+                string id = ore ? ores[rng.Next(ores.Length)] : rubble[rng.Next(rubble.Length)];
+                obj = new StardewValley.Object(id,1) { MinutesUntilReady = !ore ? 2 :
+                    id is "764" or "VolcanoGoldNode" ? 8 : 5, Flipped = rng.Next(2) == 0 };
             }
             obj.modData[Loose] = "1";
             cave.objects.Add(tile, obj);

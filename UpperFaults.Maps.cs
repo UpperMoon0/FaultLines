@@ -22,6 +22,37 @@ internal sealed partial class UpperFaults
         e.LoadFrom(() => BuildChamber(layout, route, texture), AssetLoadPriority.Exclusive);
     }
 
+    // Only keep four-connected walls anchored to a solid 2x2 footprint.
+    // This preserves the outer cliff and Ancient columns, including their tips,
+    // but removes single tiles and thin floating slivers before baking shadows.
+    private static void CleanWallIslands(bool[,] floor)
+    {
+        int width = floor.GetLength(0), height = floor.GetLength(1);
+        var kept = new bool[width,height];
+        var queue = new Queue<Point>();
+        void Keep(int x, int y)
+        {
+            if ((uint)x >= width || (uint)y >= height || floor[x,y] || kept[x,y]) return;
+            kept[x,y] = true;
+            queue.Enqueue(new Point(x,y));
+        }
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (x == 0 || y == 0 || x == width-1 || y == height-1 ||
+                (!floor[x,y] && !floor[x+1,y] && !floor[x,y+1] && !floor[x+1,y+1]))
+                Keep(x,y);
+        while (queue.TryDequeue(out var p))
+        {
+            Keep(p.X-1,p.Y);
+            Keep(p.X+1,p.Y);
+            Keep(p.X,p.Y-1);
+            Keep(p.X,p.Y+1);
+        }
+        for (int y = 1; y < height-1; y++)
+        for (int x = 1; x < width-1; x++)
+            floor[x,y] = !kept[x,y];
+    }
+
     // Only the terrain is shared by rooms with the same route and layout. Exits,
     // deposits and supports stay location-specific and never mutate a cached map.
     private static Map BuildChamber(int index, Mineral route, string texture)
@@ -158,9 +189,24 @@ internal sealed partial class UpperFaults
             pending.Enqueue(t - Vector2.UnitY);
         }
         floor = connected;
-        // Group paving into worn islands, keeping most of the walking surface quiet.
-        var patches = Enumerable.Range(0, 24)
-            .Select(_ => new Vector2(rng.Next(width), rng.Next(height))).ToArray();
+        CleanWallIslands(floor);
+        // Use the detailed variants in the local atlas to trace the geology.
+        bool Detailed(int x, int y)
+        {
+            var t = new Vector2(x,y);
+            if (Vector2.DistanceSquared(t,entry) <= 5) return true;
+            return route switch
+            {
+                Mineral.Metallic => centers.Any(p => Math.Abs(x-p.X) < 14 &&
+                    Math.Abs(y-p.Y-(int)((x-p.X)/5)) <= 1),
+                Mineral.Crystalline => centers.Any(p => Vector2.DistanceSquared(t,p) is >= 16 and <= 32)
+                    || Vector2.DistanceSquared(t,hub) is >= 49 and <= 70,
+                Mineral.Volcanic => Math.Abs(y-hub.Y-4*Math.Sin((x-hub.X)*.33)) < 1.7
+                    || Math.Abs(x-c.X-3*Math.Sin((y-c.Y)*.44)) < 1.4,
+                _ => Math.Abs(x-hub.X) <= 1 || Math.Abs(y-hub.Y) <= 1
+                    || centers.Any(p => Math.Max(Math.Abs(x-p.X), Math.Abs(y-p.Y)) == 4)
+            };
+        }
         bool Open(int x, int y) => x >= 0 && x < width && y >= 0 && y < height && floor[x,y];
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
@@ -171,7 +217,7 @@ internal sealed partial class UpperFaults
                 | (Open(x-1,y+1) ? 64 : 0) | (Open(x+1,y+1) ? 128 : 0);
             if (floor[x,y])
             {
-                bool paved = (Vector2.DistanceSquared(new Vector2(x,y),entry) <= 5 || patches.Any(p => Vector2.DistanceSquared(p, new Vector2(x,y)) < 8)) && rng.Next(5) != 0;
+                bool paved = Detailed(x,y) && rng.Next(5) != 0;
                 Put(back,x,y, ChamberFloor.Tile(255-mask, paved, rng.Next(4)));
                 continue;
             }

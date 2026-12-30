@@ -79,6 +79,8 @@ internal sealed class UpperFaultsChecks
                         {
                             if (walls.Tiles[x,y] is { } rock)
                             {
+                                Check(neighbors.Take(4).Any(d => walls.Tiles[x+d.Item1,y+d.Item2] != null),
+                                    $"isolated wall {map} {x},{y}");
                                 if (rock.TileIndex is >= 896 and < 900)
                                     Check(neighbors.All(d => walls.Tiles[x+d.Item1,y+d.Item2] != null),
                                         $"void cap beside open floor {map} {x},{y}");
@@ -140,6 +142,13 @@ internal sealed class UpperFaultsChecks
                             Check(required.All(ids.Contains), "deposit content " + map);
                         }
                     }
+                    var sample = new bool[10,10];
+                    for (int x = 1; x < 9; x++)
+                    for (int y = 1; y < 9; y++) sample[x,y] = true;
+                    sample[2,2] = sample[3,2] = sample[2,3] = sample[3,3] = false;
+                    sample[4,4] = sample[6,6] = sample[6,7] = false;
+                    Call("CleanWallIslands", sample);
+                    Check(sample[4,4] && sample[6,6] && sample[6,7] && !sample[2,2] && !sample[3,3], "wall islands and columns");
                     Validate(cave);
                     Check(Call("Resolve", cave, 0) == null, "premature passage");
                     for (int i = 1; i <= 5; i++)
@@ -150,6 +159,17 @@ internal sealed class UpperFaultsChecks
                         Call("Populate", room, i, route);
                         Check(room.Map.TileSheets.Single().ImageSource.Contains("cave-" + route, StringComparison.OrdinalIgnoreCase), "terrain " + asset);
                         Check(room.modData.Pairs.Where(p => p.Key.StartsWith("NsTut.FaultLines/Upper/Type/")).All(p => int.Parse(p.Value) == (int)route), "route deposits");
+                        var scenery = room.objects.Pairs.Where(p => p.Value.modData.ContainsKey(k + "Loose"))
+                            .Select(p => p.Value).ToArray();
+                        string[] stones = (int)route switch
+                        {
+                            0 => new[] { "668","670","34","36" },
+                            1 => new[] { "48","50","52","54" },
+                            2 => new[] { "845","846","847" },
+                            _ => new[] { "32","38","40","42" }
+                        };
+                        Check(scenery.Count(o => stones.Contains(o.ItemId) && o.IsBreakableStone()) > 30
+                            && scenery.Any(o => o.IsTwig()) == ((int)route == 0), "themed rubble " + asset);
                         Validate(room);
                     }
                     Game1.enterMine(120);
@@ -285,9 +305,11 @@ internal sealed class UpperFaultsChecks
                         new Rectangle((int)t.X * 64 + 4, (int)t.Y * 64 + 8, 56, 32), Game1.viewport, true, 0, false, f);
                     foreach (var tile in cave.objects.Keys.ToArray())
                         Check(Blocked(tile) == !(cave.objects[tile].modData.TryGetValue(k + "Node", out string role) && role == "core"), "unexpected collision " + tile);
-                    var loose = cave.objects.Pairs.First(p => p.Value.modData.ContainsKey(k + "Loose") && p.Value.ItemId == "668").Key;
+                    var loose = cave.objects.Pairs.First(p => p.Value.modData.ContainsKey(k + "Loose") && p.Value.ItemId is "34" or "36").Key;
                     f.Position = (loose - Vector2.UnitY) * 64;
+                    int beforeStone = cave.debris.Count;
                     Hit(loose);
+                    Check(cave.debris.Skip(beforeStone).Any(d => d.itemId.Value == "(O)390"), "themed stone payout");
                     Check(!cave.objects.ContainsKey(loose) && Stability() == 100, "ordinary stone should use native mining");
                     var control = cave.objects[core];
                     control.modData.Remove(k + "Node");

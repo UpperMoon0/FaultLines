@@ -164,10 +164,15 @@ internal sealed partial class UpperFaults
         return false;
     }
 
-    private static bool Mine(GameLocation __instance, int x, int y, Farmer who)
+    private static bool Mine(GameLocation __instance, ref string stoneId, int x, int y, Farmer who)
     {
         if (!InFaults(__instance)) return true;
         Vector2 tile = new(x, y);
+        // MineShaft normally supplies these stones' drops. Faults are plain
+        // GameLocations, so use the same native stone payout as 668/670.
+        if (stoneId is "32" or "34" or "36" or "38" or "40" or "42" or "48" or "50" or "52" or "54"
+            && __instance.objects.TryGetValue(tile, out var debris) && debris.modData.ContainsKey(Loose))
+            stoneId = "668";
         if (!IsNode(__instance, tile, out _)) return true;
         if (CoreAt(__instance, tile, out var origin))
         {

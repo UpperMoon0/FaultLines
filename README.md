@@ -156,7 +156,7 @@ Each ladder leads to a different chamber. Target it at close range. The ladder l
 
 You start in a Metallic chamber. The first visit keeps the lesson landmarks in place. After that, each day brings a new layout for each branch. Metallic galleries follow long parallel veins, Crystalline pockets radiate from a central geode, Volcanic tunnels wind around bends, and Ancient halls surround a pillared court.
 
-Look for ordinary rocks, loose ore, fallen branches, crates and barrels along the way. Breaking these costs no stability. The eight rocks touching each seam belong to the deposit and still cost stability.
+Metallic galleries have fallen timber and bands of rubble. Frost stones and rings of mineral chips mark Crystalline pockets. Volcanic chambers have basalt and winding seams, while Ancient halls have weathered stone and worn paving. Look for loose ore, crates and barrels in all four. Clearing these obstacles costs no stability. The eight rocks touching each seam belong to the deposit and still cost stability.
 
 The first chamber always offers an Ancient route. Serpents join the guards at depths 3 and 6.
 

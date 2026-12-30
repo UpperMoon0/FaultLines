@@ -191,7 +191,7 @@ At Mining 11, Clint sends a letter about a sound behind the north wall of the Mi
 4. The next morning, Clint sends a tuning fork. It works automatically at the crack and takes no backpack space.
 5. Listen at the crack three times and match each echo to a note. The journal and written clues let you play without sound. A wrong note restarts the sequence for free. Interact with the opened passage to enter.
 
-The first farmer who completes the Mining 11 investigation opens the passage permanently for the whole farm. Every co-op player can see the opened crack, enter the Upper Faults, use shared routes and mine, even below Mining 11. Previously opened entrances upgrade automatically to the farm-wide unlock. No other farmer has to pay Clint or repeat the investigation. Mining XP, profession bonuses, individual recipe unlocks, support placement ranks, survey ranks and Field Notes remain individual.
+The first farmer who completes the Mining 11 investigation opens the passage permanently for the whole farm. Every co-op player can see the opened crack, enter the Upper Faults, use shared routes and mine, even below Mining 11. Previously opened entrances upgrade automatically to the farm-wide unlock. No other farmer has to pay Clint or repeat the investigation. If a farmer has already paid for an unused fork when another opens the cave, Clint returns the materials when inventory space is available. Mining XP, profession bonuses, individual recipe unlocks, support placement ranks, survey ranks and Field Notes remain individual.
 
 ### Your first expedition
 
@@ -207,7 +207,7 @@ Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, co
 | Geology and core traits | Visit a chamber with that condition or approach the relevant core. |
 | Pressure mining and Under strain | Experience 50 or less stability and find a pressure shard, respectively. |
 
-In co-op, each farmer keeps their own notes, Mining level, lesson progress and notifications. The entrance investigation is completed once for the farm, and placed workshop stations can be inspected and harvested by all nearby players; higher-rank recipe choices remain individual. Survey marks, reinforcements, routes, chamber stability and collapse are shared. A farmhand can study a friend's surveyed deposit by approaching it. Passage travel waits for any intervening menu to close, and a delayed reply is discarded if the farmer leaves the passage or the day changes. Interrupted bench reservations and mining turns are cleared on save reload; completed machine output remains available.
+In co-op, each farmer keeps their own notes, Mining level, lesson progress and notifications. The entrance investigation is completed once for the farm, and placed workshop stations can be inspected and harvested by all nearby players; higher-rank recipe choices remain individual. Survey marks, reinforcements, routes, chamber stability and collapse are shared. A farmhand can study a friend's surveyed deposit by approaching it. Passage travel waits for any intervening menu to close, then checks with the host again if departure was delayed. A delayed reply is discarded if the farmer leaves the passage or the day changes. Interrupted bench reservations and mining turns are cleared on save reload; completed machine output remains available.
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 

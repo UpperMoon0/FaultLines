@@ -8,7 +8,9 @@ namespace FaultLinesChecks;
 
 internal sealed class CoopChecks
 {
-    private bool launched, benchChecked, guestEntered, guestPromoted;
+    private bool launched, benchChecked, guestEntered, guestPromoted, hostEntered;
+    private bool collapseTravelTarget, targetCollapsed, blockedTravelVerified, lowRankMineStarted, lowRankMineObserved;
+    private Vector2 lowRankVeinTile;
     private int miningStep;
     private bool contested;
     private Vector2 veinTile, blastTile;
@@ -86,6 +88,56 @@ internal sealed class CoopChecks
             Restore(hand, rank20, previous[3]);
         }
     }
+    private static void CheckUnusedCommission(Farmer f)
+    {
+        var original = f.Items.ToArray();
+        try
+        {
+            // The ticket represents a commission accepted locally before the
+            // replicated farm opening arrived. Test exact remaining quantities
+            // across several retries, including a full and partially empty bag.
+            for (int n=0;n<f.MaxItems;n++) f.Items[n]=ItemRegistry.Create("(O)388",999);
+            f.Items[0]=ItemRegistry.Create("(O)337",998);
+            f.Items[1]=ItemRegistry.Create("(O)848",999);
+            f.modData[Key+"ForkDay"]=Game1.Date.TotalDays.ToString();
+            f.modData[Key+"Pitch"]="1";
+            f.mailbox.Add(Prefix+"Echoes");
+            f.mailForTomorrow.Add(Prefix+"Fork");
+            Call("SyncInvestigation");
+            Check(f.Items.CountId("(O)337")==999 && f.Items.CountId("(O)848")==999,
+                "unused commission did not restore fitting portion");
+            Check(!f.modData.ContainsKey(Key+"ForkDay") && !f.modData.ContainsKey(Key+"Pitch")
+                && f.modData[Key+"RefundForkShards"]=="5"
+                && !f.mailbox.Contains(Prefix+"Echoes") && !f.mailForTomorrow.Contains(Prefix+"Fork"),
+                "interrupted order progress/mail not retired");
+            Call("SyncInvestigation");
+            Check(f.Items.CountId("(O)337")==999 && f.modData[Key+"RefundForkShards"]=="5",
+                "reconcile repeated already-returned bar");
+            f.Items[1].Stack=997;
+            Call("SyncInvestigation");
+            Check(f.Items.CountId("(O)848")==999 && f.modData[Key+"RefundForkShards"]=="3",
+                "partial shard refund did not retain remaining count");
+            f.Items[2]=null;
+            Call("SyncInvestigation");
+            Check(f.Items.CountId("(O)848")==1002 && !f.modData.ContainsKey(Key+"RefundForkShards"),
+                "remaining shards not refunded after freeing space");
+            Call("SyncInvestigation");
+            Check(f.Items.CountId("(O)337")==999 && f.Items.CountId("(O)848")==1002,
+                "unused commission refunded more than once");
+        }
+        finally
+        {
+            for (int n=0;n<original.Length;n++) f.Items[n]=original[n];
+        }
+    }
+
+    private static void CheckLessonReward(Farmer f,string id,int reward)
+    {
+        var q=f.questLog.FirstOrDefault(q=>q.id.Value==Prefix+id);
+        Check(q!=null && q.completed.Value && q.moneyReward.Value==reward,
+            "personal quest did not retain its reward: "+id);
+    }
+
     public void Tick(IModHelper helper, uint ticks)
     {
         string path = Path.Combine(helper.DirectoryPath,"coop.txt");
@@ -108,7 +160,7 @@ internal sealed class CoopChecks
                 menu.MenuSlots[0].Activate();
             }
             bool host = Context.IsMainPlayer;
-            if (host && (ticks > 2400 || failed || visited)) { Log(visited && !failed ? "PASS" : "FAIL"); Game1.game1.Exit(); return; }
+            if (host && (ticks > 3600 || failed || visited)) { Log(visited && !failed ? "PASS" : "FAIL"); Game1.game1.Exit(); return; }
             if (!Context.IsWorldReady || Game1.getOnlineFarmers().Count() < 2 || Game1.fadeToBlack || Game1.locationRequest != null) return;
             var f = Game1.player;
             int index = Context.ScreenId;
@@ -125,6 +177,13 @@ internal sealed class CoopChecks
                 visited = rescued.All(r => r);
                 return;
             }
+            if (host && collapseTravelTarget && !targetCollapsed && Game1.getLocationFromName(Id+"_L") is { } target)
+            {
+                target.modData[Key+"Change/DelayedTargetTest"]="-100";
+                targetCollapsed=true;
+            }
+            if (host && lowRankMineStarted && Game1.getLocationFromName(Id+"_R") is { } branch
+                && !branch.objects.ContainsKey(lowRankVeinTile)) lowRankMineObserved=true;
             if (ticks < until[index]) return;
             if (!host && phase[index] == 1 && !benchChecked)
             {
@@ -158,7 +217,23 @@ internal sealed class CoopChecks
                     "known collapsed target or stale target day mishandled");
                 Check(!(bool)Call("KnownTargetClosed",null!,Game1.Date.TotalDays)!,
                     "a branch not yet synchronized must not block a host-approved warp");
+                if (!targetCollapsed)
+                {
+                    collapseTravelTarget=true;
+                    return;
+                }
                 travelDialog.exitThisMenu();
+                Game1.dialogueUp=false;
+                f.CanMove=true;
+                var initialRequest=journey.GetType().GetField("Request",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                var firstRequest=initialRequest.GetValue(journey);
+                if (Context.IsPlayerFree)
+                {
+                    Call("CompleteTravel");
+                    var nextJourney=value.GetValue(pending)!;
+                    Check(!ReferenceEquals(nextJourney,journey) || !ReferenceEquals(initialRequest.GetValue(nextJourney),firstRequest),
+                        "departure retained stale host request after menu");
+                }
                 until[index] = ticks + 90;
                 return;
             }
@@ -203,7 +278,9 @@ internal sealed class CoopChecks
                             .GetMethod("RecoverReservation",BindingFlags.Static|BindingFlags.NonPublic)!
                             .Invoke(null,new object[]{oldBench});
                         Check(!oldBench.modData.ContainsKey("NsTut.FaultLines/Reservation"),"stale reservation recovered");
-                        var oldGrinder = hand.currentLocation.objects[grinderTile];
+                        // Only the custom manual stations have BenchAccess
+                        // reservations; the Ore Grinder uses the native machine path.
+                        var oldGrinder = oldBench;
                         oldGrinder.MinutesUntilReady = 0;
                         oldGrinder.heldObject.Value = (StardewValley.Object)ItemRegistry.Create("(O)388", 3);
                         oldGrinder.readyForHarvest.Value = false;
@@ -219,7 +296,6 @@ internal sealed class CoopChecks
                         rootRoom.modData[Key+"MiningTurn"] = "interrupted";
                         Call("RecoverMiningTurn",rootRoom);
                         Check(!rootRoom.modData.ContainsKey(Key+"MiningTurn"),"stale mining grant recovered");
-                        Game1.warpFarmer(Id,12,9,2);
                     }
                     else
                     {
@@ -237,7 +313,8 @@ internal sealed class CoopChecks
                 case 1:
                     if(host)
                     {
-                        Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"host arrival");
+                        Check(f.currentLocation.Name!=Id && !f.modData.ContainsKey(Notes+"stability"),
+                            "host must not enter before the farmhand-first test");
                         var cabin=Game1.getOnlineFarmers().First(p=>p!=f).currentLocation;
                         if(!benchChecked) return;
                         Check(cabin.objects[grinderTile].heldObject.Value?.ItemId == Prefix+"CopperDust","replicated grinder output");
@@ -255,6 +332,7 @@ internal sealed class CoopChecks
                         Check(!f.modData.ContainsKey(Notes+"stability"),"discovery leaked from host");
                         Check(Game1.MasterPlayer.modData.ContainsKey(Key+"FarmOpened"),"farmwide opening not replicated");
                         Check(!f.modData.ContainsKey(Key+"Opened") && f.experiencePoints[3]==0,"guest started unqualified");
+                        CheckUnusedCommission(f);
                         Game1.enterMine(120);
                     }
                     Next();
@@ -262,6 +340,21 @@ internal sealed class CoopChecks
                 case 2:
                     if(host)
                     {
+                        if (!hostEntered)
+                        {
+                            if (!f.modData.ContainsKey(Key+"Taught")) return;
+                            Check(f.currentLocation.Name!=Id && !f.modData.ContainsKey(Notes+"stability"),
+                                "remote first visit did not remain independent of host presence");
+                            var mineral = Enum.GetValues(Type.GetNestedType("Mineral",BindingFlags.NonPublic)!).GetValue(0)!;
+                            var nextRoom = new GameLocation((string)Call("MapAsset",2,mineral)!,Id);
+                            Call("Populate",nextRoom,2,mineral);
+                            Check(!nextRoom.modData.ContainsKey(Key+"Lesson"),"farmhand-first visit regenerated the tutorial");
+                            Game1.warpFarmer(Id,12,9,2);
+                            hostEntered=true;
+                            until[index]=ticks+90;
+                            return;
+                        }
+                        Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"host arrival");
                         if(!contested && miningStep==2 && f.currentLocation.modData.ContainsKey(Key+"MiningTurn"))
                         {
                             Check(f.currentLocation.modData.ContainsKey(Key+"Survey/9/19"),"shared survey");
@@ -320,7 +413,17 @@ internal sealed class CoopChecks
                             f.Position=new Vector2(9,17)*64;
                             Check((string?)Call("Brace",f.currentLocation,new Vector2(9,18),f)=="Prospecting unlocks at Mining 12.",
                                 "farm unlock bypassed personal surveying gate");
+                            foreach (string lesson in new[]{"Open","Core","Fuse","Gold"})
+                            {
+                                Call("Achieve",lesson);
+                                Check(!f.modData.ContainsKey(Key+"Done/"+lesson) && !f.hasQuest(Prefix+lesson),
+                                    "under-ranked shared encounter consumed personal lesson "+lesson);
+                            }
                             f.experiencePoints[3]=30500;
+                            Call("OfferLessons");
+                            Check(f.hasQuest(Prefix+"Open"),"personal entry lesson not offered at rank 11");
+                            Call("Achieve","Open");
+                            Check(f.hasQuest(Prefix+"Core"),"core lesson not available after reaching rank");
                             guestPromoted=true;
                             until[index]=ticks+90;
                             return;
@@ -359,6 +462,7 @@ internal sealed class CoopChecks
                                 break;
                             case 4:
                                 Check(room.modData.ContainsKey(Key+"Passages"),"farmhand core");
+                                CheckLessonReward(f,"Core",150);
                                 Check(!room.modData.ContainsKey(Key+"MiningTurn"),"turn released");
                                 veinTile=room.objects.Pairs.First(p=>p.Value.ItemId==Prefix+"Vein_559").Key;
                                 f.Position=(veinTile-Vector2.UnitY)*64;
@@ -382,6 +486,13 @@ internal sealed class CoopChecks
                     if(host) return;
                     Check(f.modData.ContainsKey(Pending+"deep") && !f.modData.ContainsKey(Pending+"stability"), "rank gate");
                     f.experiencePoints[3]=87500;
+                    foreach (var (lesson,reward) in new[]{("Fuse",200),("Gold",300)})
+                    {
+                        Check(!f.modData.ContainsKey(Key+"Done/"+lesson), "early encounter lost reward "+lesson);
+                        f.addQuest(Prefix+lesson);
+                        Call("Achieve",lesson);
+                        CheckLessonReward(f,lesson,reward);
+                    }
                     Game1.hudMessages.Clear();
                     shared=true;
                     f.Position=new Vector2(35,10)*64;
@@ -411,8 +522,33 @@ internal sealed class CoopChecks
                     Next();
                     break;
                 case 5:
-                    Check(f.experiencePoints[3]==0 && !f.modData.ContainsKey(Key+"Opened"),"shared travel changed personal progression");
-                    Check(f.currentLocation.Name==Id+"_L" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey("NsTut.FaultLines/Upper/Node"))==36, "branch " + f.currentLocation.Name);
+                    if (!blockedTravelVerified)
+                    {
+                        Check(f.currentLocation.Name==Id && !f.modData.ContainsKey(Key+"Opened"),
+                            "guest entered collapsed destination after delayed response");
+                        blockedTravelVerified=true;
+                        f.Position=new Vector2(34,30)*64;
+                        Call("Travel", f.currentLocation, 1);
+                        until[index]=ticks+90;
+                        return;
+                    }
+                    if (!lowRankMineStarted)
+                    {
+                        Check(f.experiencePoints[3]==0 && !f.modData.ContainsKey(Key+"Opened"),"shared travel changed personal progression");
+                        Check(f.currentLocation.Name==Id+"_R" && f.currentLocation.objects.Pairs.Count(p => p.Value.modData.ContainsKey(Key+"Node"))==36,
+                            "branch " + f.currentLocation.Name);
+                        lowRankVeinTile=f.currentLocation.objects.Pairs.First(p=>p.Value.ItemId.StartsWith(Prefix+"Vein_")).Key;
+                        f.Position=(lowRankVeinTile-Vector2.UnitY)*64;
+                        f.Items[0]=new StardewValley.Tools.Pickaxe { UpgradeLevel=4 };
+                        f.CurrentToolIndex=0;
+                        for(int i=0;i<4;i++) f.CurrentTool.DoFunction(f.currentLocation,(int)lowRankVeinTile.X*64+32,(int)lowRankVeinTile.Y*64+32,1,f);
+                        lowRankMineStarted=true;
+                        until[index]=ticks+90;
+                        return;
+                    }
+                    if(!lowRankMineObserved) return;
+                    Check(!f.currentLocation.objects.ContainsKey(lowRankVeinTile) && f.experiencePoints[3]==20,
+                        "low-ranked farmhand's shared vein payout was missing or duplicated");
                     Game1.warpFarmer(Id,12,9,2);
                     Next();
                     break;

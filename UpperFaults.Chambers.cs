@@ -22,6 +22,7 @@ internal sealed partial class UpperFaults
         internal TravelRequest? Request;
         internal TravelReply? Reply;
         internal int Age;
+        internal bool DeferredForUi;
     }
     private static readonly PerScreen<Journey> PendingTravel = new(() => new());
     private static IModHelper travelHelper = null!;
@@ -277,9 +278,7 @@ internal sealed partial class UpperFaults
         {
             var journey = PendingTravel.Value;
             if (journey.Request != null) return;
-            journey.Request = new(Guid.NewGuid().ToString("N"), from.Name, Game1.Date.TotalDays, side);
-            journey.Age = 0;
-            travelHelper.Multiplayer.SendMessage(journey.Request, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+            RequestDeparture(journey, from.Name, Game1.Date.TotalDays, side);
         }
     }
 
@@ -295,6 +294,15 @@ internal sealed partial class UpperFaults
 
     private static void WarpTo(string name, Vector2 ladder) =>
         Game1.warpFarmer(name, (int)ladder.X, (int)ladder.Y + 1, 2);
+
+    private static void RequestDeparture(Journey journey, string room, int day, int side)
+    {
+        journey.Request = new(Guid.NewGuid().ToString("N"), room, day, side);
+        journey.Reply = null;
+        journey.Age = 0;
+        journey.DeferredForUi = false;
+        travelHelper.Multiplayer.SendMessage(journey.Request, Visit, new[] { ModId }, new[] { Game1.MasterPlayer.UniqueMultiplayerID });
+    }
 
     private static bool AtPassage(Farmer farmer, GameLocation from, int side)
     {
@@ -326,6 +334,7 @@ internal sealed partial class UpperFaults
             PendingTravel.Value = new();
             return;
         }
+        if (!Context.IsPlayerFree) journey.DeferredForUi = true;
         if (journey.Reply is not { } reply)
         {
             if (++journey.Age > 600)
@@ -336,13 +345,23 @@ internal sealed partial class UpperFaults
             return;
         }
         // The response timeout ends when the matching reply arrives. Retain
-        // that reply through arbitrarily long menus until the journey becomes
-        // invalid or movement is safe.
+        // it through arbitrarily long menus, then request a fresh host decision
+        // if UI delayed departure. The client may not have a branch snapshot
+        // and cannot infer whether it collapsed while a menu was open.
         if (!Context.IsPlayerFree) return;
-        PendingTravel.Value = new();
         if (reply.Target == "" || KnownTargetClosed(Game1.getLocationFromName(reply.Target), request.Day))
+        {
+            PendingTravel.Value = new();
             Game1.showGlobalMessage("The passage is blocked until tomorrow.");
-        else WarpTo(reply.Target, EntryLadder);
+            return;
+        }
+        if (journey.DeferredForUi)
+        {
+            RequestDeparture(journey, request.Room, request.Day, request.Side);
+            return;
+        }
+        PendingTravel.Value = new();
+        WarpTo(reply.Target, EntryLadder);
     }
 
     private void ReceiveTravel(object? sender, ModMessageReceivedEventArgs e)
@@ -372,6 +391,7 @@ internal sealed partial class UpperFaults
         var journey = PendingTravel.Value;
         if (reply == null || journey.Request == null || reply.Request != journey.Request) return false;
         journey.Reply = reply;
+        if (!Context.IsPlayerFree) journey.DeferredForUi = true;
         return true;
     }
 

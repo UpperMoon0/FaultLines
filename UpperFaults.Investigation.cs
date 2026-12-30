@@ -10,6 +10,8 @@ internal sealed partial class UpperFaults
     // doesn't establish that this particular player has reached the summit.
     private const string OrderDay = Key + "ForkDay";
     private const string PitchIndex = Key + "Pitch";
+    private const string RefundBar = Key + "RefundForkBar";
+    private const string RefundShards = Key + "RefundForkShards";
     private const string IridiumBarId = "(O)337";
     private const string Cinders = "(O)848";
     private static readonly TaskStep[] Investigation = {
@@ -56,6 +58,7 @@ internal sealed partial class UpperFaults
         // Another farmer's investigation removes redundant objectives without
         // crediting this farmer with personal completions they never performed.
         bool unlockedByAnother = SharedEntranceOpen && !f.modData.ContainsKey(Opened);
+        if (unlockedByAnother) CancelUnusedCommission(f);
         foreach (var step in Investigation)
             if (step.Id != next && f.hasQuest(Tag + step.Id))
             {
@@ -70,6 +73,47 @@ internal sealed partial class UpperFaults
             f.modData.Remove(Key + "Done/Offered/Open");
         }
         if (!f.hasQuest(Tag + next)) f.addQuest(Tag + next);
+    }
+
+    // Commissions debit the owning inventory, which can race a remote
+    // farmer opening the entrance. Refund only a paid, unused personal order;
+    // keep each remainder in the owning farmer's save until space is available.
+    private static void CancelUnusedCommission(Farmer f)
+    {
+        if (f != Game1.player || !SharedEntranceOpen || f.modData.ContainsKey(Opened)) return;
+        if (f.modData.TryGetValue(OrderDay, out var paid) && int.TryParse(paid, out _))
+        {
+            f.modData[RefundBar] = "1";
+            f.modData[RefundShards] = "5";
+        }
+        f.modData.Remove(OrderDay);
+        f.modData.Remove(PitchIndex);
+        foreach (string letter in new[] {"Invitation", "Echoes", "Fork"})
+        {
+            f.mailbox.Remove(Tag + letter);
+            f.mailForTomorrow.Remove(Tag + letter);
+        }
+        if (!Context.IsPlayerFree) return;
+        bool pending = f.modData.ContainsKey(RefundBar) || f.modData.ContainsKey(RefundShards);
+        RefundRemaining(f, RefundBar, IridiumBarId, 1);
+        RefundRemaining(f, RefundShards, Cinders, 5);
+        if (pending && !f.modData.ContainsKey(RefundBar) && !f.modData.ContainsKey(RefundShards))
+            Game1.showGlobalMessage("Clint returned the materials for your unused tuning fork.");
+    }
+
+    private static void RefundRemaining(Farmer f, string key, string itemId, int max)
+    {
+        if (!f.modData.TryGetValue(key, out var raw)) return;
+        if (!int.TryParse(raw, out var count) || count <= 0 || count > max)
+        {
+            f.modData.Remove(key);
+            return;
+        }
+        // Vanilla returns only the uninserted portion, including partial
+        // stack merges. Never leave the refund in a transient overflow menu.
+        var remainder = f.addItemToInventory(ItemRegistry.Create(itemId, count));
+        if (remainder == null) f.modData.Remove(key);
+        else f.modData[key] = remainder.Stack.ToString();
     }
 
     private static bool HasMaterials(Farmer f) =>

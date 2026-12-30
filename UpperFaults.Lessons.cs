@@ -54,14 +54,25 @@ internal sealed partial class UpperFaults
         };
         helper.GameContent.InvalidateCache("Data/mail");
         helper.GameContent.InvalidateCache("Data/Quests");
-        helper.Events.GameLoop.DayStarted += (_, _) => OfferLessons();
+        helper.Events.GameLoop.DayStarted += (_, _) =>
+        {
+            if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
+            OfferLessons();
+        };
+        helper.Events.GameLoop.SaveLoaded += (_, _) =>
+        {
+            if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
+        };
         helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) =>
         {
             if (!Context.IsWorldReady) return;
             Observe(Game1.player);
+            // Shared opening also retires orders/mail for a player who is no
+            // longer eligible or reconnects with a partly returned commission.
+            if (SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
             if (!Eligible) return;
             CheckOrder();
-            if (!Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
+            if (!SharedEntranceOpen && !Game1.player.modData.ContainsKey(Opened)) SyncInvestigation();
             if (!Done("Invitation") || !Done("Rank" + skills.GetLevel("Mining"))) OfferLessons();
         };
     }
@@ -109,7 +120,11 @@ internal sealed partial class UpperFaults
     }
     private static void Achieve(string id)
     {
-        if (Done(id)) return;
+        // Shared geology can expose a guest to an ally's high-rank gear.
+        // The encounter is useful in Field Notes, but must not consume the
+        // player's personal lesson or reward before its own rank is met.
+        var task = Tasks.FirstOrDefault(t => t.Id == id);
+        if (task == null || skills.GetLevel("Mining") < task.Level || Done(id)) return;
         Record(id);
         if (Game1.player.hasQuest(Tag + id)) Game1.player.completeQuest(Tag + id);
         OfferLessons();

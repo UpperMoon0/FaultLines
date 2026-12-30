@@ -92,10 +92,11 @@ internal sealed partial class UpperFaults
                 }
                 else
                 {
-                    if (Mark(c, "Cracked", t) || surveyed && Mark(c, "Void", t))
+                    if (surveyed && Mark(c, "Void", t)) Stamp(b, 18, t, layer: 4);
+                    if (Mark(c, "Cracked", t))
                     {
                         int fracture = ((int)t.X + 2 * (int)t.Y) % 3;
-                        Stamp(b, !Mark(c, "Cracked", t) ? 18 : fracture == 0 ? 7 : 15 + fracture, t);
+                        Stamp(b, fracture == 0 ? 7 : 15 + fracture, t);
                     }
                     if (surveyed && Mark(c, "Pocket", t)) Stamp(b, 8, t, clock % 10 < 5 ? 1 : .6f, -8, layer: 6);
                     if (Mark(c, "Load", t)) Stamp(b, 6, t, 1, -6, layer: 7);

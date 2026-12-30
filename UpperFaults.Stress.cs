@@ -100,6 +100,8 @@ internal sealed partial class UpperFaults
         Vector2 tile = core ? o : o + Rim[i];
         if (Mark(c, "Change/Hit", tile)) return;
         var impact = Predict(c, o, i, bomb);
+        // A support protects this impact even when the hit spends its last charge.
+        var fractures = core ? Array.Empty<Vector2>() : Fractures(c, o, i).ToArray();
         int before = Stability(c);
         c.modData[At("Change/Hit", tile)] = (-impact.Cost).ToString();
         if (bomb) c.modData[At("Blasted", o)] = "1";
@@ -119,7 +121,7 @@ internal sealed partial class UpperFaults
         }
         if (!core)
         {
-            foreach (var next in Fractures(c, o, i)) c.modData[At("Cracked", next)] = "1";
+            foreach (var next in fractures) c.modData[At("Cracked", next)] = "1";
         }
         if (who == Game1.player)
         {

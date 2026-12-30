@@ -171,6 +171,23 @@ internal sealed class UpperFaultsChecks
                         Check(scenery.Count(o => stones.Contains(o.ItemId) && o.IsBreakableStone()) > 30
                             && scenery.Any(o => o.IsTwig()) == ((int)route == 0), "themed rubble " + asset);
                         Validate(room);
+                        if (i == 1 && (int)route == 0)
+                        {
+                            var mapPlan = Call("LayoutOf", room)!;
+                            var center = ((Vector2[])mapPlan.GetType().GetProperty("Centers")!.GetValue(mapPlan)!)[0];
+                            var bearingTile = center - Vector2.UnitY;
+                            string leftKey = $"/{(int)bearingTile.X}/{(int)bearingTile.Y}";
+                            string rightKey = $"/{(int)bearingTile.X+1}/{(int)bearingTile.Y}";
+                            room.modData[k+"Void"+leftKey] = "1";
+                            Call("StartLesson", room);
+                            Check(!room.modData.Keys.Any(key => key.StartsWith(k+"Void/")), "no invisible tutorial cavities");
+                            room.modData[k+"Load"+leftKey] = "1";
+                            room.modData[k+"Kit"+rightKey] = "0";
+                            room.modData[k+"Life"+rightKey] = "1";
+                            Call("ResolveHit", room, center, 0, f, false);
+                            Check(!room.modData.ContainsKey(k+"Kit"+rightKey) && !room.modData.ContainsKey(k+"Cracked"+rightKey),
+                                "last prop charge still blocks fractures");
+                        }
                     }
                     Game1.enterMine(120);
                     return;

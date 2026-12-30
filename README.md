@@ -169,7 +169,7 @@ Each descent has a gate until you break a core. Look at the crown above the ladd
 | Volcanic | Split basalt and embers | Scorched ground, glowing fissures and winding passages |
 | Ancient | Gold keystone | Weathered masonry, carved glyphs and right-angle halls |
 
-There is no fixed final depth. Each branch generates on first visit using one of five layouts shaped by its destination. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
+There is no fixed final depth. Each branch generates on first visit with a layout shaped by its destination. Use the arrival ladder to go back one chamber or return directly to floor 120. Revisit the other branch without resetting what you mined. Each chamber tracks its own stability. The entire route refreshes daily. Permanent checkpoints are not included.
 
 ### Reinforcement and risk
 
@@ -228,7 +228,7 @@ Hold a crafted support over an outer rock to compare the stability loss on the n
 A chamber has one geological condition, two from depth 3 and three from depth 7. The daily seed fixes hidden rolls for each branch. Re-entering preserves shelters, damage, survey findings and remaining minerals.
 
 - **Rich veins** reward adjacent uncovered minerals for 3 extra stress.
-- **Hollow ground** hides one cavity per deposit. Survey for red fissures before risking 8 extra stress.
+- **Hollow ground** hides one cavity per deposit. Survey for a dark hollow with a pale rim. It adds 8 stress and can also be cracked.
 - **Crystal resonance** extends a support on a gemstone by one step.
 - **Aftershocks** add 14 stress every 6–9 breaks. Watch the countdown.
 - **Brittle stone** spreads cracks on every rim break and carries them through already cracked rocks.
@@ -243,8 +243,8 @@ When you hear a rumble, look for falling grit and darkening shadows. Move clear 
 
 ## Installation
 
-1. Install SMAPI and Valley Skills.
-2. Extract the built ZIP into `Mods`. Keep the `assets` folder alongside `FaultLines.dll`, `manifest.json` `skills.json` and `jewelry.json`.
+1. Install SMAPI and [Valley Skills](https://github.com/UpperMoon0/ValleySkills/releases/latest). Update both mods together on every co-op computer.
+2. Extract the built ZIP into `Mods`. Keep the `assets` folder alongside `FaultLines.dll`, `manifest.json`, `skills.json` and `jewelry.json`.
 3. Launch through SMAPI and open the Skills tab.
 
 Farmers who already reached these levels learn the recipes when their save loads. Leave out the Valley Skills example pack and any other pack that registers Mining. Only one pack can own the Mining progression curve. Install the same mods on all players.

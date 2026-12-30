@@ -9,6 +9,8 @@ namespace FaultLinesChecks;
 internal sealed class CoopChecks
 {
     private bool launched, benchChecked;
+    private int miningStep;
+    private bool contested;
     private const string Prefix = "NsTut.FaultLines_";
     private Vector2 benchTile, grinderTile;
     private static void OpenBench(StardewValley.Object obj) =>
@@ -134,9 +136,21 @@ internal sealed class CoopChecks
                 case 2:
                     if(host)
                     {
+                        if(!contested && miningStep==2 && f.currentLocation.modData.ContainsKey(Key+"MiningTurn"))
+                        {
+                            Check(f.currentLocation.modData.ContainsKey(Key+"Survey/9/19"),"shared survey");
+                            Check(!f.modData.ContainsKey(Notes+"deep"),"remote learning");
+                            Check(!f.currentLocation.modData.ContainsKey(Key+"Kit/10/18"),"socket starts empty");
+                            // Race the farmhand at the same socket while their grant is active.
+                            f.Position=new Vector2(10,17)*64;
+                            f.CurrentToolIndex=0;
+                            f.Items[0]=ItemRegistry.Create("(O)"+Prefix+"IronBrace");
+                            Call("InteractWithDeposit",f.currentLocation,new Vector2(10,18),false);
+                            contested=true;
+                        }
                         if(!shared) return;
-                        Check(f.currentLocation.modData.ContainsKey(Key+"Survey/9/19"),"shared survey");
-                        Check(!f.modData.ContainsKey(Notes+"deep"),"remote learning");
+                        Check(contested && f.Items[0]?.ItemId==Prefix+"IronBrace"
+                            && f.currentLocation.modData[Key+"Kit/10/18"]=="0","competing host kept iron brace, farmhand installed timber");
                         Check(f.currentLocation.modData.ContainsKey(Key+"Passages"),"farmhand core shared");
                         Check(f.currentLocation.modData.ContainsKey(Key+"Kit/10/18"), "replicated support");
                         Check(!f.modData.ContainsKey(Notes+"pressure"), "rank alone revealed pressure");
@@ -144,26 +158,43 @@ internal sealed class CoopChecks
                     else
                     {
                         Check(f.currentLocation.Name==Id && f.modData.ContainsKey(Notes+"stability"),"farmhand arrival");
-                        f.Position=new Vector2(9,17)*64;
-                        f.Items[0]=new StardewValley.Tools.Pickaxe();
-                        f.CurrentToolIndex=0;
-                        var err=Call("Brace",f.currentLocation,new Vector2(9,18),f);
-                        Check(err==null && f.modData.ContainsKey(Notes+"deep"),"farmhand survey " + err);
-                        f.Items[0]=ItemRegistry.Create("(O)"+Prefix+"MinersSatchel");
-                        var bag=f.Items[0];
-                        f.Items[1]=ItemRegistry.Create("(O)"+Prefix+"TimberProp",2);
-                        Call("PackGear",f,bag);
-                        f.Position=new Vector2(10,17)*64;
-                        Check(Call("Brace",f.currentLocation,new Vector2(10,18),f)==null && bag.modData[Key+"Satchel/TimberProp"]=="1","farmhand gear");
-                        f.Position=new Vector2(9,17)*64;
-                        var pick = new StardewValley.Tools.Pickaxe { UpgradeLevel = 4 };
-                        var rim = new Vector2(9,18);
-                        for(int i=0;i<4 && f.currentLocation.objects.ContainsKey(rim);i++)
-                            pick.DoFunction(f.currentLocation,9*64+32,18*64+32,1,f);
-                        Check(!f.currentLocation.objects.ContainsKey(rim),"farmhand cleared approach");
-                        f.Position=rim*64;
-                        for(int i=0;i<4;i++) pick.DoFunction(f.currentLocation,9*64+32,19*64+32,1,f);
-                        Check(f.currentLocation.modData.ContainsKey(Key+"Passages"),"farmhand core");
+                        var room=f.currentLocation;
+                        var rim=new Vector2(9,18);
+                        // Use the same asynchronous grant path as the action button and tools.
+                        switch(miningStep)
+                        {
+                            case 0:
+                                f.Position=new Vector2(9,17)*64;
+                                f.Items[0]=new StardewValley.Tools.Pickaxe();
+                                f.CurrentToolIndex=0;
+                                Call("InteractWithDeposit",room,rim,false);
+                                break;
+                            case 1:
+                                Check(f.modData.ContainsKey(Notes+"deep"),"farmhand survey");
+                                f.Items[0]=ItemRegistry.Create("(O)"+Prefix+"MinersSatchel");
+                                f.Items[1]=ItemRegistry.Create("(O)"+Prefix+"TimberProp",2);
+                                Call("PackGear",f,f.Items[0]);
+                                f.Position=new Vector2(10,17)*64;
+                                Call("InteractWithDeposit",room,new Vector2(10,18),false);
+                                Call("InteractWithDeposit",room,new Vector2(10,18),false);
+                                break;
+                            case 2:
+                                Check(f.Items[0].modData[Key+"Satchel/TimberProp"]=="1","single debit on duplicate farmhand action");
+                                f.Position=new Vector2(9,17)*64;
+                                f.Items[0]=new StardewValley.Tools.Pickaxe { UpgradeLevel = 4 };
+                                for(int i=0;i<4;i++) f.CurrentTool.DoFunction(room,9*64+32,18*64+32,1,f);
+                                break;
+                            case 3:
+                                Check(!room.objects.ContainsKey(rim),"farmhand cleared approach");
+                                f.Position=rim*64;
+                                for(int i=0;i<4;i++) f.CurrentTool.DoFunction(room,9*64+32,19*64+32,1,f);
+                                break;
+                            default:
+                                Check(room.modData.ContainsKey(Key+"Passages"),"farmhand core");
+                                Check(!room.modData.ContainsKey(Key+"MiningTurn"),"turn released");
+                                break;
+                        }
+                        if(miningStep++ < 4) { until[index]=ticks+90; return; }
                     }
                     Next();
                     break;

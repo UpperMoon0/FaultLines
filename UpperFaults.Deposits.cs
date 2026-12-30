@@ -99,8 +99,9 @@ internal sealed partial class UpperFaults
     private static Mineral TypeAt(GameLocation cave, Vector2 origin) =>
         (Mineral)int.Parse(cave.modData[At("Type", origin)]);
 
-    private static void Strike(GameLocation location, int x, int y, Farmer who)
+    private static void Strike(GameLocation location, int x, int y, Farmer who, bool __runOriginal)
     {
+        if (!__runOriginal) return;
         if (!InFaults(location)) { StrikeWall(location, x, y, who); return; }
         // Pickaxe.DoFunction can correct an off-center swing by 8 pixels.
         foreach (var origin in LayoutOf(location).Centers)
@@ -152,6 +153,10 @@ internal sealed partial class UpperFaults
     private static bool Blast(GameLocation __instance, Vector2 tileLocation, Farmer who)
     {
         if (!IsNode(__instance, tileLocation, out string kind)) return true;
+        if (Defer(__instance, () =>
+        {
+            if (IsNode(__instance, tileLocation, out _)) __instance.destroyObject(tileLocation, who);
+        })) return false;
         if (Installed(__instance, tileLocation) != null || Stability(__instance) == 0) return false;
         if (CoreAt(__instance, tileLocation, out var origin))
         {

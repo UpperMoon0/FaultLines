@@ -102,7 +102,7 @@ internal sealed partial class UpperFaults
             "Mine the glowing core to open both ladders.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
-            "At zero stability everyone here is knocked out. You start with 100. Most rocks cost 5 stability and a core costs 18.",
+            "Start with 100 stability. Rim rocks usually cost 5, cores 18. Loose rocks cost nothing. At zero, everyone here passes out.",
             "The gold stripe warns you this rock costs 15.",
             "Break it and both nearby rocks crack.",
             "Step clear of the shadows and falling grit.");
@@ -147,7 +147,7 @@ internal sealed partial class UpperFaults
             }
         }
         Add("survey", 12, "Prospecting", "(T)Pickaxe", 2,
-            "Interact with a pickaxe for 5 energy. Survey the entire deposit once. A glint marks extra loot and a red fissure warns of extra stability loss.",
+            "Interact with a pickaxe for 5 energy. Survey once per deposit. A glint marks extra loot. A dark hollow costs 8 more stability.",
             "Inspect a rock with the pickaxe in hand.",
             "Look for blue on the left and a fissure on the right.",
             "Take the pocket and leave the cavity intact.");
@@ -182,7 +182,7 @@ internal sealed partial class UpperFaults
             "Blue pockets pay two extra items only if stability is already 25 or lower before the break."};
         string[][] events = {
             new[] { "Find two neighboring ore nodes.", "Cover one to interrupt the pair.", "Left uncovered, the pair pays extra on a break." },
-            new[] { "A cavity looks like an ordinary rock.", "Survey to reveal the red fissure on the right.", "Lock the cavity under an iron brace." },
+            new[] { "A cavity looks like an ordinary rock.", "Survey to reveal the hollow on the right.", "Lock the cavity under an iron brace." },
             new[] { "Bring iron and slime to a crystalline deposit.", "Set the brace on a gem for extra reach.", "The third neighbor is still within range." },
             new[] { "One break left. Avoid the amber beam.", "Take the ordinary rock on the right.", "Step clear as the tremor hits." },
             new[] { "Spot the existing crack on the left.", "Place a timber prop below the next break.", "The crack travels upward but stops at the prop." },

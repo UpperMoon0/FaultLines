@@ -132,7 +132,11 @@ internal sealed partial class UpperFaults
         var centers = LayoutOf(c).Centers;
         foreach (var o in centers)
         {
-            foreach (var r in Rim) c.modData.Remove(At("Load", o + r));
+            foreach (var r in Rim)
+            {
+                c.modData.Remove(At("Load", o + r));
+                c.modData.Remove(At("Void", o + r));
+            }
             c.modData[At("Trait", o)] = Trait.Delicate.ToString();
         }
         var example = centers[1] + Rim[5];

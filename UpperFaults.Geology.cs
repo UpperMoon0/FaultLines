@@ -79,7 +79,7 @@ internal sealed partial class UpperFaults
         return period - c.modData.Keys.Count(k => k.StartsWith(Key + "Change/Hit/", StringComparison.Ordinal)) % period;
     }
 
-    private static bool BlockPick(GameLocation location, int x, int y, Farmer who)
+    private static bool BlockPick(Pickaxe __instance, GameLocation location, int x, int y, int power, Farmer who)
     {
         if (!InFaults(location)) return true;
         if (Stability(location) == 0) return false;
@@ -92,6 +92,13 @@ internal sealed partial class UpperFaults
             if (!location.objects.ContainsKey(t))
                 t = vertical ? new((x + 8) / 64, y / 64) : new(x / 64, (y - 8) / 64);
         }
+        if (!IsNode(location, t, out _)) return true;
+        if (Defer(location, () =>
+        {
+            if (who != Game1.player || !CanDepart(location) || who.CurrentTool != __instance
+                || !Near(t) || !IsNode(location, t, out _)) return;
+            __instance.DoFunction(location, (int)t.X * 64 + 32, (int)t.Y * 64 + 32, power, who);
+        })) return false;
         if (Installed(location, t) == null) return true;
         if (who == Game1.player) Game1.showRedMessage("A support locks this rock.");
         return false;

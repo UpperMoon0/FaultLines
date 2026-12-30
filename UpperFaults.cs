@@ -75,6 +75,7 @@ internal sealed partial class UpperFaults
         helper.Events.GameLoop.UpdateTicked += Tick;
         helper.Events.Multiplayer.ModMessageReceived += ReceiveTravel;
         helper.Events.Display.RenderingStep += DrawDeposits;
+        RegisterTurns();
         RegisterDeposits(harmony);
         harmony.Patch(AccessTools.Method(typeof(Rock), nameof(Rock.canBePlacedHere)),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(AllowPlacement)));
@@ -137,12 +138,12 @@ internal sealed partial class UpperFaults
             else if (Mark(location, "Twin", tile))
             {
                 helper.Input.Suppress(e.Button);
-                if (TakeTwin(location, tile, Game1.player) is string error) Game1.showRedMessage(error);
+                InteractWithDeposit(location, tile, true);
             }
             else if (IsNode(location, tile, out _))
             {
                 helper.Input.Suppress(e.Button);
-                if (Brace(location, tile, Game1.player) is string error) Game1.showRedMessage(error);
+                InteractWithDeposit(location, tile, false);
             }
         }
     }

@@ -27,7 +27,9 @@ $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $expected = @("$name/manifest.json","$name/$name.dll")
     if ($name -eq 'FaultLines') {
-        $expected += 'skills.json','jewelry.json','assets/items.png','assets/bench.png','assets/grinder.png' | ForEach-Object { "$name/$_" }
+        $assets = @(git ls-files -- 'assets/*.png')
+        if ($LASTEXITCODE -or $assets.Count -lt 95) { throw 'Missing tracked Fault Lines artwork' }
+        $expected += @('skills.json','jewelry.json') + $assets | ForEach-Object { "$name/$_" }
     }
     if (Compare-Object $expected $archive.Entries.FullName -CaseSensitive) { throw 'Unexpected archive contents' }
 } finally { $archive.Dispose() }

@@ -59,6 +59,9 @@ internal sealed class UpperFaultsChecks
                         }
                         var neighbors = new[]{(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)};
                         var ground = room.Map.GetLayer("Back");
+                        Check(room.Map.DisplayWidth == ground.LayerWidth * Game1.tileSize &&
+                            room.Map.DisplayHeight == ground.LayerHeight * Game1.tileSize,
+                            "camera bounds " + map);
                         var walls = room.Map.GetLayer("Buildings");
                         for (int y = 1; y < ground.LayerHeight - 1; y++)
                         for (int x = 1; x < ground.LayerWidth - 1; x++)

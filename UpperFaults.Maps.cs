@@ -37,7 +37,8 @@ internal sealed partial class UpperFaults
         map.AddTileSheet(sheet);
         Layer Add(string name)
         {
-            var layer = new Layer(name, map, new Size(width, height), new Size(16, 16));
+            // The atlas uses 16px source tiles. Camera bounds and tile picking use world pixels.
+            var layer = new Layer(name, map, new Size(width, height), new Size(StardewValley.Game1.tileSize, StardewValley.Game1.tileSize));
             map.AddLayer(layer);
             return layer;
         }

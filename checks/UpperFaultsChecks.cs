@@ -362,6 +362,12 @@ internal sealed class UpperFaultsChecks
                     return;
                 case 2:
                     Check(Game1.currentLocation == cave && f.Tile == new Vector2(12, 9), "warp");
+                    const string track = "NsTut.FaultLines_SubterraneanLoop";
+                    var cueData = DataLoader.AudioChanges(Game1.content)[track];
+                    Check(cueData.Looped && cueData.StreamedVorbis && cueData.Category=="Music"
+                        && File.Exists(cueData.FilePaths.Single()), "streamed music asset");
+                    Check(cave.GetLocationSpecificMusic()==track && Game1.getMusicTrackName()==track,
+                        "fault music entry " + Game1.getMusicTrackName());
                     Check(cave.modData.Keys.Count(n => n.StartsWith(k + "Load/")) == 1, "bearing rocks");
                     Check(cave.modData.Keys.Count(n => n.StartsWith(k + "Pocket/")) == 3, "pockets");
                     Check(cave.modData.ContainsKey(k + "Lesson") && cave.modData[k + "Geology"] == "0", "intro");
@@ -589,6 +595,7 @@ internal sealed class UpperFaultsChecks
                 case 3:
                     var first = Game1.currentLocation;
                     Check(first.Name == id + "_L", "branch warp");
+                    Check(first.GetLocationSpecificMusic()==track && Game1.getMusicTrackName()==track,"branch music");
                     Check(Nodes(first) == 36 && (int)Call("Stability", first)! == 100, "fresh chamber");
                     var plan = Call("LayoutOf", first)!;
                     var origin = ((Vector2[])plan.GetType().GetProperty("Centers")!.GetValue(plan)!)[0];
@@ -621,6 +628,7 @@ internal sealed class UpperFaultsChecks
                     return;
                 case 7:
                     Check(Game1.currentLocation is StardewValley.Locations.MineShaft { mineLevel: 120 }, "exit");
+                    Check(Game1.getMusicTrackName()!=track,"fault music after exit");
                     f.Position = new Vector2(13, 6) * 64;
                     Call("Enter");
                     return;

@@ -181,6 +181,8 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 ## Mining 11 — Upper Faults
 
+**Subterranean Loop** plays across all four chamber types. Adjust it with the game’s Music slider.
+
 At Mining 11, Clint sends a letter about a sound behind the north wall of the Mines. Follow the quest in your journal.
 
 1. On floor 120, interact with the turquoise crack just right of the ladder.

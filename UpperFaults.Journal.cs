@@ -64,7 +64,7 @@ internal sealed partial class UpperFaults
             "Your first ring recipe also teaches the bench. Look under Rings there. Each skill still teaches its own rings.",
             "Learn a ring to unlock the bench early.", "Choose the ring and supply its ingredients.", "Wearable rings cannot be shipped."),
         new("pin", 4, "Set recipe", "Find a recipe station.",
-            "Set recipe saves a design for hand loading or a hopper. Craft once leaves that choice alone.",
+            "Set recipe chooses what hoppers and pipes make. Craft once uses your backpack and keeps that choice.",
             "Set a design before feeding the station.", "Keep all the ingredients in one source.", "Collect the piece to let the next batch start."),
         new("fine", 4, "Fine Jewelry", "Carry a piece of Fine Jewelry.",
             "Ship these pieces under Mining or give them away. A villager's favorite gem can suggest a good gift.",

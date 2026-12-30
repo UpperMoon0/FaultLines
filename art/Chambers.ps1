@@ -23,6 +23,46 @@ function Save-Sheet($image,$name){
  $image.Save((Join-Path $PSScriptRoot "../assets/$name.png"),[Drawing.Imaging.ImageFormat]::Png)
  $image.Dispose()
 }
+# The geode grows across the shaft, with a tall prism on the left and
+# smaller broken points on the near rim. The lower treads recede into shadow.
+function Draw-Geode([int]$frame) {
+ $palette=@('080920 171333 282057 413481 6154a3 9182cd c9b8f4 343677 435aa9 568bda 8ebdf9 20469b 167abe 25bdeb 84faff f7ffff'.Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
+ $stone=@(
+ '.....1...1..............',
+ '....1f1.1e1......11.....',
+ '..1.1fe11d1111111ed1....',
+ '..e11ed1cd6598a5edd11...',
+ '.1fe1ed1bc777388cb1a51..',
+ '.1ed1dc874322222312481..',
+ '.1dcdc83100000000017311.',
+ '1a1cc8310000000000018d1.',
+ '184b7310000000000001de1.',
+ '15423100000000000001ec1.',
+ '13487100000000000001c841',
+ '1a8731000000000000017941',
+ '158321000000000000012381',
+ '134271000000000000017451',
+ '1288410000000000000188e1',
+ '.15432100000000000173de1',
+ '.1487210000000000018dcd1',
+ '.173842100000000018cbb1.',
+ '..14a843111000011895431.',
+ '..13475998577785954321..',
+ '...122438a998a9543721...',
+ '.....112347543322111....',
+ '.......1112221111.......',
+ '..........111...........'
+ )
+ foreach($row in $stone){if($row.Length -ne 24){throw $row}}
+ Paint-Pattern 0 0 ($stone -join '/')
+ Paint-Pattern 6 5 '1aa11....1a91/1f9eeeeea9a81/1a9899a988871/1972222222871/1871000001871/18aaaa9999871/1788877877771/.17100000171./.17888888771./.12777777721./..120000021../..177777771../...1222221...'
+ Paint-Pattern 2 12 '..1..../.1e1.../1efd1../.1dc1../.1bc1.1/..1811e/...1bdc/....1b1'
+ Paint-Pattern 14 14 '.....11../....1ef1./..1.1ed1./.1d1edc1./1eedcbb1./.1dcbb1../..1b31...'
+ Paint-Pattern 8 19 '...e..../..ad9..8/.879874./..2312..'
+ if($frame -eq 1){
+  Paint-Pattern 3 8 '111111111111111111/1a65998111189556a1/1934431aeea1344391/1443329effe9233441/1332218edce8122331/1222218d11d8122221/1111119d11d9111111/......18cc81....../.......1771.......'
+ }
+}
 # Different crowns and rail profiles identify a passage even with the gate shut.
 $ladder=[Drawing.Bitmap]::new(96,48)
 # Paired wall ornaments, cut mineral faces, and distinct profiles for the four shafts.
@@ -113,7 +153,7 @@ for($theme=0;$theme -lt 4;$theme++){
    if($mask -band 32){$d=[math]::Min($d,[int](15-$x+$y))}
    if($mask -band 64){$d=[math]::Min($d,[int]($x+(15-$y)*.36))}
    if($mask -band 128){$d=[math]::Min($d,[int](15-$x+(15-$y)*.36))}
-   if($i -ge 896 -and $i -lt 900){$d=5+(15-$y)}
+   if($i -ge 896 -and $i -lt 900){$d=6+(15-$y)+[math]::Max(0,11-$y)+@(1,0,0,1,1,0,1,2)[$x -shr 1]}
    if($d -lt 4){continue}
    $tone=[array]::IndexOf($palette,$atlas.GetPixel($ox+$x,$oy+$y))
    $loss=[int][math]::Floor(($d-3+$rng.Next(2))/3)
@@ -134,25 +174,118 @@ for($theme=0;$theme -lt 4;$theme++){
   }
  }
 
+ # Round the two sides of a bend together. Coordinates are mirrored from
+ # each corner. A tapered lip leaves the central walking/collision area intact.
+ $profile=@(11,8,6,5,4,3,2,2,1,1,1)
+ for($i=0;$i -lt 896;$i++){
+  $ground=$i -lt 128
+  $edges=if($ground){($i -shr 2)%16}else{[int][math]::Floor(($i-128)/3)}
+  if(!($edges -band 3) -or !($edges -band 12)){continue}
+  $ox=$i%32*16;$oy=($i -shr 5)*16
+  foreach($corner in 5,6,9,10){
+   if(($edges -band $corner) -ne $corner){continue}
+   for($v=0;$v -lt $profile.Length;$v++){
+    $y=if($corner -band 4){$v}else{15-$v}
+    $reach=$profile[$v]
+    if($i%3 -eq 1 -and $v -in 2,3,4){$reach++}
+    for($u=0;$u -lt $reach;$u++){
+     $x=if($corner -band 1){$u}else{15-$u}
+     $rim=$u -eq $reach-1 -or $v -eq $profile.Length-1 -or $u -ge $profile[$v+1]
+     if($ground){
+      $face=128+8*3+($i%3)
+      $color=$atlas.GetPixel(($face%32)*16+$x,($face -shr 5)*16+$y)
+      if($rim){$color=$palette[1]}
+     }else{
+      $color=$palette[7]
+      if($u+$v -le 2){$color=$palette[8]}
+      if($rim){$color=$palette[2]}
+     }
+     $atlas.SetPixel($ox+$x,$oy+$y,$color)
+    }
+   }
+  }
+ }
  # Assemble the entrance as one continuous 48 x 32 portal before packing it.
  $sheet=$atlas
  $atlas=[Drawing.Bitmap]::new(48,32)
  for($j=0;$j -lt 32;$j++){for($k=0;$k -lt 48;$k++){
   $atlas.SetPixel($k,$j,$sheet.GetPixel(16*(8+[int][math]::Floor($k/16))+$k%16,448+$j%16))
  }}
- Fill-Box 15 3 18 29 0
- Draw-Post 9 3 29
- Draw-Post 33 3 29
- Fill-Box 6 2 36 5 1
- Fill-Box 7 3 34 1 5
- Fill-Box 7 4 34 1 4
- Paint-Pattern 15 0 $crests[$theme]
- for($j=7;$j -lt 32;$j++){
-  Paint-Pattern 16 $j '16d1000000001dc1'
+ # Break the ridge into shadow before it meets the cave ceiling.
+ for($j=0;$j -lt 10;$j++){for($k=0;$k -lt 48;$k++){
+  $tone=[array]::IndexOf($palette,$atlas.GetPixel($k,$j))
+  $cut=2+[int](($k-24)*($k-24)/240)+@(0,1,0,-1,0,-1,0,1)[$k -shr 3]
+  $atlas.SetPixel($k,$j,$palette[[math]::Max(0,[math]::Min($tone,$j-$cut))])
+ }}
+ # Mortised sides, shadowed inner jambs and worn feet.
+ Fill-Box 12 7 24 25 0
+ for($side=0;$side -le 1;$side++){
+  $px=8+24*$side
+  for($j=8;$j -lt 30;$j++){
+   $line=switch($theme){
+    0 {if($j%8 -eq 0){'1dd66dc1'}elseif($j%8 -eq 1){'14354321'}elseif($j%8 -eq 2){'12223211'}elseif($j%5 -eq 1){'1c543c21'}else{'1d543c21'}}
+    1 {if($j%7 -eq 0){'16554c21'}elseif($j%7 -eq 1){'1433c221'}elseif($j%7 -eq 2){'11221231'}else{'15443c21'}}
+    2 {if($j%6 -eq 0){'12332211'}elseif($j%6 -eq 1){'15554321'}elseif($j%6 -eq 2){'14443321'}else{'14333221'}}
+    3 {if($j -in 10,11,25,26){'1dc55cd1'}elseif($j -in 12,24){'12222221'}else{'16534321'}}
+   }
+   if($side){$chars=$line.ToCharArray();[array]::Reverse($chars);$line=-join $chars}
+   Paint-Pattern $px $j $line
   }
- for($j=8;$j -lt 31;$j+=5){Paint-Pattern 18 $j '1eeeeeeeeee1/1dccccccccd1'}
- Draw-Lamp 2 9
- Draw-Lamp 39 9
+  Paint-Pattern ($px-1) 27 '.11111111./1566655541/1544444331/1433333221/1222222111'
+  switch($theme){
+   0 {Paint-Pattern ($px+1) 12 '111111/1eddd1/1fc4d1/1cccd1/111111'}
+   1 {Paint-Pattern ($px-1) (16+$side*2) '....1..../...1e1.../.1.1fe1../1e11ed1.1/1ed1dd11e/.1dddc1ed/.1dcccddc/..1cccbb1/...12221.'}
+   2 {Paint-Pattern ($px+1) 13 '....c./...dc./..cd../..ed../.cd.../..dc../...ec./...dc./..cc../..c...'}
+   3 {Paint-Pattern ($px+1) 15 '.1111./1deed1/1d33c1/1dcdc1/1c33c1/.1cc1.'}
+  }
+ }
+ # Recess the top of the ladder. A broken highlight runs along each rung.
+ for($j=9;$j -le 31;$j++){
+  $rail=if($j -le 12){'1231000000001321'}elseif($j -le 17){'1451000000001431'}elseif($j -le 27){'1651000000001541'}else{'1431000000001331'}
+  Paint-Pattern 16 $j $rail
+ }
+ Paint-Pattern 17 11 '44333332333332/32122222222122'
+ Paint-Pattern 17 15 '56655455555443/34333333333232/21111111111112'
+ Paint-Pattern 17 20 '6ed66556665554/44344333333332/21111111111112'
+ Paint-Pattern 17 25 '66555566555443/43333333332222/21111111111112'
+ Paint-Pattern 17 30 '44334444433332/22222222222222'
+ # Lintels suit the material of each chamber.
+ for($x=7;$x -le 40;$x++){
+  $post=if($x -in 10,11,12,35,36,37){'1/d/c/5/4/2/1'}elseif($theme -eq 0){'1/6/5/4/3/2/1'}elseif($theme -eq 3){'1/6/4/3/5/2/1'}else{'1/5/4/3/3/2/1'}
+  Paint-Pattern $x 4 $post
+ }
+ switch($theme){
+  0 {
+   Paint-Pattern 15 3 '...111111111111.../..1d6665555555d1../.1fdc44433333cdf1./.1dcc311111123cd1./..1c11dcddcc1111../...111111111111...'
+   Paint-Pattern 11 6 'f1......................f1'
+  }
+  1 {
+   Paint-Pattern 14 1 '...........1......../.......1..1f1......./..1...1e1.1fe1..1.../.1e1..1fe11ed1.1e1../.1ed11eed1ded11ed1../..1dd1ddccdd11dd1.../...1cddccbcddcc1..../....11cc33cc111...../......112211........'
+  }
+  2 {
+   Paint-Pattern 14 2 '..1111........1111../.154431111111134451./.143215554445512341./..12243cdeedc34221../...1123deffed3211.../.....123deed321...../......112cc211....../........1111........'
+  }
+  3 {
+   Paint-Pattern 14 1 '......11111111....../.....1655555541...../....1eeddccddde1..../...1dc446ee644cd1.../...1c343effe343c1.../....1c344ee443c1..../.....1cc3443cc1...../.......11cc11......./.........11.........'
+  }
+ }
+ # Cast local coloured light on the stone and the outer edge of each post.
+ foreach($cx in 5,42){
+  for($y=6;$y -le 26;$y++){for($x=[math]::Max(0,$cx-9);$x -le [math]::Min(47,$cx+9);$x++){
+   $radius=[math]::Sqrt(($x-$cx)*($x-$cx)+($y-16)*($y-16))
+   $strength=[math]::Max(0,7-[math]::Floor($radius))
+   $base=$atlas.GetPixel($x,$y)
+   if($strength -gt 0 -and $base.GetBrightness() -gt 0.085){
+    $light=$palette[14]
+    $mix=$strength*.055
+    $atlas.SetPixel($x,$y,[Drawing.Color]::FromArgb($base.R*(1-$mix)+$light.R*$mix,$base.G*(1-$mix)+$light.G*$mix,$base.B*(1-$mix)+$light.B*$mix))
+   }
+  }}
+  Paint-Pattern ($cx-1) 8 '141/121/141/121'
+  Draw-Lamp ($cx-3) 12
+ }
+ Paint-Pattern 3 29 '.54..54..../433.432.32./21211221111'
+ Paint-Pattern 34 29 '...54...44../.432.3543321/222112322111'
  for($j=0;$j -lt 32;$j++){for($k=0;$k -lt 48;$k++){
   $id=904+($k -shr 4)+3*($j -shr 4)
   $sheet.SetPixel(16*($id%32)+$k%16,16*($id -shr 5)+$j%16,$atlas.GetPixel($k,$j))
@@ -161,28 +294,29 @@ for($theme=0;$theme -lt 4;$theme++){
  Save-Sheet $sheet "cave-$($routes[$theme])"
  # Descending shaft. Shorten and darken the lower rungs to give it depth.
  $atlas=[Drawing.Bitmap]::new(24,24)
- for($j=4;$j -le 22;$j++){
-  $inset=if($j -lt 7){7-$j}elseif($j -gt 17){$j-17}else{1}
-  Fill-Box $inset $j (24-2*$inset) 1 1
-  if($j -lt 20){Fill-Box ($inset+2) $j (20-2*$inset) 1 0}
+ if($theme -ne 1){
+  for($j=4;$j -le 22;$j++){
+   $inset=if($j -lt 7){7-$j}elseif($j -gt 17){$j-17}else{1}
+   Fill-Box $inset $j (24-2*$inset) 1 1
+   if($j -lt 20){Fill-Box ($inset+2) $j (20-2*$inset) 1 0}
+  }
+  Paint-Pattern 5 7 '1ed10000001de1/1feeeeeeeeeed1/1dcddddddddcc1/1dc10000001cc1/1dc10000001cc1/1cddddddddddc1/1cccccccccccc1/.1c10000001c1./.1c10000001c1./.1cccccccccc1./..1300000031../..1333333331..'
+  Paint-Pattern 3 0 $crests[$theme]
+  $rim=@(
+  '...111/.11eed/1eddcc/1dc111/1dc1../1fc1../1cc1../1dc1../1dc1../1ec1../1cc1../.1dc11/.1fedc/..11cc/....11',
+  '...11./..1fd1/.1fed1/.1edc1/.1dc1./.1dc1./11c1../1f11../1ed1../1ed1.1/.1dc1f/.1ccde/..1cdd/...1cc/....11',
+  '...111/..1544/.15432/.143c1/154de1/143dc1/132c1./1c321./1ed31./1dc31./.1cd41/.1de43/..1d32/...1cc/....11',
+  '..1111/.1edde/.1dccd/.15544/.15433/.14332/.1eee1/.1ddd1/.15431/.15431/.14321/.1edd1/.1dccc/..1144/....11'
+  )[$theme]
+  Paint-Pattern 0 5 $rim
+  $mirror=($rim.Split('/')|ForEach-Object {$r=$_.ToCharArray();[array]::Reverse($r);-join $r}) -join '/'
+  Paint-Pattern 18 5 $mirror
+  Paint-Pattern 5 18 '...11111111.../15544444444451/14433333333341/.122222222221./..1111111111..'
+  if($theme -eq 2){Paint-Pattern 5 18 'ce1........1ec/.ddcc....ccdd./..cdeccccedc../....dddddd....'}
+  if($theme -eq 3){Paint-Pattern 6 19 'dd444ee444dd/cc333dd333cc/.1111cc1111.'}
  }
- Paint-Pattern 5 7 '1ed10000001de1/1feeeeeeeeeed1/1dcddddddddcc1/1dc10000001cc1/1dc10000001cc1/1cddddddddddc1/1cccccccccccc1/.1c10000001c1./.1c10000001c1./.1cccccccccc1./..1300000031../..1333333331..'
- Paint-Pattern 3 0 $crests[$theme]
- $rim=@(
- '...111/.11eed/1eddcc/1dc111/1dc1../1fc1../1cc1../1dc1../1dc1../1ec1../1cc1../.1dc11/.1fedc/..11cc/....11',
- '...11./..1fd1/.1fed1/.1edc1/.1dc1./.1dc1./11c1../1f11../1ed1../1ed1.1/.1dc1f/.1ccde/..1cdd/...1cc/....11',
- '...111/..1544/.15432/.143c1/154de1/143dc1/132c1./1c321./1ed31./1dc31./.1cd41/.1de43/..1d32/...1cc/....11',
- '..1111/.1edde/.1dccd/.15544/.15433/.14332/.1eee1/.1ddd1/.15431/.15431/.14321/.1edd1/.1dccc/..1144/....11'
- )[$theme]
- Paint-Pattern 0 5 $rim
- $mirror=($rim.Split('/')|ForEach-Object {$r=$_.ToCharArray();[array]::Reverse($r);-join $r}) -join '/'
- Paint-Pattern 18 5 $mirror
- Paint-Pattern 5 18 '...11111111.../15544444444451/14433333333341/.122222222221./..1111111111..'
- if($theme -eq 1){Paint-Pattern 4 15 '1...1........1.1/ed.1e1......1e1d/dd1ed1......1edd/ccddc1......1cdd/.1ccc11111111cc1/..11cddccccdc11.'}
- if($theme -eq 2){Paint-Pattern 5 18 'ce1........1ec/.ddcc....ccdd./..cdeccccedc../....dddddd....'}
- if($theme -eq 3){Paint-Pattern 6 19 'dd444ee444dd/cc333dd333cc/.1111cc1111.'}
  for($frame=0;$frame -lt 2;$frame++){
-  if($frame -eq 1){
+  if($theme -eq 1){Draw-Geode $frame}elseif($frame -eq 1){
    Paint-Pattern 2 8 '11111111111111111111/15555555111155555551/1f433341deed143334f1/1443331effffe1333441/1222221ed11de1222221/1111111dd11dd1111111/......1cddddc1....../.......1cccc1......./........1111........'
   }
   for($x=0;$x -lt 24;$x++){for($y=0;$y -lt 24;$y++){$ladder.SetPixel($theme*24+$x,$frame*24+$y,$atlas.GetPixel($x,$y))}}

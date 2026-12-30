@@ -42,9 +42,9 @@ internal sealed partial class UpperFaults
         }
 
         Add("entry", 11, "Upper Faults", "(T)Pickaxe", 0,
-            "On floor 120, use your pickaxe on the glowing crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
-            "Walk over the rocks to the glowing core.",
-            "Break one core to lift both ladder gates.",
+            "On floor 120, use your pickaxe on the turquoise crack just right of the ladder. Interact with the opening to enter the Upper Faults.", false,
+            "Strike the turquoise crack with your pickaxe.",
+            "Mine the glowing core to open both ladders.",
             "The ladder trim shows the next cave’s mineral.");
         Add("stability", 11, "Stability", "(O)390", 1,
             "The cave collapses at zero stability. You start with 100. Breaking a rock usually removes 5 points. Breaking a core removes 18.", true,

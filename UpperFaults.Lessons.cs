@@ -13,7 +13,7 @@ internal sealed partial class UpperFaults
     private static readonly Vector2 Crate = new(29, 28);
     private record TaskStep(int Level, string Id, string Name, string Story, string Objective, int Reward);
     private static readonly TaskStep[] Tasks = {
-        new(11,"Open","A strange discovery","Clint saw a golden crack on the north wall of mine floor 120. Strike it with a pickaxe and interact with the opening.","Enter the Upper Faults.",0),
+        new(11,"Open","A strange discovery","Clint saw a glowing turquoise crack on the north wall of mine floor 120. Strike it with a pickaxe and interact with the opening.","Enter the Upper Faults.",0),
         new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Walk over the rocks and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
         new(11,"Brace","A helping hand","Craft a Timber Prop or take one from the supply crate. Hold it and interact with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
         new(12,"Survey","Beneath the surface","Interact with a deposit while holding your pickaxe. Blue glints mark hidden pockets.","Survey a deposit.",100),
@@ -25,7 +25,7 @@ internal sealed partial class UpperFaults
     };
     private static readonly Dictionary<string, string> Letters = new()
     {
-        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a gold crack on the north wall. Give it a tap with your pickaxe, then take a closer look.^Craft a Timber Prop before you go. I left a spare in the supply crate. Look for Upper Faults in your Mining notes under Skills.^   -Clint",
+        ["Invitation"] = "Dear @,^I heard a hollow sound just to the right of the ladder on floor 120. Look for a turquoise glow on the north wall. Give it a tap with your pickaxe, then take a closer look.^Craft a Timber Prop before you go. I left a spare in the supply crate. Look for Upper Faults in your Mining notes under Skills.^   -Clint",
         ["Collapse"] = "@,^Word got around about those cave-ins. Try putting a prop on an amber beam. It takes the weight off the core. Here are two spare props.^   -Clint^%item object NsTut.FaultLines_TimberProp 2 %%",
         ["SurveyTip"] = "@,^That hollow sound means there's a gap in the rock. Hold your pickaxe and interact instead of swinging. You'll hear where the pockets are.^   -Clint",
         ["WireTip"] = "@,^Got two props on the same seam? Try a Copper Link on one of them. The wire follows the shorter route around the seam. Look for Copper links in your Mining notes.^   -Clint",

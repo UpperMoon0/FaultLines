@@ -83,15 +83,8 @@ internal sealed partial class UpperFaults
         var location = Game1.currentLocation;
         if (Entrance(location))
         {
-            bool open = Game1.player.modData.ContainsKey(Opened);
-            int[] edges = { 9, 9, 8, 7, 7, 6, 7, 8, 8, 7, 6, 6, 5, 5, 4, 4 };
-            for (int i = 0; i < edges.Length; i++)
-            {
-                int w = open ? Math.Min(5, 1 + i / 2) : 1;
-                Pixel(b, Fissure, edges[i] - w + 1, i, 2 * w, 1, new Color(33, 17, 38));
-                Pixel(b, Fissure, edges[i] + w, i, 1, 1, i % 4 == 0 ? Color.Gold : Color.Coral);
-            }
-            if (Near(Fissure)) Label(b, Fissure, open ? "Upper Faults" : "Cracked wall");
+            if (Near(Fissure))
+                Label(b, Fissure - Vector2.UnitY, Game1.player.modData.ContainsKey(Opened) ? "Upper Faults" : "Cracked wall");
             return;
         }
         if (!InFaults(location)) return;
@@ -165,10 +158,22 @@ internal sealed partial class UpperFaults
 
     private Texture2D? sheet;
     private Texture2D? ladderSheet;
+    private Texture2D? fissureSheet;
 
     private void DrawDeposits(object? sender, RenderingStepEventArgs e)
     {
-        if (e.Step != RenderSteps.World_Sorted || !Context.IsWorldReady || !InFaults(Game1.currentLocation)) return;
+        if (e.Step != RenderSteps.World_Sorted || !Context.IsWorldReady) return;
+        if (Entrance(Game1.currentLocation))
+        {
+            // Draw after the mine wall and behind farmers, even at the threshold.
+            fissureSheet ??= helper.ModContent.Load<Texture2D>("assets/fissure.png");
+            var threshold = Game1.GlobalToLocal(Game1.viewport, (Fissure + new Vector2(.5f, 1)) * 64);
+            var frame = Game1.player.modData.ContainsKey(Opened) ? 36 : 0;
+            e.SpriteBatch.Draw(fissureSheet, threshold - new Vector2(14, 38) * 4,
+                new Rectangle(frame, 0, 36, 48), Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
+            return;
+        }
+        if (!InFaults(Game1.currentLocation)) return;
         DrawRockfall(e.SpriteBatch, hazard.Value);
         var cave = Game1.currentLocation;
         var layout = LayoutOf(cave);

@@ -98,7 +98,7 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 
 ## Mining 11 — Upper Faults
 
-Strike the glowing crack on the north wall of floor 120, right of the ladder, with a pickaxe. Interact with the opening to enter. The entrance stays unlocked.
+On floor 120, find the turquoise crack in the north wall just right of the ladder. Strike it with your pickaxe, then interact with the tunnel to enter the Upper Faults. The entrance stays unlocked.
 
 ### Your first expedition
 

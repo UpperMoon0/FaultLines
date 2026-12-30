@@ -29,7 +29,7 @@ try {
     if ($name -eq 'FaultLines') {
         $assets = @(git ls-files -- 'assets/*.png')
         if ($LASTEXITCODE -or $assets.Count -lt 95) { throw 'Missing tracked Fault Lines artwork' }
-        $expected += @('skills.json','jewelry.json') + $assets | ForEach-Object { "$name/$_" }
+        $expected += @('skills.json','jewelry.json','assets/music/subterranean-loop.ogg') + $assets | ForEach-Object { "$name/$_" }
     }
     if (Compare-Object $expected $archive.Entries.FullName -CaseSensitive) { throw 'Unexpected archive contents' }
 } finally { $archive.Dispose() }

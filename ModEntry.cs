@@ -19,6 +19,19 @@ public sealed class ModEntry : Mod
 {
     public override void Entry(IModHelper helper)
     {
+        helper.Events.Content.AssetRequested += (_, e) =>
+        {
+            if (!e.NameWithoutLocale.IsEquivalentTo("Data/AudioChanges")) return;
+            e.Edit(asset =>
+            {
+                const string cue = UpperFaults.MusicCue;
+                asset.AsDictionary<string, StardewValley.GameData.AudioCueData>().Data[cue] = new()
+                {
+                    Id = cue, Category = "Music", Looped = true, StreamedVorbis = true,
+                    FilePaths = new() { Path.Combine(helper.DirectoryPath, "assets", "music", "subterranean-loop.ogg") }
+                };
+            });
+        };
         helper.Events.GameLoop.GameLaunched += (_, _) =>
         {
             var api = helper.ModRegistry.GetApi<IValleySkills>("NsTut.ValleySkills")

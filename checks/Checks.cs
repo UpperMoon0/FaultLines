@@ -670,6 +670,44 @@ public sealed class Checks : Mod
                             supply.Items.CountId("(O)881")==0 && supply.Items.CountId("(O)"+prefix+"FineQuartz")==6,
                             "mixed automatic debit "+pipe);
                     }
+                    // Simple Logistics 0.10.3 adds aggregate count discovery for private fuel
+                    // on filtered, merged routes. The opt-in also reproduces the old 0.10.2
+                    // dependency defect without breaking normal older-version harness runs.
+                    if (helper.ModRegistry.Get("NsTut.Automation")!.Manifest.Version.IsNewerThan("0.10.2")
+                        || File.Exists(Path.Combine(helper.DirectoryPath,"run-filtered-grade")))
+                    foreach(bool reverse in new[]{false,true})
+                    {
+                        var autoBench=Bench();
+                        Check(Act("Pin",autoBench,"LaceCollar"),"pin mixed filtered");
+                        var primaryChest=new StardewValley.Objects.Chest(true);
+                        var secondChest=new StardewValley.Objects.Chest(true);
+                        primaryChest.addItem(ItemRegistry.Create("(O)80",2));
+                        secondChest.addItem(ItemRegistry.Create("(O)80",5,2));
+                        primaryChest.addItem(ItemRegistry.Create("(O)334",3));
+                        primaryChest.addItem(ItemRegistry.Create("(O)881",3));
+                        primaryChest.addItem(ItemRegistry.Create("(O)"+prefix+"FineQuartz",6));
+                        var origins=reverse?new[]{secondChest,primaryChest}:new[]{primaryChest,secondChest};
+                        void LoadMixedFiltered()
+                        {
+                            var routes=(System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(supplyType))!;
+                            for(int route=0;route<origins.Length;route++)
+                                routes.Add(Activator.CreateInstance(supplyType,origins[route],origins[route].Items[0],route)!);
+                            together.Invoke(null,new object[]{autoBench,routes,new Dictionary<int,string>()});
+                        }
+                        LoadMixedFiltered();
+                        Check(autoBench.heldObject.Value==null && primaryChest.Items.CountId("(O)80")==2
+                            && secondChest.Items.CountId("(O)80")==5 && primaryChest.Items.CountId("(O)334")==3
+                            && primaryChest.Items.CountId("(O)881")==3,"mixed filtered missing bone "+reverse);
+                        primaryChest.addItem(ItemRegistry.Create("(O)881"));
+                        LoadMixedFiltered();
+                        Check(autoBench.heldObject.Value is {Price:630,Quality:0} result
+                            && result.modData["NsTut.FaultLines/GemGrade"]=="Raw"
+                            && primaryChest.Items.CountId("(O)80")==0 && secondChest.Items.CountId("(O)80")==1
+                            && secondChest.Items[0].Quality==2 && primaryChest.Items.CountId("(O)334")==0
+                            && primaryChest.Items.CountId("(O)881")==0
+                            && primaryChest.Items.CountId("(O)"+prefix+"FineQuartz")==6,
+                            "mixed filtered private catalyst debit "+reverse);
+                    }
                     var manual=Bench();
                     for(int slot=0;slot<f.Items.Count;slot++) f.Items[slot]=null;
                     f.Items[0]=ItemRegistry.Create("(O)334",2);

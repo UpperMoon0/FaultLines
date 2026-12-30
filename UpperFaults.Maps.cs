@@ -33,7 +33,7 @@ internal sealed partial class UpperFaults
         const int width = 46, height = 41;
         var layout = Layouts[index];
         var map = new Map();
-        var sheet = new TileSheet("Fault", map, texture, new Size(32, 32), new Size(16, 16));
+        var sheet = new TileSheet("Fault", map, texture, new Size(32, 37), new Size(16, 16));
         map.AddTileSheet(sheet);
         Layer Add(string name)
         {
@@ -120,14 +120,14 @@ internal sealed partial class UpperFaults
         {
             int sides = (Open(x-1,y) ? 1 : 0) | (Open(x+1,y) ? 2 : 0)
                 | (Open(x,y-1) ? 4 : 0) | (Open(x,y+1) ? 8 : 0);
+            int mask = sides | (Open(x-1,y-1) ? 16 : 0) | (Open(x+1,y-1) ? 32 : 0)
+                | (Open(x-1,y+1) ? 64 : 0) | (Open(x+1,y+1) ? 128 : 0);
             if (floor[x,y])
             {
                 bool paved = (Vector2.DistanceSquared(new Vector2(x,y),entry) <= 5 || patches.Any(p => Vector2.DistanceSquared(p, new Vector2(x,y)) < 8)) && rng.Next(5) != 0;
-                Put(back,x,y, (paved ? 64 : 0) + (15-sides)*4 + rng.Next(4));
+                Put(back,x,y, ChamberFloor.Tile(255-mask, paved, rng.Next(4)));
                 continue;
             }
-            int mask = sides | (Open(x-1,y-1) ? 16 : 0) | (Open(x+1,y-1) ? 32 : 0)
-                | (Open(x-1,y+1) ? 64 : 0) | (Open(x+1,y+1) ? 128 : 0);
             int wall = mask == 0 && Open(x,y+2) ? 896 + rng.Next(4)
                 : 128 + mask*3 + rng.Next(3);
             if (sides == 8 && Math.Abs(x-lx) + Math.Abs(y-ly) > 3 && rng.Next(3) == 0)

@@ -57,6 +57,21 @@ internal sealed class UpperFaultsChecks
                             var tile = room.Map.GetLayer("Buildings").Tiles[(int)t.X,(int)t.Y];
                             Check(tile?.TileIndex == 908 + dx + dy*3 && !room.isTilePassable(t), "ladder frame " + map);
                         }
+                        var ground = room.Map.GetLayer("Back");
+                        var walls = room.Map.GetLayer("Buildings");
+                        for (int y = 1; y < ground.LayerHeight - 1; y++)
+                        for (int x = 1; x < ground.LayerWidth - 1; x++)
+                        {
+                            if (walls.Tiles[x,y] != null) continue;
+                            bool diagonal = false;
+                            foreach (int dx in new[]{-1,1})
+                            foreach (int dy in new[]{-1,1})
+                                diagonal |= walls.Tiles[x+dx,y] == null && walls.Tiles[x,y+dy] == null
+                                    && walls.Tiles[x+dx,y+dy] != null;
+                            int tile = ground.Tiles[x,y].TileIndex;
+                            Check(diagonal ? tile >= 928 && tile < 1176 : tile >= 0 && tile < 128,
+                                $"floor shadow {map} ({x},{y})");
+                        }
                         var seen = new HashSet<Vector2>();
                         var queue = new Queue<Vector2>();
                         queue.Enqueue(ladder + Vector2.UnitY);

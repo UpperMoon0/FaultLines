@@ -1,6 +1,40 @@
 # Native 16px tiles. Rebuild from the project root with pwsh -File art/Chambers.ps1
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
+# Compile the same mask lookup used by the mod. No runtime pixel processing.
+$lookup=Get-Content (Join-Path $PSScriptRoot '../ChamberFloor.cs') -Raw
+Add-Type -TypeDefinition ($lookup + @"
+public static class FloorArt {
+ public static int Tile(int mask, int variant) =>
+     FaultLines.ChamberFloor.Tile(mask, variant >= 4, variant % 4);
+ public static bool Unique(int mask) => mask == FaultLines.ChamberFloor.Canonical(mask);
+
+ // Coordinates are native pixel centers. The north face throws a longer
+ // shadow. At inside bends the radius follows the rock lip instead of a box.
+ public static double Shade(int mask, int x, int y) {
+    double u=x+.5, v=y+.5, distance=1;
+    for (int i=0;i<4;i++) {
+        double a=(i%2==0?u:16-u), b=(i<2?v:16-v);
+        bool side=(mask & (1<<(i%2)))!=0, end=(mask & (i<2?4:8))!=0;
+        double depth=i<2?9:5;
+        double d=1;
+        if (side && end && a<11 && b<11) {
+            double r=System.Math.Sqrt((11-a)*(11-a)+(11-b)*(11-b));
+            d=(11-r)/(6+(depth-6)*(11-b)/(22-a-b));
+        } else if (!side && !end && (mask & (16<<i))!=0) {
+            // Outside bends have a cut-away corner, with less shadow at the tip.
+            d=(System.Math.Sqrt(a*a+b*b)+4)/depth;
+        } else {
+            if(side) d=System.Math.Min(d,a/6);
+            if(end) d=System.Math.Min(d,b/depth);
+        }
+        distance=System.Math.Min(distance,d);
+    }
+    double t=System.Math.Max(0,distance);
+    return System.Math.Round(8*(1-t)*(1-t)*(1+2*t))/8;
+ }
+}
+"@)
 $routes='Metallic','Crystalline','Volcanic','Ancient'
 # void, rock ramp, ground ramp, signature mineral ramp
 $ramps=@(
@@ -93,11 +127,11 @@ function Draw-Post($x,$y,$height){
 for($theme=0;$theme -lt 4;$theme++){
  $rng=[Random]::new(1783+$theme)
  $palette=@($ramps[$theme].Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
- $atlas=[Drawing.Bitmap]::new(512,512)
- # Staggered hand-pixelled scree at the base of a cut and broken pavers on the floor.
+ $atlas=[Drawing.Bitmap]::new(512,592)
+ # Broken pavers and loose grain.
  for($i=0;$i -lt 128;$i++){
   $ox=$i%32*16;$oy=($i -shr 5)*16
-  $mask=($i -shr 2)%16
+
   Fill-Box $ox $oy 16 16 9
   for($a=0;$a -lt 8;$a++){
    Paint-Pattern ($ox+$rng.Next(13)) ($oy+$rng.Next(14)) @('88./.a.','8../...','.88/..8','88a/...')[$rng.Next(4)]
@@ -111,16 +145,6 @@ for($theme=0;$theme -lt 4;$theme++){
   }elseif($i%4 -eq 0){
    Paint-Pattern ($ox+2) ($oy+6) @('..aa....a./.a988..88./.888......','8.....aa../.88...8.../...888..../.....88...','....aa..../.a..88..a./.88.....8.','...a....../..a88..a../..88...88.')[$theme]
   }
-  for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
-   $d=20
-   if($mask -band 1){$d=[math]::Min($d,[int]$x)}
-   if($mask -band 2){$d=[math]::Min($d,[int](15-$x))}
-   if($mask -band 4){$d=[math]::Min($d,[int]($y*0.6))}
-   if($mask -band 8){$d=[math]::Min($d,[int](15-$y))}
-   $d+=$rng.Next(3)
-   if($d -lt 6){$atlas.SetPixel($ox+$x,$oy+$y,$palette[$(if($d -le 2){7}else{8})])}
-  }}
-  if($mask -band 4){Paint-Pattern ($ox+$rng.Next(7)) $oy '.454..33../3221..22.4/7777..77.7'}
  }
  # Build continuous, bevelled rock clusters at all eight edges of a floor cut.
  $faces=@(
@@ -205,6 +229,31 @@ for($theme=0;$theme -lt 4;$theme++){
    }
   }
  }
+ # Bake one soft, stepped falloff into every floor variant. Keep the original
+ # floor grain faintly visible, without stamping repeated rubble under walls.
+ $raw=$atlas.Clone([Drawing.Rectangle]::new(0,0,512,64),$atlas.PixelFormat)
+ for($mask=0;$mask -lt 256;$mask++){
+  if(![FloorArt]::Unique($mask)){continue}
+  for($variant=0;$variant -lt 8;$variant++){
+   $dest=[FloorArt]::Tile($mask,$variant)
+   $src=[FloorArt]::Tile(($mask -band 15),$variant)
+   $ox=$dest%32*16;$oy=($dest -shr 5)*16
+   for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
+    $color=$raw.GetPixel(($src%32)*16+$x,($src -shr 5)*16+$y)
+    # Sample the rounded tile so diagonal variants inherit the same stone lip.
+    $amount=[FloorArt]::Shade($mask,$x,$y)
+    if($amount -gt 0 -and [array]::IndexOf($palette,$color) -ge 7){
+     $dark=$palette[7]
+     $color=[Drawing.Color]::FromArgb(
+      [int]($color.R+($dark.R-$color.R)*$amount),
+      [int]($color.G+($dark.G-$color.G)*$amount),
+      [int]($color.B+($dark.B-$color.B)*$amount))
+    }
+    $atlas.SetPixel($ox+$x,$oy+$y,$color)
+   }}
+  }
+ }
+ $raw.Dispose()
  # Assemble the entrance as one continuous 48 x 32 portal before packing it.
  $sheet=$atlas
  $atlas=[Drawing.Bitmap]::new(48,32)

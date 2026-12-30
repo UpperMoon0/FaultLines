@@ -33,7 +33,7 @@ internal sealed partial class UpperFaults
         const int width = 46, height = 41;
         var layout = Layouts[index];
         var map = new Map();
-        var sheet = new TileSheet("Fault", map, texture, new Size(32, 37), new Size(16, 16));
+        var sheet = new TileSheet("Fault", map, texture, new Size(32, ChamberFloor.AtlasRows), new Size(16, 16));
         map.AddTileSheet(sheet);
         Layer Add(string name)
         {

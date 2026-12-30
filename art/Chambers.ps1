@@ -7,34 +7,49 @@ Add-Type -TypeDefinition ($lookup + @"
 public static class FloorArt {
  public static int Tile(int mask, int variant) =>
      FaultLines.ChamberFloor.Tile(mask, variant >= 4, variant % 4);
- public static bool Unique(int mask) => mask == FaultLines.ChamberFloor.Canonical(mask);
+ public const int Rows = FaultLines.ChamberFloor.AtlasRows;
 
- // Coordinates are native pixel centers. The north face throws a longer
- // shadow. At inside bends the radius follows the rock lip instead of a box.
- public static double Shade(int mask, int x, int y) {
-    double u=x+.5, v=y+.5, distance=1;
-    for (int i=0;i<4;i++) {
-        double a=(i%2==0?u:16-u), b=(i<2?v:16-v);
-        bool side=(mask & (1<<(i%2)))!=0, end=(mask & (i<2?4:8))!=0;
-        double depth=i<2?9:5;
-        double d=1;
-        if (side && end && a<11 && b<11) {
-            double r=System.Math.Sqrt((11-a)*(11-a)+(11-b)*(11-b));
-            d=(11-r)/(6+(depth-6)*(11-b)/(22-a-b));
-        } else if (!side && !end && (mask & (16<<i))!=0) {
-            // Outside bends have a cut-away corner, with less shadow at the tip.
-            d=(System.Math.Sqrt(a*a+b*b)+4)/depth;
-        } else {
-            if(side) d=System.Math.Min(d,a/6);
-            if(end) d=System.Math.Min(d,b/depth);
+ // Integrate a smooth light footprint over neighboring rock. When a wall
+ // ends, its contribution rolls off on BOTH sides of the shared tile edge.
+ // Each straight wall contributes half the footprint at contact.
+ static double Tail(double distance, double radius) {
+    double t=System.Math.Min(1,distance/radius);
+    return .5*(1-t)*(1-t)*(1+2*t);
+ }
+ public static double Shade(int mask, double x, double y) {
+    double l=Tail(x,8), r=Tail(16-x,8), n=Tail(y,10), s=Tail(16-y,7);
+    double middleX=1-l-r, middleY=1-n-s;
+    double area=0;
+    if((mask&1)!=0) area+=l*middleY;
+    if((mask&2)!=0) area+=r*middleY;
+    if((mask&4)!=0) area+=n*middleX;
+    if((mask&8)!=0) area+=s*middleX;
+    if((mask&16)!=0) area+=l*n;
+    if((mask&32)!=0) area+=r*n;
+    if((mask&64)!=0) area+=l*s;
+    if((mask&128)!=0) area+=r*s;
+    return System.Math.Min(1,area*2);
+ }
+
+ // Verify the continuous field before sampling at native pixel centers.
+ public static void VerifySeams() {
+    for(int i=0;i<256;i++)
+    for(int j=0;j<256;j++) {
+        bool across=(i&2)==0 && (j&1)==0 && (i&4)==((j&16)>>2) && (i&8)==((j&64)>>3)
+                    && ((i&32)>>3)==(j&4) && ((i&128)>>4)==(j&8);
+        bool down=(i&8)==0 && (j&4)==0 && (i&3)==((j&48)>>4)
+                    && ((i&192)>>6)==(j&3);
+        if(!across && !down) continue;
+        for(int k=0;k<=16;k++) {
+            if((across && System.Math.Abs(Shade(i,16,k)-Shade(j,0,k))>1e-8)
+             ||(down && System.Math.Abs(Shade(i,k,16)-Shade(j,k,0))>1e-8))
+                throw new System.Exception("Shadow seam between masks "+i+" and "+j);
         }
-        distance=System.Math.Min(distance,d);
     }
-    double t=System.Math.Max(0,distance);
-    return System.Math.Round(8*(1-t)*(1-t)*(1+2*t))/8;
  }
 }
 "@)
+[FloorArt]::VerifySeams()
 $routes='Metallic','Crystalline','Volcanic','Ancient'
 # void, rock ramp, ground ramp, signature mineral ramp
 $ramps=@(
@@ -127,7 +142,7 @@ function Draw-Post($x,$y,$height){
 for($theme=0;$theme -lt 4;$theme++){
  $rng=[Random]::new(1783+$theme)
  $palette=@($ramps[$theme].Split(' ')|ForEach-Object {[Drawing.ColorTranslator]::FromHtml('#'+$_)})
- $atlas=[Drawing.Bitmap]::new(512,592)
+ $atlas=[Drawing.Bitmap]::new(512,(16*[FloorArt]::Rows))
  # Broken pavers and loose grain.
  for($i=0;$i -lt 128;$i++){
   $ox=$i%32*16;$oy=($i -shr 5)*16
@@ -233,7 +248,7 @@ for($theme=0;$theme -lt 4;$theme++){
  # floor grain faintly visible, without stamping repeated rubble under walls.
  $raw=$atlas.Clone([Drawing.Rectangle]::new(0,0,512,64),$atlas.PixelFormat)
  for($mask=0;$mask -lt 256;$mask++){
-  if(![FloorArt]::Unique($mask)){continue}
+
   for($variant=0;$variant -lt 8;$variant++){
    $dest=[FloorArt]::Tile($mask,$variant)
    $src=[FloorArt]::Tile(($mask -band 15),$variant)
@@ -241,7 +256,7 @@ for($theme=0;$theme -lt 4;$theme++){
    for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
     $color=$raw.GetPixel(($src%32)*16+$x,($src -shr 5)*16+$y)
     # Sample the rounded tile so diagonal variants inherit the same stone lip.
-    $amount=[FloorArt]::Shade($mask,$x,$y)
+    $amount=[FloorArt]::Shade($mask,($x+.5),($y+.5))
     if($amount -gt 0 -and [array]::IndexOf($palette,$color) -ge 7){
      $dark=$palette[7]
      $color=[Drawing.Color]::FromArgb(

@@ -57,19 +57,22 @@ internal sealed class UpperFaultsChecks
                             var tile = room.Map.GetLayer("Buildings").Tiles[(int)t.X,(int)t.Y];
                             Check(tile?.TileIndex == 908 + dx + dy*3 && !room.isTilePassable(t), "ladder frame " + map);
                         }
+                        var neighbors = new[]{(-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)};
                         var ground = room.Map.GetLayer("Back");
                         var walls = room.Map.GetLayer("Buildings");
                         for (int y = 1; y < ground.LayerHeight - 1; y++)
                         for (int x = 1; x < ground.LayerWidth - 1; x++)
                         {
                             if (walls.Tiles[x,y] != null) continue;
-                            bool diagonal = false;
-                            foreach (int dx in new[]{-1,1})
-                            foreach (int dy in new[]{-1,1})
-                                diagonal |= walls.Tiles[x+dx,y] == null && walls.Tiles[x,y+dy] == null
-                                    && walls.Tiles[x+dx,y+dy] != null;
+                            int expected = 0;
+                            for (int i = 0; i < neighbors.Length; i++)
+                            {
+                                var (dx,dy) = neighbors[i];
+                                if (walls.Tiles[x+dx,y+dy] != null) expected |= 1 << i;
+                            }
                             int tile = ground.Tiles[x,y].TileIndex;
-                            Check(diagonal ? tile >= 928 && tile < 1176 : tile >= 0 && tile < 128,
+                            int actual = tile < 128 ? tile / 4 % 16 : 16 + (tile - 928) / 8;
+                            Check((tile is >= 0 and < 128 or >= 928 and < 2848) && actual == expected,
                                 $"floor shadow {map} ({x},{y})");
                         }
                         var seen = new HashSet<Vector2>();

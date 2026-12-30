@@ -66,7 +66,13 @@ internal sealed class UpperFaultsChecks
                         for (int y = 1; y < ground.LayerHeight - 1; y++)
                         for (int x = 1; x < ground.LayerWidth - 1; x++)
                         {
-                            if (walls.Tiles[x,y] != null) continue;
+                            if (walls.Tiles[x,y] is { } rock)
+                            {
+                                if (rock.TileIndex is >= 896 and < 900)
+                                    Check(neighbors.All(d => walls.Tiles[x+d.Item1,y+d.Item2] != null),
+                                        $"void cap beside open floor {map} {x},{y}");
+                                continue;
+                            }
                             int expected = 0;
                             for (int i = 0; i < neighbors.Length; i++)
                             {

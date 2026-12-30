@@ -133,7 +133,9 @@ internal sealed partial class UpperFaults
                 : 128 + mask*3 + rng.Next(3);
             if (sides == 8 && Math.Abs(x-lx) + Math.Abs(y-ly) > 3 && rng.Next(3) == 0)
                 wall = 900 + rng.Next(4);
-            if (y == ly-1 && Math.Abs(x-lx) <= 3) wall = 896 + rng.Next(4);
+            // Preserve the original decoration sequence without blanking a real
+            // cliff when a passage bends alongside the entrance.
+            if (y == ly-1 && Math.Abs(x-lx) <= 3) _ = rng.Next(4);
             Put(back,x,y,128);
             Put(buildings,x,y,wall);
         }

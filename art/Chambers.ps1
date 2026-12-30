@@ -16,8 +16,9 @@ public static class FloorArt {
     double t=System.Math.Min(1,distance/radius);
     return .5*(1-t)*(1-t)*(1+2*t);
  }
- public static double Shade(int mask, double x, double y) {
-    double l=Tail(x,8), r=Tail(16-x,8), n=Tail(y,10), s=Tail(16-y,7);
+ public static double Shade(int mask, double x, double y, bool outer) {
+    double l=Tail(x,outer?14:8), r=Tail(16-x,outer?14:8);
+    double n=Tail(y,outer?12:10), s=Tail(16-y,outer?16:7);
     double middleX=1-l-r, middleY=1-n-s;
     double area=0;
     if((mask&1)!=0) area+=l*middleY;
@@ -28,7 +29,11 @@ public static class FloorArt {
     if((mask&32)!=0) area+=r*n;
     if((mask&64)!=0) area+=l*s;
     if((mask&128)!=0) area+=r*s;
-    return System.Math.Min(1,area*2);
+    if(!outer) return System.Math.Min(1,area*2);
+    // Keep the first few pixels bright. Roll off both the rock and any
+    // mineral outcrops before the footprint can reach a second tile.
+    double t=System.Math.Min(1,area*4.8);
+    return t*t*(3-2*t);
  }
 
  // Verify the continuous field before sampling at native pixel centers.
@@ -41,8 +46,9 @@ public static class FloorArt {
                     && ((i&192)>>6)==(j&3);
         if(!across && !down) continue;
         for(int k=0;k<=16;k++) {
-            if((across && System.Math.Abs(Shade(i,16,k)-Shade(j,0,k))>1e-8)
-             ||(down && System.Math.Abs(Shade(i,k,16)-Shade(j,k,0))>1e-8))
+            foreach(bool outer in new[]{false,true})
+            if((across && System.Math.Abs(Shade(i,16,k,outer)-Shade(j,0,k,outer))>1e-8)
+             ||(down && System.Math.Abs(Shade(i,k,16,outer)-Shade(j,k,0,outer))>1e-8))
                 throw new System.Exception("Shadow seam between masks "+i+" and "+j);
         }
     }
@@ -199,23 +205,6 @@ for($theme=0;$theme -lt 4;$theme++){
    }) -join '/'
   }
   Paint-Pattern $ox $oy $face
-  # Sculpt each outer silhouette. Fade the stone away from the playable edge.
-  for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
-   $d=32
-   if($mask -band 1){$d=[math]::Min($d,[int]$x)}
-   if($mask -band 2){$d=[math]::Min($d,[int](15-$x))}
-   if($mask -band 4){$d=[math]::Min($d,[int]$y)}
-   if($mask -band 8){$d=[math]::Min($d,[int]((15-$y)*.36))}
-   if($mask -band 16){$d=[math]::Min($d,[int]($x+$y))}
-   if($mask -band 32){$d=[math]::Min($d,[int](15-$x+$y))}
-   if($mask -band 64){$d=[math]::Min($d,[int]($x+(15-$y)*.36))}
-   if($mask -band 128){$d=[math]::Min($d,[int](15-$x+(15-$y)*.36))}
-   if($i -ge 896 -and $i -lt 900){$d=6+(15-$y)+[math]::Max(0,11-$y)+@(1,0,0,1,1,0,1,2)[$x -shr 1]}
-   if($d -lt 4){continue}
-   $tone=[array]::IndexOf($palette,$atlas.GetPixel($ox+$x,$oy+$y))
-   $loss=[int][math]::Floor(($d-3+$rng.Next(2))/3)
-   $atlas.SetPixel($ox+$x,$oy+$y,$palette[[math]::Max(0,$tone-$loss)])
-  }}
   if($i -ge 128 -and $i -lt 896 -and ($mask -band 8)){
    if($variant -eq 2 -and $mask -in 72,136,200){
     Paint-Glow ($ox+4) ($oy+8) '...de...../..def...d./...c...eed/.dd...ccd./.ec....c..'
@@ -287,7 +276,7 @@ for($theme=0;$theme -lt 4;$theme++){
    for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
     $color=$raw.GetPixel(($src%32)*16+$x,($src -shr 5)*16+$y)
     # Sample the rounded tile so diagonal variants inherit the same stone lip.
-    $amount=[FloorArt]::Shade($mask,($x+.5),($y+.5))
+    $amount=[FloorArt]::Shade($mask,($x+.5),($y+.5),$false)
     if($amount -gt 0 -and [array]::IndexOf($palette,$color) -ge 7){
      $dark=$palette[7]
      $color=[Drawing.Color]::FromArgb(
@@ -306,11 +295,29 @@ for($theme=0;$theme -lt 4;$theme++){
  for($j=0;$j -lt 32;$j++){for($k=0;$k -lt 48;$k++){
   $atlas.SetPixel($k,$j,$sheet.GetPixel(16*(8+[int][math]::Floor($k/16))+$k%16,448+$j%16))
  }}
- # Break the ridge into shadow before it meets the cave ceiling.
- for($j=0;$j -lt 10;$j++){for($k=0;$k -lt 48;$k++){
+ # Bake the edge after decorations and corner carving. The portal borrows
+ # the raw faces above. The old second-row caps now end in solid darkness.
+ for($i=131;$i -lt 904;$i++){
+  $ox=$i%32*16;$oy=($i -shr 5)*16
+  $mask=if($i -ge 900){8}elseif($i -ge 896){0}else{[int][math]::Floor(($i-128)/3)}
+  for($y=0;$y -lt 16;$y++){for($x=0;$x -lt 16;$x++){
+   $amount=[FloorArt]::Shade($mask,($x+.5),($y+.5),$true)
+   if($amount -ge 1){continue}
+   $base=$sheet.GetPixel($ox+$x,$oy+$y)
+   $dark=$palette[0]
+   $sheet.SetPixel($ox+$x,$oy+$y,[Drawing.Color]::FromArgb(
+     [int]($dark.R+($base.R-$dark.R)*$amount),
+     [int]($dark.G+($base.G-$dark.G)*$amount),
+     [int]($dark.B+($base.B-$dark.B)*$amount)))
+  }}
+ }
+ # Round the exposed stone behind the lintel as a single arch.
+ for($j=0;$j -lt 32;$j++){for($k=0;$k -lt 48;$k++){
   $tone=[array]::IndexOf($palette,$atlas.GetPixel($k,$j))
-  $cut=2+[int](($k-24)*($k-24)/240)+@(0,1,0,-1,0,-1,0,1)[$k -shr 3]
-  $atlas.SetPixel($k,$j,$palette[[math]::Max(0,[math]::Min($tone,$j-$cut))])
+  $rise=[math]::Max(0,[math]::Abs($k-23.5)-8)
+  $cut=1+$rise*$rise/17
+  $weight=[math]::Clamp(($j-$cut)/12,0.0,1.0)
+  $atlas.SetPixel($k,$j,$palette[[int]($tone*$weight*$weight*(3-2*$weight))])
  }}
  # Mortised sides, shadowed inner jambs and worn feet.
  Fill-Box 12 7 24 25 0

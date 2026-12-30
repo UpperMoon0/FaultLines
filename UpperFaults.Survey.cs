@@ -28,21 +28,23 @@ internal sealed partial class UpperFaults
             if (!Wired(c, o, i) || !Wired(c, o, next)) continue;
             var start = o + Rim[i];
             var delta = Rim[next] - Rim[i];
-            // Layer native pixels so diagonals keep the same scale as the sockets.
+            // Braided copper with brass ferrules at the ends and a slight sag.
             for (int layer = 0; layer < 3; layer++)
                 for (int step = 0; step <= 16; step++)
                 {
                     int x = 8 + (int)delta.X * step, y = 12 + (int)delta.Y * step;
-                    if (layer == 0) Pixel(b, start, x - 1, y - 1, 3, 3, new Color(55, 25, 42));
-                    if (layer == 1) Pixel(b, start, x, y, 1, 1, new Color(222, 103, 43));
-                    if (layer == 2 && step % 4 == 1) Pixel(b, start, x, y, 1, 1, new Color(255, 216, 122));
+                    if (step is >= 4 and <= 12 && delta.X != 0) y++;
+                    bool band = step is 2 or 14;
+                    if (layer == 0) Pixel(b, start, x - 1, y - 1, 3, 4, new Color(33, 24, 46));
+                    if (layer == 1) Pixel(b, start, x, y + 1, 1, 1, new Color(138, 57, 40));
+                    if (layer == 2) Pixel(b, start, x, band ? y - 1 : y, 1, band ? 3 : 1,
+                        band ? new Color(255, 213, 107) : step % 4 == 1 ? new Color(255, 177, 92) : new Color(201, 97, 44));
                 }
         }
     }
 
     private void DrawSurvey(SpriteBatch b, GameLocation c)
     {
-        DrawCrate(b, c);
         var cursor = helper.Input.GetCursorPosition().GrabTile;
         var held = HeldGear(Game1.player);
         var ghost = Kits.FirstOrDefault(k => k.Item == held && skills.GetLevel("Mining") >= k.Level);
@@ -51,15 +53,13 @@ internal sealed partial class UpperFaults
         {
             if (!Utility.isOnScreen(o * 64, 320)) continue;
             DrawLink(b, c, o);
-            if (Mark(c, "Twin", o)) Stamp(b, 10, o, 1, 14 + clock % 4);
+            if (Mark(c, "Twin", o)) Stamp(b, 10, o, 1, 14);
             bool surveyed = Mark(c, "Survey", o);
             int hover = Array.IndexOf(Rim, cursor - o);
             bool place = hover >= 0 && ghost != null && Near(cursor) && IsNode(c, cursor, out _)
                 && !Mark(c, "Spent", cursor) && Supports(c, o).Count() < 2;
             var fracturePreview = hover >= 0 && Near(cursor) && (Mark(c, "Load", cursor) || surveyed && skills.GetLevel("Mining") >= 17) &&
                 IsNode(c, cursor, out _) && Game1.player.CurrentTool is Pickaxe ? Fractures(c, o, hover).ToArray() : Array.Empty<Vector2>();
-            if (surveyed && Game1.player.freezePause > 0 && Near(cursor) && (hover >= 0 || Quarters.Contains(cursor - o)))
-                Stamp(b, 9, cursor, 1, -40);
             bool exposed = CoreAt(c, o, out _);
             if (exposed && place)
                 foreach (var q in Quarters) Stamp(b, 13, o + q, .7f);

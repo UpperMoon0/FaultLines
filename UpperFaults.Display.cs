@@ -83,24 +83,7 @@ internal sealed partial class UpperFaults
     private void DrawWorld(object? sender, RenderedWorldEventArgs e)
     {
         if (!Context.IsWorldReady || Game1.game1.takingMapScreenshot) return;
-        var b = e.SpriteBatch;
-        var location = Game1.currentLocation;
-        if (Entrance(location))
-        {
-            if (Near(Fissure))
-                Label(b, Fissure - Vector2.UnitY, Game1.player.modData.ContainsKey(Opened) ? "Upper Faults" : NextClue(Game1.player) == "Tune" ? "Use tuning fork" : "Inspect seam");
-            return;
-        }
-        if (!InFaults(location)) return;
-        var layout = LayoutOf(location);
-        if (Near(layout.Ladder)) Label(b, layout.Ladder, Depth(location) == 1 ? "Return to floor 120" : "Back / Exit");
-        DrawSurvey(b, location);
-        for (int i = 0; i < 2 && hazard.Value.Remaining == 0; i++)
-        {
-            var tile = layout.Exits[i];
-            if (Vector2.DistanceSquared(tile, Game1.player.Tile) <= 16 && !layout.Centers.Any(c => c.Y == tile.Y && CoreAt(location, c, out _) && Quarters.Any(q => Near(c + q))))
-                Label(b, tile, location.modData.ContainsKey(Unlocked) ? $"Descend: {Destination(location, i)}" : "Locked");
-        }
+        if (InFaults(Game1.currentLocation)) DrawSurvey(e.SpriteBatch, Game1.currentLocation);
     }
 
     private const int WarningTicks = 100;
@@ -180,6 +163,7 @@ internal sealed partial class UpperFaults
         if (!InFaults(Game1.currentLocation)) return;
         DrawRockfall(e.SpriteBatch, hazard.Value);
         var cave = Game1.currentLocation;
+        DrawCrate(e.SpriteBatch, cave);
         var layout = LayoutOf(cave);
         sheet ??= helper.ModContent.Load<Texture2D>("assets/deposit-cores.png");
         ladderSheet ??= helper.ModContent.Load<Texture2D>("assets/ladders.png");
@@ -193,24 +177,21 @@ internal sealed partial class UpperFaults
         bool open = cave.modData.ContainsKey(Unlocked);
         for (int side = 0; side < layout.Exits.Length; side++)
         {
-            var pos = Game1.GlobalToLocal(Game1.viewport, layout.Exits[side] * 64);
+            var exit = layout.Exits[side];
+            var pos = Game1.GlobalToLocal(Game1.viewport, exit * 64);
+            // A 24px stair lip extends past a 16px tile. Keep it off adjacent ore
+            // even after the ore is removed so the stairs never jump.
+            foreach (var center in layout.Centers)
+            {
+                var d = exit - center;
+                if (d.Y == 0 || d.Y == 1)
+                    pos.X += d.X == 3 ? 16 : d.X == -2 ? -16 : 0;
+                if (d.X == 0 || d.X == 1)
+                    pos.Y += d.Y == 3 ? 16 : d.Y == -2 ? -16 : 0;
+            }
             var source = new Rectangle(24 * (int)Destination(cave, side), open ? 0 : 24, 24, 24);
             e.SpriteBatch.Draw(ladderSheet, pos - new Vector2(16), source, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, .0001f);
         }
-    }
-
-    private static void Label(SpriteBatch b, Vector2 tile, string text)
-    {
-        if (Game1.activeClickableMenu != null || !Game1.displayHUD) return;
-        var pos = Game1.GlobalToLocal(Game1.viewport, tile * 64);
-        int w = (int)Math.Ceiling(Game1.smallFont.MeasureString(text).X * .94f) + 38;
-        int x = Math.Clamp((int)pos.X + 32 - w / 2, 4, Math.Max(4, Game1.viewport.Width - w - 4));
-        int y = (int)pos.Y - 66;
-        if ((Game1.player.Tile.Y <= tile.Y && Math.Abs(Game1.player.Tile.X - tile.X) <= 1) || y < 6)
-            y = (int)pos.Y + 68;
-        y = Math.Clamp(y, 4, Math.Max(4, Game1.viewport.Height - 64));
-        Frame(b, new(x, y, w, 54));
-        Letter(b, text, x + 19, y + 27, w - 38, Ink, .94f);
     }
 
     private void DrawHud(object? sender, RenderedHudEventArgs e)

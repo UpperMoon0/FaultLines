@@ -61,12 +61,21 @@ internal sealed partial class UpperFaults
     private void DrawInstruments(SpriteBatch b, GameLocation c, Vector2 tile, int screenWidth, int screenHeight)
     {
         int stability = Stability(c), countdown = Countdown(c);
-        var focus = Inspect(c, tile);
+        // Keep ordinary exploration quiet. Detailed forecasts require a deliberate action.
         var layout = LayoutOf(c);
         bool targeted = Locate(c, tile, out var origin, out int slot);
-        if (!targeted)
-            origin = Array.Find(layout.Centers, o => CoreAt(c, o, out _) && Quarters.Any(q => Near(o + q)));
-        bool hasCore = origin != Vector2.Zero && CoreAt(c, origin, out _);
+        bool close = Near(tile);
+        bool inspect = helper.Input.IsDown(StardewModdingAPI.SButton.LeftShift) ||
+            helper.Input.IsDown(StardewModdingAPI.SButton.LeftStick);
+        bool placing = HeldGear(Game1.player) is string held && Gear.Any(k => k.Item == held);
+        bool mining = Game1.player.CurrentTool is StardewValley.Tools.Pickaxe;
+        var focus = close ? Inspect(c, tile) : null;
+        if (!inspect && !placing && !(mining && targeted && Mark(c, "Survey", origin)))
+            focus = focus != null && focus.Lines.Any(row => row.Danger)
+                ? new Focus(focus.Title, focus.Lines.Where(row => row.Danger).ToArray()) : null;
+        bool hasCore = close && targeted && CoreAt(c, origin, out _) &&
+            (inspect || slot < 0 && mining && (Mark(c, "Survey", origin) || c.objects[origin].MinutesUntilReady < Strength(c, origin)));
+        int route = close && c.modData.ContainsKey(Unlocked) ? Array.IndexOf(layout.Exits, tile) : -1;
         var conditions = new List<Readout>();
         if (!IntroRoom(c))
             foreach (var condition in Enum.GetValues<Condition>())
@@ -139,7 +148,7 @@ internal sealed partial class UpperFaults
             Letter(b, text, x + width - 19 - w, center, w, color, .9f);
         }
         Frame(b, new(x, y, width, height));
-        Row(new(0, "Upper Faults"), y + 32, true, 95);
+        Row(new(0, route < 0 ? "Upper Faults" : Destination(c, route).ToString()), y + 32, true, 95);
         Right($"Depth {Depth(c)}", y + 32, Ink);
         Row(new(1, "Stability"), y + 63, false, 105);
         Right($"{stability} / 100", y + 63, stability <= 25 ? Rust : Ink);

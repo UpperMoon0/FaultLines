@@ -126,7 +126,7 @@ In co-op, each farmer keeps their own notes, Mining level, quest progress and no
 
 Optional quests introduce techniques one at a time. You can dismiss a quest or go straight to the next chamber. One-time letters offer help after repeated trouble. The entry chamber returns to normal generation the day after the first visit.
 
-Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. You can walk over the rocks and the seam. Swing at any of the four seam tiles to mine the core. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
+Each chamber contains three deposits. Eight rocks surround a 2×2 mineral seam in the floor. Outer rocks block movement. Mine a gap to walk onto the seam. Swing at any of the four seam tiles to mine the core. They share one durability meter. An unenchanted Iridium Pickaxe takes four hits to extract a fresh core, or six for a Massive core. The outer rocks keep their native drops and XP. A core mined by hand awards 50 Mining XP and one bundle.
 
 | Deposit | Surrounding nodes, plus two ordinary rocks | Core bundle |
 |---|---|---|
@@ -152,11 +152,11 @@ At depth 7, extracting all three cores gives an extra 9 Iridium Ore and 9 Cinder
 
 Each chamber has three deposits and two locked ladders leading down. The **core** is the large glowing rock in the middle of a deposit. Mine the core until it breaks. This unlocks both ladders.
 
-Each ladder leads to a different chamber. Its label tells you one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
+Each ladder leads to a different chamber. Target it at close range. The HUD shows one deposit type you’re guaranteed to find there. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
 
 The first chamber has Metallic, Crystalline and Volcanic deposits. Take the Ancient route near the Crystalline deposit to find the fourth type. Serpents join the guards at depths 3 and 6.
 
-Each descent has a gate until you break a core. Look at the crown above the ladder or approach it to read the route name. The return ladder climbs the wall and stays open.
+Each descent has a gate until you break a core. Look at the crown above the ladder or aim at the open ladder from beside it to read its destination in the HUD. The return ladder climbs the wall and stays open.
 
 | Route | Ladder | Terrain |
 |---|---|---|
@@ -169,7 +169,7 @@ There is no fixed final depth. Each branch generates on first visit using one of
 
 ### Reinforcement and risk
 
-Each chamber starts at **100 stability**. The meter drops only when a rock breaks. With a pickaxe, an ordinary outer rock takes 5 stability and a standard core takes 18. Aim at the rock to see the expected change. At zero, the chamber collapses and closes for the day.
+Each chamber starts at **100 stability**. The meter drops only when a rock breaks. With a pickaxe, an ordinary outer rock takes 5 stability and a standard core takes 18. Hold Left Shift or click and hold the left stick while targeting a nearby rock to inspect it. At zero, the chamber collapses and closes for the day.
 
 For example, at **50 stability**, breaking a standard core leaves 32. A timber prop saves 6, leaving 38. Placing it on an amber-marked rock saves another 2, so the core takes only 10 and leaves 40. Installing the prop uses one crafted item. The stability loss happens when the core breaks.
 
@@ -215,7 +215,7 @@ Hold a crafted support and interact with a rim rock. Each successful placement c
 
 For help, open **Skills > Mining > Notes**. Discoveries appear there automatically. The upper panel shows depth, remaining stability and the chamber conditions. Its icons match the Mining Field Notes. The stability bar changes to amber at 50 and red at 25. A tremor countdown counts broken rocks, not swings.
 
-Aim at a rock to see how much stability will remain if you break it. The blue **Core** bar tracks the core’s remaining durability. A pickaxe swing can shorten this bar without changing the chamber’s stability.
+Inspect a rock or aim your pickaxe at a surveyed deposit to preview stability loss. Lethal breaks show a warning automatically. The blue **Core** bar tracks the core’s remaining durability. A pickaxe swing can shorten this bar without changing the chamber’s stability.
 
 Hold a crafted support over an outer rock to compare the stability loss on the next core break. For example, **−18 → −10** means the support would save 8 stability. A red collapse warning means you need to reduce the impact or leave that rock alone.
 

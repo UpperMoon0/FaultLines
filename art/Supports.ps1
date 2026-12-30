@@ -1,42 +1,66 @@
-# Original 16px overlay art. Rebuild on Windows with pwsh -File art/Supports.ps1
+# Original native-pixel artwork. The cell order is shared by the survey and HUD.
+$ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
-$colors = @{}
-$keys = 'xabcdfgijkmnpqrstuvw'
-$values = '321d32 713739 b75c34 ef9e4c ffda89 fffad8 493852 78627b a097ac d7d8dc 215063 36989b 72e6cb ab372f ff6837 ffd334 8852bb cf90f2 557239 9bd751'.Split(' ')
+$colors=@{}
+$keys='xzagbcdefhijklmnpqrstuvwy'
+$values='21182e 3d2438 66313b 493954 9b4531 c66a35 e99a45 ffd276 fff5bf 272338 645477 8b80a1 b9bad2 e6f3f6 21415b 206c81 46bcbd 83f4da e94632 ff7933 ffbe24 7447ab a378ee efb7ff 774028'.Split(' ')
+if ($keys.Length -ne $values.Length){throw "Palette"}
 for($i=0;$i -lt $keys.Length;$i++){$colors[[string]$keys[$i]]=[Drawing.ColorTranslator]::FromHtml('#'+$values[$i])}
-$atlas=[Drawing.Bitmap]::new(256,16)
-function Paint-Cell([int]$cell,[int]$left,[int]$top,[string]$pattern) {
-  foreach($line in $pattern.Split('/')){
-    for($i=0;$i -lt $line.Length;$i++){
-      $c=[string]$line[$i]
-      if($c -eq '.'){continue}
-      if($left+$i -ge 16 -or $top -ge 16){throw "Overflow $cell"}
-      $atlas.SetPixel($cell*16+$left+$i,$top,$colors[$c])
+$colors['~']=[Drawing.Color]::FromArgb(95,15,10,32)
+function Paint-Cell([int]$cell,[int]$left,[int]$top,[string]$pattern){
+    foreach($line in $pattern.Split('/')){
+        for($i=0;$i -lt $line.Length;$i++){
+            $key=[string]$line[$i]
+            if($key -eq '.'){continue}
+            if(!$colors.ContainsKey($key) -or $left+$i -ge $size -or $top -ge $atlas.Height){throw "Invalid pixel at $cell $line"}
+            $atlas.SetPixel($cell*$size+$left+$i,$top,$colors[$key])
+        }
+        $top++
     }
-    $top++
-  }
 }
-# Rough-hewn timber trestle
-Paint-Cell 0 0 1 '.xxxxxxxxxxxxxx./xcdccddccccdcdcx/xbabbcbbabbbabax/.xaxxxxxxxxxxax./.xdabx....xbacx./.xcbxab..baxbcx./.xbax.xbbx.xabx./.xcbx.xcax.xbcx./.xcbxabxxbaxbcx./.xbabx....xbabx./.xgix......xigx./xjkgix....xjkgix/xxxxxx....xxxxxx'
-# Riveted steel arch
-Paint-Cell 1 0 1 '...xxxxxxxxxx.../..xjkkjjkjjjix../.xfjgggiigggjkx./xkjgxxxxxxxxijkx/xjgx........xigx/xkgx........xjgx/xigx........xigx/xjgx........xigx/xigx........xggx/xkjix......xjjix/xgfgx......xgfgx/xiiigx....xiiiix/xxxxxx....xxxxxx'
-# Faceted topaz held in three prongs
-Paint-Cell 2 0 1 '......xxxx....../.....xdfsfx...../....xdffsscx..../...xscdsrrbcx.../...xgcsrrcbgx.../....xgcbagx...../.....xjkgx....../.....xgkgx....../....xijgkix...../...xjigx.xjix..../..xkgx...xjkx.../.xjgx.....xijx../xiggx.....xggix./xxxxx.....xxxxx.'
-# Tuning fork with resonant purple lens
-Paint-Cell 3 0 0 '.xx..........xx./xdfx........xdfx/xscx........xscx/xdbx..xxxx..xdbx/xscx.xtfutx.xsbx/xdbx.xtuugx.xdbx/.xscx.xggx.xscx./.xdbax.xx.xabdx./..xssbxxxxbssx../...xbddssdsbx.../....xxbccbxx..../......xsbx....../.....xdsbcx...../....xdfssbcx..../...xbbccccbbx.../...xxxxxxxxxx...'
-# Banded iridium column
-Paint-Cell 4 0 0 '..xxxxxxxxxxxx../.xfjktuuuttkjix./..xigggggggigx../...xxuuuttgxx.../....xtutugx...../....xtgpugx...../....xtupugx...../....xugfugx...../....xtupugx...../....xtgpugx...../....xtutugx...../...xjkuuutix..../..xigggggggix.../.xkjtuttuuttix../.xiggggggggggx../.xxxxxxxxxxxxx..'
-# Copper cable ferrule, weight, fracture, pocket, survey hammer, twin crystals
-Paint-Cell 5 3 9 '.xxxxxxxx./xdfccddbbx/xbcxxxxcbx/xdcxxxxdbx/xbbccccbax/.xxxxxxxx.'
-Paint-Cell 6 3 0 '.xxxxxxxx./xdddddddcx/xabbbbbax./.xxcxxcxx./..xbxxbx../..xx..xx..'
-Paint-Cell 7 3 1 '.......xx/......xrx/.....xrx/....xrx/...xsrxxx/..xrrrrx/..xxxrx/...xrx/..xrx/.xrx/xrx/xx'
-Paint-Cell 8 3 0 '....xx..../...xpx...x/..xpppx.xp/xppffppx.x/.xxppxx.../...xpx..../....x.....'
-Paint-Cell 9 0 0 '.....xxxx......./....xjkijxx...../...xjjggikjx..../....xgxxgkjix.../......xbaxgkix../.....xdcx.xgjx../....xdcx...xgx../...xdcx.....xx../..xdcx........../.xdcx.........../xibx............/xgx............./.x..............'
-Paint-Cell 10 0 0 '....xx........../...xppx....x..../..xpfpnx..xpx.../..xpppnx.xfpnx../..xpnnmx.xppnx../..xpnmmxxpnmmx../.xgmgggmgmmggix./xigggjggigggggix/xxxxxxxxxxxxxxxx'
-Paint-Cell 11 1 0 '.....xxxx...../....xddddx..../....xbssbx..../...xbssssbx.../..xbssffssbx../.xbsssffsssbx./xbssssbbssssbx/xbssssffssssbx/.xxxxxxxxxxxx.'
-Paint-Cell 12 0 0 'xsssx......xsssx/xs............sx/x..............x/././././././././././x..............x/xs............sx/xsssx......xsssx'
-Paint-Cell 13 0 0 'xpppx......xpppx/xp............px/x..............x/././././././././././x..............x/xp............px/xpppx......xpppx'
-Paint-Cell 14 3 0 '...xxxx.../..xkfjix../.xjiiigix./xigggggggx/xxxxxxxxxx/..xrrrx.../...xrx..../....x.....'
-Paint-Cell 15 1 1 '..x........x../.xfx......xdx./..x...x....x../.....xfx....../......x.......'
+$size=16
+$atlas=[Drawing.Bitmap]::new(256,16)
+# A split pine header with iron straps, two knee braces and stone shoes.
+Paint-Cell 0 0 0 '..xxxxxxxxxxxx../.xdeeegekddedcx./xkigddigcccdgijx/xjgcbcggbbbcgigx/.xdbazzzzzzzbcx./.xecdax..xabdcx./.xdaxdaxxabxbcx./.xcax.zxxz.xdcx./.xdax......xccx./.xcbx......xbcx./.xdax......xcax./.xkix......xjix./xljkgx....xkjigx/xigghx....xigghx/.xxxx......xxxx.'
+# Forged iron with overlapping plates and brass rivets.
+Paint-Cell 1 0 0 '....xxxxxxxx..../..xxkjkllkjjxx../.xkjggkiigggjkx./xkiegixxxxigegjx/xjgix......xgkix/xkix........xjgx/xjgx........xigx/xkix........xjgx/xjgx........xigx/xkigx......xjigx/xiegx......xiegx/xkgix......xjggx/xlkjjx....xkjjix/xigggh....xigggh/.xxxx......xxxx.'
+# Cut topaz in a sprung steel cradle.
+Paint-Cell 2 0 0 '......xxxx....../.....xefeex...../....xefftssx..../...xkdettrbkx.../...xjbtssbbix.../....xibbabix..../.....xkjjix...../....xkiggjix..../...xkgx..xigx.../..xkjx....xjix../.xkix......xigx./.xijx......xjgx./xjedix....xjedix/xigggx....xigggx/.xxxx......xxxx.'
+# Gold tuning tines, raised violet lens, three-footed mount.
+Paint-Cell 3 0 0 '.xx..........xx./xefx........xefx/xtcx...xx...xtcx/xebx..xwux..xebx/xdax.xwfvvx.xdax/xebx.xvuugx.xebx/.xdax.xgix.xadx./.xebbxxtdxxbdx../..xdeedtdeddcx../...xabcetcabx.../....xxxcbxxx..../.....xkijx....../....xettddx...../...xdbcbbcax..../...xxxxxxxxxx...'
+# Iridium column with crystalline capital and turquoise inlay.
+Paint-Cell 4 0 0 '....xx.xx.xx..../...xvkxwwxkvx.../..xlwuvvvvuvkx../.xkjjigkkgijjix./..xgigvuugigix../...xguvqpuigx.../....xvwpnugx..../....xvuqgugx..../....xwupmigx..../....xuvqgugx..../...xigvuuigix.../..xkjjgjjgjjix../.xvwvuuuuvvuuix./.xiggghhhgggggx./..xxxxxxxxxxxx..'
+# Wire eyelet, amber bearing plate, fresh fracture and mineral glint.
+Paint-Cell 5 3 9 '..xxxxxx../.xeffecdx./xedxxxxccx/xcbx..xabx/.xcdddcax./..xxxxxx..'
+Paint-Cell 6 3 0 '..xxxxxx../.xdettdcx./xgccedbbgx/.xgxtsxgx./....xbx...'
+Paint-Cell 7 2 2 '.........xx/........xrx/.......xsx/..x...xrx/...xxxrsx/....xsrxx/...xrx..xx/..xrx....x/.xrx/xx'
+Paint-Cell 8 2 0 '....p....../...xqx....p/...pqp...pfp/.xpqfqp...p/..xpqp...../...xqx...../....p......'
+Paint-Cell 9 1 1 '....xxxxxx/...xkjllkkxx/..xkgigijkkjx/...xxdbxxxjkix/....xedx..xigx/...xedx....xgx/..xedx......x/.xdcx/xdcx/xax'
+# Broken basalt with iridium points.
+Paint-Cell 10 0 2 '......xx......../..xx.xwux...xx../.xwuxxfvvx.xqpx./.xvuxkwuvxxqpnx./..xvuivugxupmx../.xguijgggipggxx./xijkggijgigmigix/xggghggigghhgghx/.xxxxxxxxxxxxxx.'
+Paint-Cell 11 1 1 '.....xxxx...../....xteetx..../...xtdffctx.../..xtsxllxctx../..xdtxllxtcx../.xdttxggxttcx./xsttttbbttttsx/xttttxffxtttsx/xsrrrsrrrssrrx/.xxxxxxxxxxxx.'
+# Broken corner glints for placement previews.
+foreach($n in 12,13){
+    $v=if($n -eq 12){'s'}else{'p'}
+    $lit=if($n -eq 12){'e'}else{'q'}
+    foreach($x in 0,15){foreach($y in 0,15){
+        $dx=if($x){-1}else{1};$dy=if($y){-1}else{1}
+        Paint-Cell $n ($x+$dx) ($y+$dy) $lit
+        foreach($d in 2,3){Paint-Cell $n ($x+$dx*$d) $y $v;Paint-Cell $n $x ($y+$dy*$d) $v}
+    }}
+}
+Paint-Cell 14 2 0 '.....xx...../...xxkjxx.../..xkjllkix../.xkjjkjjigx./xigiggggigix/.xxxxxxxxxx./...xsrrx..../....xrx...../.....x......'
+Paint-Cell 15 1 1 '..e.........p./.efe.......pfp/..e....q....p./......qfq...../.......q......'
 $atlas.Save((Join-Path $PSScriptRoot '../assets/supports.png'),[Drawing.Imaging.ImageFormat]::Png)
+$atlas.Dispose()
+
+# Open carpenter's supply box. Cut planks, rolled plan, iron corners and a brass clasp.
+$size=20
+$atlas=[Drawing.Bitmap]::new(20,22)
+Paint-Cell 0 0 0 '....xxx............./...xeddx....xxx...../...xdecx...xefdxx.../...xcdbxx..xeccbx.../..xxcdaxedxxcbaxx.../..xedcaxdcxcbaxtxx../.xxddcaxcbxbaxtedbx./.xabcbaxcaxaxdbbax../xkixabaxbaxxcbbaxgix/xjghxxxxxxxzaxxhhgix/xkjgedddddddeddcgkjx/xigacbcbbcabcbcbagix/xlkigzzxxxxxxzzgikkx/xjgxdedxteedxddcxijx/xigxcbaxdxxcxcbbxggx/xkixzabxcttbxabaxjix/xjgxdddcxxxxccbcxigx/xigxcbbacbcbbcbaxggx/xkjigzzzzazzzzggijkx/.xigghhhzzhhhhgggix./~.xxxxxxxxxxxxxxxx.~/..~~~~~~~~~~~~~~~~..'
+# A tied roll of blue linen tucked in on the right.
+Paint-Cell 0 11 2 '...xxx../..xkllx./.xkpqqpx/.xqnmmpx/xpnmmpnx/xngkkgx./xgghhx..'
+Paint-Cell 0 4 5 'edc/byg/cbb'
+Paint-Cell 0 4 13 'edd/ccb/baz'
+$atlas.Save((Join-Path $PSScriptRoot '../assets/supply-crate.png'),[Drawing.Imaging.ImageFormat]::Png)
 $atlas.Dispose()

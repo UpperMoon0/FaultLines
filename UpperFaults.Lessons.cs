@@ -14,7 +14,7 @@ internal sealed partial class UpperFaults
     private record TaskStep(int Level, string Id, string Name, string Story, string Objective, int Reward);
     private static readonly TaskStep[] Tasks = {
         new(11,"Open","Beyond the echo","Cold air curls from the gap beside the ladder. The way through is open.","Enter the Upper Faults.",0),
-        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Walk over the rocks and mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
+        new(11,"Core","A way through","Find a glowing seam inside a ring of rocks. Clear one outer rock, then mine the seam by hand to unlock both ladders down.","Extract a mineral core by hand.",150),
         new(11,"Brace","A helping hand","Craft a Timber Prop or take one from the supply crate. Hold it and interact with an outer rock. A prop locks that rock but protects the seam.","Place a support.",100),
         new(12,"Survey","Beneath the surface","Interact with a deposit while holding your pickaxe. Blue glints mark hidden pockets.","Survey a deposit.",100),
         new(13,"Link","Holding it together","Mount two supports on one deposit. Hold a Copper Link and interact with either support.","Link two supports.",150),
@@ -160,19 +160,13 @@ internal sealed partial class UpperFaults
         Record("Supplies");
         c.playSound("coin");
     }
-    private static void DrawCrate(SpriteBatch b, GameLocation c)
+    private Texture2D? crateSheet;
+    private void DrawCrate(SpriteBatch batch, GameLocation cave)
     {
-        if (!HasCrate(c)) return;
-        Pixel(b, Crate, 1, 3, 14, 12, new Color(51, 24, 33));
-        for (int y = 4; y <= 12; y += 4)
-        {
-            Pixel(b, Crate, 2, y, 12, 3, new Color(181, 89, 39));
-            Pixel(b, Crate, 2, y, 12, 1, new Color(245, 170, 79));
-        }
-        for (int x = 3; x <= 12; x += 9) Pixel(b, Crate, x, 4, 1, 10, new Color(105, 49, 30));
-        for (int x = 0; x < 9; x++) Pixel(b, Crate, 3 + x, 12 - x, 2, 2, new Color(255, 194, 98));
-        var data = ItemRegistry.GetDataOrErrorItem(Kits[0].Item);
-        b.Draw(data.GetTexture(), Game1.GlobalToLocal(Game1.viewport, Crate * 64) + new Vector2(16, -20), data.GetSourceRect(), Color.White, 0, Vector2.Zero, 2, SpriteEffects.None, 0);
-        if (Near(Crate)) Label(b, Crate, Kits[0].Name);
+        if (!HasCrate(cave)) return;
+        crateSheet ??= helper.ModContent.Load<Texture2D>("assets/supply-crate.png");
+        var foot = (Crate + new Vector2(.5f, 1f)) * 64;
+        var pos = Game1.GlobalToLocal(Game1.viewport, foot) - new Vector2(40, 88);
+        batch.Draw(crateSheet, pos, null, Color.White, 0, Vector2.Zero, 4, SpriteEffects.None, (foot.Y - 8) / 10000f);
     }
 }

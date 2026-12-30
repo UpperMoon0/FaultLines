@@ -114,7 +114,7 @@ internal sealed class UpperFaultsChecks
                         foreach (var center in Points("Centers"))
                         {
                             var shell = room.objects.Pairs.Where(p => Vector2.DistanceSquared(p.Key, center + new Vector2(.5f)) < 3 && p.Value.modData[prefix + "Node"] != "core").ToArray();
-                            Check(shell.Length == 8 && shell.Any(p => seen.Any(t => Vector2.DistanceSquared(t, p.Key) == 1)), "access " + map);
+                            Check(shell.Length == 8 && shell.All(p => seen.Any(t => Vector2.DistanceSquared(t, p.Key) == 1)), "access " + map);
                             var ids = shell.Select(p => p.Value.ItemId).ToHashSet();
                             string[] required = room.modData[prefix + "Type/" + (int)center.X + "/" + (int)center.Y] switch
                             {
@@ -269,7 +269,7 @@ internal sealed class UpperFaultsChecks
                     bool Blocked(Vector2 t) => cave.isCollidingPosition(
                         new Rectangle((int)t.X * 64 + 4, (int)t.Y * 64 + 8, 56, 32), Game1.viewport, true, 0, false, f);
                     foreach (var tile in cave.objects.Keys.ToArray())
-                        Check(!Blocked(tile), "blocked deposit " + tile);
+                        Check(Blocked(tile) == (cave.objects[tile].modData[k + "Node"] != "core"), "unexpected collision " + tile);
                     var control = cave.objects[core];
                     control.modData.Remove(k + "Node");
                     try { Check(Blocked(core), "ordinary rock should block movement"); }

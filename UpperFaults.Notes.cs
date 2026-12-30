@@ -194,7 +194,7 @@ internal sealed partial class UpperFaults
         string[] properties ={
             "Mine above 75 stability for two bonus items. Consider taking this seam first.",
             "Keep bombs away from the surrounding rocks to earn one extra item.",
-            "Every pair of intact gems adds one item. Walk over the gems to reach the core.",
+            "Every pair of intact gems adds one item. Break a plain rock to reach the core.",
             "This core takes more hits. When it breaks, you lose 8 extra stability and get three extra items.",
             "Budget 14 more stability for the final blow. Gain two extra items.",
             "Wait until stability is 25 or lower for four extra items. A brace can help you survive.",

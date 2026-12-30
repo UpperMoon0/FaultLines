@@ -36,7 +36,7 @@ internal sealed partial class UpperFaults
             { typeof(Microsoft.Xna.Framework.Graphics.SpriteBatch), typeof(int), typeof(int), typeof(float) }),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(VisibleRock)));
         harmony.Patch(AccessTools.Method(typeof(Farmer), nameof(Farmer.collideWith), new[] { typeof(Rock) }),
-            postfix: new HarmonyMethod(typeof(UpperFaults), nameof(WalkOnDeposit)));
+            postfix: new HarmonyMethod(typeof(UpperFaults), nameof(WalkOnCore)));
         harmony.Patch(AccessTools.Method(typeof(Pickaxe), nameof(Pickaxe.DoFunction)),
             prefix: new HarmonyMethod(typeof(UpperFaults), nameof(BlockPick)),
             postfix: new HarmonyMethod(typeof(UpperFaults), nameof(Strike)));
@@ -48,9 +48,9 @@ internal sealed partial class UpperFaults
     }
 
     // Leave the object solid for tools, projectiles and monsters. Only change farmer movement.
-    private static void WalkOnDeposit(Character __instance, Rock __0, ref bool __result)
+    private static void WalkOnCore(Character __instance, Rock __0, ref bool __result)
     {
-        if (__result && __instance is Farmer && InFaults(__instance.currentLocation) && __0?.modData.ContainsKey(Node) == true)
+        if (__result && __instance is Farmer && InFaults(__instance.currentLocation) && __0 != null && __0.modData.TryGetValue(Node, out string role) && role == "core")
             __result = false;
     }
 

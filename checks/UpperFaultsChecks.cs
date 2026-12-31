@@ -317,8 +317,10 @@ internal sealed class UpperFaultsChecks
                     // Existing incomplete quests retain their identity and get
                     // the corrected objective and story before any progression.
                     var desertQuest = f.questLog.Single(q => q.id.Value == "NsTut.FaultLines_Desert");
+                    _ = desertQuest.questDescription; // Prime the vanilla lazy cache before simulating a stale save.
                     desertQuest.questDescription = "A low note travels up through the stone. Gil once heard that same rumble a hundred floors below the desert.";
                     desertQuest.currentObjective = "Reach floor 100 of Skull Cavern.";
+                    Check(desertQuest.questDescription.Contains("a hundred floors"), "legacy description fixture");
                     Call("SyncInvestigation");
                     Check(f.questLog.Any(q => ReferenceEquals(q, desertQuest)) && !desertQuest.completed.Value
                         && desertQuest.currentObjective == "Reach floor 50 of Skull Cavern."

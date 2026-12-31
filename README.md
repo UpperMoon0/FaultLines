@@ -186,7 +186,7 @@ Smelting takes the usual time for that metal. For the same output and coal, a re
 At Mining 11, Clint sends a letter about a sound behind the north wall of the Mines. Follow the quest in your journal.
 
 1. On floor 120, interact with the turquoise crack just right of the ladder.
-2. Reach floor 100 of Skull Cavern and visit the Volcano Caldera on Ginger Island. Either order works. Each farmer gets credit for their own previous visits.
+2. Reach floor 50 of Skull Cavern and visit the Volcano Caldera on Ginger Island. Either order works. Each farmer gets credit for their own previous visits.
 3. Enter the Blacksmith with **1 Iridium Bar and 5 Cinder Shards**. Confirm the order to leave them for Clint. If you decline, leave and come back to order later.
 4. The next morning, Clint sends a tuning fork. It works automatically at the crack and takes no backpack space.
 5. Listen at the crack three times and match each echo to a note. The journal and written clues let you play without sound. A wrong note restarts the sequence for free. Interact with the opened passage to enter.

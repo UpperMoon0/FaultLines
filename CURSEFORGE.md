@@ -32,7 +32,7 @@ Open **Skills > Mining > Notes** to see three-step examples. Find a workstation 
 
 ## Mining beyond level 10
 
-The first ten levels keep their usual XP requirements and professions. Level 11 costs 5,000 XP and each following level costs 500 more. At Mining 11, look for a letter from Clint. His investigation starts on floor 120 and takes you through Skull Cavern and the Volcano Dungeon. Each farmer follows the clues individually.
+The first ten levels keep their usual XP requirements and professions. Level 11 costs 5,000 XP and each following level costs 500 more. At Mining 11, look for a letter from Clint. His investigation starts on floor 120 and takes you to floor 50 of Skull Cavern and the Volcano Caldera. Each farmer follows the clues individually.
 
 ## The Upper Faults
 

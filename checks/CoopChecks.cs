@@ -143,7 +143,7 @@ internal sealed class CoopChecks
                     f.modData.Pairs.Where(p=>OpeningFixtureMarker(p.Key)).ToDictionary(p=>p.Key,p=>p.Value),
                     f.craftingRecipes.Keys.ToHashSet());
                 f.experiencePoints[3]=20000;
-                f.deepestMineLevel=220;
+                f.deepestMineLevel=170;
                 f.locationsVisited.Add(caldera);
                 f.modData[Key+"Done/Listen"]="1";
                 f.Items[0]=ItemRegistry.Create("(O)337",2);

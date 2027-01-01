@@ -14,19 +14,19 @@ Mine a gap in the surrounding rocks, then break the glowing core to open two lad
 
 ![The survey panel shows the cost of breaking a rock and the chamber’s remaining stability](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/survey.png)
 
-**Reinforce a deposit.** Carry supports in a Miner’s Satchel. Place them on outer rocks and connect a pair with a Copper Link to stop cracks from spreading.
+**Reinforce a deposit.** Carry supports in a Miner’s Satchel. Place them on outer rocks and connect two with a Copper Link to block cracks along the linked path.
 
 ![Choosing a Timber Prop from the Miner’s Satchel](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/miners-satchel.png)
 
 ![A Copper Link connects two supports around a seam](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/assets/notes/copper-2.png)
 
-**Know when to leave.** From Mining 14, lower stability gives you a better chance of bonus loot. Dodge falling rocks and get out before stability hits zero. A collapse knocks out everyone still inside.
+**Know when to leave.** From Mining 14, lower stability gives you a better chance of bonus loot. Dodge falling rocks and get out before stability hits zero. A collapse seals the chamber for the day and can knock you out.
 
 ![Rocks falling beside a miner who has moved clear of the impact zone](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/rockfall.png)
 
 ## Choose your mining professions
 
-The first ten levels stay the same. At **15**, choose Engineer for stronger supports or Seam Hunter for better loot under pressure. At **20**, choose Warden to soften heavy impacts or Diver for extra drops at low stability.
+Levels 1–10 keep their usual XP requirements and professions. At **15**, choose Engineer for stronger supports or Seam Hunter for better loot under pressure. At **20**, choose Warden to soften heavy impacts or Diver for extra drops at low stability.
 
 ![Mining levels 11–20 with Engineer selected at level 15](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/mining.png)
 

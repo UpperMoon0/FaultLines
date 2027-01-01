@@ -10,6 +10,8 @@ A new decorative design unlocks at each Mining level from 4 through 20. Ship Fin
 
 Choose **Craft once** to use materials from your backpack. For repeat orders, choose **Set recipe** and supply the bench with a hopper or [Simple Logistics](https://www.curseforge.com/stardewvalley/mods/simple-logistics). A bench set to make Topaz Cuffs leaves your amethysts alone.
 
+![The Jeweler's Bench with the Aurora Torque recipe set and all three ingredients ready](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/jewelers-bench.png)
+
 ## Alloys and gem cutting
 
 At **Mining 12**, use the Foundry to make six alloys. Combine Bronze with three Earth Crystals and ten Slime for a Root Spiral, or save Radioactive Bars for the Aurora Torque and Eclipse Locket.
@@ -19,6 +21,8 @@ At **Mining 13**, the Lapidary cuts 14 stones, including Quartz, Frozen Tears an
 ## The Polishing Wheel
 
 At **Mining 15**, balance three linked pads to polish Fine Jewelry. Match the gold marks for a guaranteed, faster Steady finish or push the pressure higher and try Rush for a chance to jump two tiers. A miss costs polish but keeps your piece and its gem cut. Hoppers and Simple Logistics can run the wheel at a slower, steady pace.
+
+![The Polishing Wheel showing the time and odds for Steady and Rush on a Diamond Diadem](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/polishing-wheel.png)
 
 ## The Ore Grinder
 
@@ -38,9 +42,13 @@ The first ten levels keep their usual XP requirements and professions. Level 11 
 
 Mine a gap in the ring of rocks around a glowing seam, then break the center to open two ladders. Choose a route for metals, gems, volcanic minerals or ancient deposits. Each chamber has its own stability. Loose rocks are safe to clear, but breaking a deposit can trigger falling rocks. A collapse knocks out everyone still inside.
 
+![A miner beside a blue ladder and a glowing seam in a Crystalline chamber](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/upper-faults.png)
+
 Hunt for 12 minerals in loose rock without spending stability. Look for Tigerseye in Metallic galleries, Opal in Crystalline pockets, Obsidian in Volcanic tunnels and Star Shards in Ancient halls.
 
 Survey for hidden pockets, carry supports in a Miner’s Satchel and choose professions at Mining 15 and 20. Open **Skills → Mining → Notes** for illustrated examples as you discover them. The caves change each day.
+
+![The six pockets of the Miner's Satchel with a Timber Prop selected](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/miners-satchel.png)
 
 ## Installation
 

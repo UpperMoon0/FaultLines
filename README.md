@@ -59,6 +59,8 @@ Expand **Mining** in the **Skills** tab and choose **Notes** (keyboard **N**, co
 
 At Mining 15, craft the wheel with 50 Wood, 3 Iron Bars, 1 Gold Bar, 5 Refined Quartz and 1 Battery Pack. Right-click it with Fine Jewelry in your backpack. Switch pieces with the arrows beside the name. The gem cut stays with the piece. Wearable rings and fully polished pieces are excluded.
 
+![The Polishing Wheel showing the time and odds for Steady and Rush on a Diamond Diadem](art/demo/polishing-wheel.png)
+
 | Current quality | Polish | Batch ingredients | Uses | Balanced Steady | Rush |
 |---|---|---|---:|---:|---:|
 | Normal | Polishing Compound | 1 Refined Quartz and 5 Slime | 5 | 4h | 2h |
@@ -80,6 +82,8 @@ Keyboard controls use Up and Down to select a row, Left and Right to adjust, Ent
 Unlock the bench at Mining level 4 or when you learn your first ring recipe, whichever comes first. Anyone can use a placed bench with their own learned recipes. Craft the bench with 30 Wood, 2 Copper Bars and 1 Iron Bar. Place it and right-click while it is idle. The 27 Fine Jewelry designs take between 1 hour 50 minutes and 18 hours of in-game time. Later designs combine several bars, stones and other cave finds. Select a design to see the ingredients, inventory counts and base price. Select a black silhouette to see the Mining level needed to unlock it. Locked designs show ??? and cannot be crafted or set.
 
 Choose **All**, **Fine Jewelry** or **Rings**. Search by recipe or ingredient name. Search excludes locked designs. Scroll with the wheel or drag the scrollbar when more than twelve recipes are visible. Use the arrow keys or D-pad to move between designs.
+
+![The Jeweler's Bench with the Aurora Torque recipe set and all three ingredients ready](art/demo/jewelers-bench.png)
 
 ### Craftable rings
 
@@ -239,6 +243,8 @@ Each chamber has three deposits and two locked ladders leading down. The **core*
 
 Each ladder leads to a different chamber. Target it at close range. The ladder label tells you what all three deposits on the next floor contain. For example, choose Metallic for ore or Crystalline for gems. You can come back and take the other ladder the same day.
 
+![A miner beside a blue ladder and a glowing seam in a Crystalline chamber](art/demo/upper-faults.png)
+
 You start in a Metallic chamber. The first visit keeps the lesson landmarks in place. After that, each day brings a new layout for each branch. Metallic galleries follow long parallel veins, Crystalline pockets radiate from a central geode, Volcanic tunnels wind around bends, and Ancient halls surround a pillared court.
 
 Metallic galleries have fallen timber and bands of rubble. Frost stones and rings of mineral chips mark Crystalline pockets. Volcanic chambers have basalt and winding seams, while Ancient halls have weathered stone and worn paving. Look for loose ore, crates and barrels in all four. Clearing these obstacles costs no stability. The eight rocks touching each seam belong to the deposit and still cost stability.
@@ -278,6 +284,8 @@ Blasts start at 12 stability per outer rock and 30 per core. They shatter gems a
 Extra stress means extra stability lost on a break. Two amber-marked rocks per deposit bear extra weight. Breaking one costs 10 extra and cracks its neighbors. A cracked rock costs 5 extra. Placing a structural support on a bearing rock saves 2 more per covered break. The trade-off is losing access to that mineral while the support stands.
 
 At **Mining 11**, craft a **Miner's Satchel** with 1 Cloth, 10 Fiber and 1 Copper Bar. Each satchel holds up to 999 of each reinforcement in a single inventory slot.
+
+![The six pockets of the Miner's Satchel with a Timber Prop selected](art/demo/miners-satchel.png)
 
 - Hold it and use **Use Tool** (left-click by default) to open the wheel. **Pack all** (P or controller X) loads loose reinforcements. Excess stays in your backpack.
 - Click a pocket to equip it, or browse with the wheel, arrow keys or D-pad and confirm with Enter or controller A. A green check marks the equipped pocket.

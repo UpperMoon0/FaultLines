@@ -1,49 +1,75 @@
 # Fault Lines
 
-Turn a copper bar and a topaz into a cuff worth **225g**, or stretch your ore supply by grinding it before smelting. Fault Lines adds five workstations, 27 Fine Jewelry designs, ten extra Mining levels and a branching cave system.
+Take Mining to **level 20**, explore branching caves with friends, and turn your finds into rings and jewelry with five new workstations.
 
-## The Jeweler's Bench
+## Explore the Upper Faults
 
-Learn the bench recipe at **Mining level 4** or when you learn your first craftable ring recipe, whichever comes first. Build it with 30 Wood, 2 Copper Bars and 1 Iron Bar. Right-click an idle bench to browse designs and check materials, processing times and sale prices.
+At **Mining 11**, follow Clint’s letter to floor 120 of the Mines. Once one farmer opens the passage, everyone on the farm can enter. Each player keeps their own skills and discoveries.
 
-A new decorative design unlocks at each Mining level from 4 through 20. Ship Fine Jewelry as Mining goods or give it to villagers. Wearable rings stay out of the shipping bin. Search by design or ingredient, or filter the list to see just rings. Craftable rings move from the crafting menu to the bench and keep their original unlock requirements and ingredients.
+Mine a gap in the surrounding rocks, then break the glowing core to open two ladders. Choose a route for metals, gems, volcanic minerals or ancient deposits. The caves change daily.
 
-Choose **Craft once** to use materials from your backpack. For repeat orders, choose **Set recipe** and supply the bench with a hopper or [Simple Logistics](https://www.curseforge.com/stardewvalley/mods/simple-logistics). A bench set to make Topaz Cuffs leaves your amethysts alone.
+![A glowing seam and a blue ladder in a Crystalline chamber](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/upper-faults.png)
 
-## Alloys and gem cutting
+**Survey before you swing.** At Mining 12, interact with a deposit while holding your pickaxe to reveal hidden pockets. Check the cave HUD to preview stability loss.
 
-At **Mining 12**, use the Foundry to make six alloys. Combine Bronze with three Earth Crystals and ten Slime for a Root Spiral, or save Radioactive Bars for the Aurora Torque and Eclipse Locket.
+![The survey panel shows the cost of breaking a rock and the chamber’s remaining stability](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/survey.png)
 
-At **Mining 13**, the Lapidary cuts 14 stones, including Quartz, Frozen Tears and Obsidian. Set a cut stone in the same design to change its sale value. For designs with several stones, use a matching grade. Grind chipped gems into powder for careful cuts at Mining 16, or try a faster, riskier bold cut.
+**Reinforce a deposit.** Carry supports in a Miner’s Satchel. Place them on outer rocks and connect two with a Copper Link to block cracks along the linked path.
 
-## The Polishing Wheel
+![Choosing a Timber Prop from the Miner’s Satchel](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/miners-satchel.png)
 
-At **Mining 15**, balance three linked pads to polish Fine Jewelry. Match the gold marks for a guaranteed, faster Steady finish or push the pressure higher and try Rush for a chance to jump two tiers. A miss costs polish but keeps your piece and its gem cut. Hoppers and Simple Logistics can run the wheel at a slower, steady pace.
+![A Copper Link connects two supports around a seam](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/assets/notes/copper-2.png)
 
-## The Ore Grinder
+**Know when to leave.** From Mining 14, lower stability gives you a better chance of bonus loot. Dodge falling rocks and get out before stability hits zero. A collapse seals the chamber for the day and can knock you out.
 
-At **Mining level 7**, build a grinder with 50 Stone, 3 Iron Bars and 2 Copper Bars. Feed it four matching ore and one Stone to make four dust. Smelt the dust with one Coal to get a bar. You save one ore per bar.
+![Rocks falling beside a miner who has moved clear of the impact zone](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/rockfall.png)
 
-The grinder accepts Copper, Iron, Gold, Iridium and Radioactive Ore. You can still smelt ore directly. Fault Lines removes the two Transmute recipes while installed.
+## Choose your mining professions
 
-## Field Notes
+Levels 1–10 keep their usual XP requirements and professions. At **15**, choose Engineer for stronger supports or Seam Hunter for better loot under pressure. At **20**, choose Warden to soften heavy impacts or Diver for extra drops at low stability.
 
-Open **Skills > Mining > Notes** to see three-step examples. Find a workstation to discover its controls and automation tips. Carry cut gems or polish to learn about settings and profit. Each farmer discovers pages separately, and unexplored topics stay hidden.
+![Mining levels 11–20 with Engineer selected at level 15](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/mining.png)
 
-## Mining beyond level 10
+## Build a workshop
 
-The first ten levels keep their usual XP requirements and professions. Level 11 costs 5,000 XP and each following level costs 500 more. At Mining 11, look for a letter from Clint. His investigation starts on floor 120 and takes you to floor 50 of Skull Cavern and the Volcano Caldera. Each farmer follows the clues individually.
+**Jeweler’s Bench · Mining 4 or your first craftable ring recipe**
 
-## The Upper Faults
+Craft wearable rings or make 27 Fine Jewelry designs to sell or give as gifts.
 
-Mine a gap in the ring of rocks around a glowing seam, then break the center to open two ladders. Choose a route for metals, gems, volcanic minerals or ancient deposits. Each chamber has its own stability. Loose rocks are safe to clear, but breaking a deposit can trigger falling rocks. A collapse knocks out everyone still inside.
+![The Jeweler’s Bench with the Aurora Torque selected](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/jewelers-bench.png)
 
-Hunt for 12 minerals in loose rock without spending stability. Look for Tigerseye in Metallic galleries, Opal in Crystalline pockets, Obsidian in Volcanic tunnels and Star Shards in Ancient halls.
+**Ore Grinder · Mining 7**
 
-Survey for hidden pockets, carry supports in a Miner’s Satchel and choose professions at Mining 15 and 20. Open **Skills → Mining → Notes** for illustrated examples as you discover them. The caves change each day.
+Grind ore into dust to save one ore per smelted bar. Feed machines with hoppers or connect supply and collection chests with [Simple Logistics](https://www.curseforge.com/stardewvalley/mods/simple-logistics).
+
+![Simple Logistics pipes connect two chests to an Ore Grinder with copper dust ready](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/automation.png)
+
+**Foundry · Mining 12**
+
+Make six alloys to sell or use in advanced jewelry.
+
+![The Foundry showing Bronze and five other alloys](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/foundry.png)
+
+**Lapidary · Mining 13**
+
+Cut 14 kinds of stones. A better cut increases the value of the finished piece.
+
+![The Lapidary showing cut grades and odds for Topaz](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/lapidary.png)
+
+**Polishing Wheel · Mining 15**
+
+Balance three pads for a guaranteed Steady upgrade or try Rush for a chance to jump two quality tiers.
+
+![The Polishing Wheel comparing Steady and Rush for a Diamond Diadem](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/polishing-wheel.png)
+
+## Find help in the game
+
+Open **Skills → Mining → Notes** for illustrated walkthroughs. New pages appear as you discover machines, minerals and cave hazards.
+
+![Mining Field Notes showing the Ore Grinder walkthrough](https://raw.githubusercontent.com/UpperMoon0/FaultLines/main/art/demo/field-notes.png)
 
 ## Installation
 
-Install [SMAPI](https://smapi.io/) and [Valley Skills](https://www.curseforge.com/stardewvalley/mods/valley-skills), then unzip Fault Lines into your Mods folder. Launch through SMAPI. Farmers who already meet the requirements learn the recipes when their save loads.
+Install [SMAPI](https://smapi.io/) and [Valley Skills](https://www.curseforge.com/stardewvalley/mods/valley-skills), then unzip Fault Lines into `Mods`. Use the same mods on every co-op computer.
 
-Use the same mods on every co-op player's computer. Leave out the Valley Skills example pack and any other mod that registers a second Mining progression curve.
+Leave out the Valley Skills example pack and other packs that replace Mining progression. Fault Lines disables both Transmute recipes while installed.
